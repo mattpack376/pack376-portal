@@ -3785,6 +3785,17 @@ html { -webkit-tap-highlight-color: transparent; }
 .sb-id .aa-tag { margin: 0; }
 .sb-readonly-item { padding: 8px 0; }
 .sb-missing-filter .pa-group-check { white-space: nowrap; min-height: 48px; }
+.aa-metric .sb-show-missing {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  min-height: 48px;
+  min-width: 48px;
+  margin-top: 8px;
+  padding: 0 18px;
+  font-size: 14px;
+}
 .sb-status { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: help; }
 .sb-status-todo { background: rgba(0, 63, 135, 0.08); color: var(--scout-blue-dark); }
 .sb-status-award { background: #fff1c8; color: #7a5200; }

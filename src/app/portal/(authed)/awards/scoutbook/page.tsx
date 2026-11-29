@@ -60,11 +60,12 @@ export default async function ScoutbookSyncPage({ searchParams }: { searchParams
           <div role="listitem" className="aa-metric aa-metric-review">
             <span className="aa-metric-value">{data.counts.missingIdScouts}</span>
             <span className="aa-metric-label">Scouts missing a Scouter ID#</span>
-            <span className="aa-metric-sub">
-              <Link href={`/portal/awards/scoutbook?${new URLSearchParams({ ...Object.fromEntries(scoutbookQuery(filters)), missingId: "1" })}`}>
-                Show them
-              </Link>
-            </span>
+            <Link
+              className="btn btn-small btn-quiet sb-show-missing no-print"
+              href={`/portal/awards/scoutbook?${new URLSearchParams({ ...Object.fromEntries(scoutbookQuery(filters)), missingId: "1" })}`}
+            >
+              Show them
+            </Link>
           </div>
         )}
       </div>
