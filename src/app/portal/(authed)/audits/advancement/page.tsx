@@ -417,6 +417,8 @@ export default async function AdvancementAuditPage({
                         <p className="form-note" style={{ marginTop: 0 }}>
                           Last saved {when(record.updatedAt)}
                           {record.enteredBy ? ` by ${record.enteredBy}` : ""}.
+                          {record.completedBy && ` Completed by ${record.completedBy}.`}
+                          {record.awardedBy && ` Awarded by ${record.awardedBy}.`}
                         </p>
                         {record.discrepancies.map((type) => (
                           <p key={type} className="form-note" style={{ marginTop: 0 }}>
@@ -425,7 +427,7 @@ export default async function AdvancementAuditPage({
                         ))}
                         {entries.length === 0 ? (
                           <p className="form-note" style={{ marginBottom: 0 }}>
-                            No changes in the log (it keeps the last 12 months).
+                            No changes in the log (advancement changes are kept for 6 years).
                           </p>
                         ) : (
                           <ul className="aa-history-list">

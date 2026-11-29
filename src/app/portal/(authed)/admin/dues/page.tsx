@@ -172,7 +172,7 @@ export default async function AdminDuesPage({
                       <td className="actions">
                         <Link
                           className="btn btn-quiet btn-small"
-                          href={`/portal/admin/dues/${scout.id}`}
+                          href={`/portal/admin/dues/${scout.id}?year=${encodeURIComponent(scoutingYear)}`}
                         >
                           {canEdit ? "Manage" : "View"}
                         </Link>

@@ -17,6 +17,14 @@ export type AuditDetail = { label: string; from: string; to: string };
 /** How long entries are kept before the sweep below drops them. */
 export const AUDIT_RETENTION_MONTHS = 12;
 
+/**
+ * Advancement changes ("advancement" category) are kept for a scout's whole
+ * time in the pack — Lion through Arrow of Light is six seasons — so their
+ * transcript's change history never thins out after a year. The personal
+ * parts (address, device, location) still go at AUDIT_RETENTION_MONTHS.
+ */
+export const ADVANCEMENT_AUDIT_RETENTION_MONTHS = 72;
+
 export type AuditEntry = {
   /** Dot-namespaced machine key, e.g. "dues.payment.add". First segment becomes `category`. */
   action: string;
@@ -254,11 +262,21 @@ function normalizeIp(value: string): string | null {
   return trimmed.length > MAX_IP_LENGTH ? trimmed.slice(0, MAX_IP_LENGTH) : trimmed;
 }
 
-/** The oldest timestamp still inside the retention window. */
-export function auditRetentionCutoff(now = new Date()): Date {
+/** The oldest timestamp still inside the retention window (by default the general one). */
+export function auditRetentionCutoff(now = new Date(), months = AUDIT_RETENTION_MONTHS): Date {
   const cutoff = new Date(now);
-  cutoff.setUTCMonth(cutoff.getUTCMonth() - AUDIT_RETENTION_MONTHS);
+  cutoff.setUTCMonth(cutoff.getUTCMonth() - months);
   return cutoff;
+}
+
+/** Which entries the sweep deletes: past 12 months, or past 72 for advancement. */
+export function expiredAuditWhere(now = new Date()) {
+  return {
+    OR: [
+      { createdAt: { lt: auditRetentionCutoff(now) }, category: { not: "advancement" } },
+      { createdAt: { lt: auditRetentionCutoff(now, ADVANCEMENT_AUDIT_RETENTION_MONTHS) } },
+    ],
+  };
 }
 
 /*
@@ -298,8 +316,18 @@ async function sweepExpiredAuditEntries() {
   lastSweepAt = now;
 
   try {
+    // Kept advancement entries lose their address, device and location on the usual schedule.
+    await prisma.auditLog.updateMany({
+      where: {
+        category: "advancement",
+        createdAt: { lt: auditRetentionCutoff() },
+        OR: [{ ipAddress: { not: null } }, { deviceInfo: { not: null } }, { location: { not: null } }],
+      },
+      data: { ipAddress: null, deviceInfo: null, location: null },
+    });
+
     const expired = await prisma.auditLog.findMany({
-      where: { createdAt: { lt: auditRetentionCutoff() } },
+      where: expiredAuditWhere(),
       select: { id: true },
       take: SWEEP_BATCH_SIZE,
     });
@@ -308,7 +336,7 @@ async function sweepExpiredAuditEntries() {
     const { count } = await prisma.auditLog.deleteMany({
       where: { id: { in: expired.map((entry) => entry.id) } },
     });
-    console.log(`[audit] removed ${count} entries older than ${AUDIT_RETENTION_MONTHS} months`);
+    console.log(`[audit] removed ${count} expired entries (${AUDIT_RETENTION_MONTHS} months; ${ADVANCEMENT_AUDIT_RETENTION_MONTHS} for advancement)`);
   } catch (error) {
     // Retry on the next interval rather than the next write, so a database
     // problem can't turn every mutation into an extra failing query.

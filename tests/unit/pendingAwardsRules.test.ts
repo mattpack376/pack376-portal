@@ -34,6 +34,8 @@ function record(overrides: Partial<AdvancementAuditRecord> = {}): AdvancementAud
     completedDate: "2026-10-01",
     awardedDate: null,
     enteredBy: null,
+    completedBy: null,
+    awardedBy: null,
     updatedAt: new Date("2026-10-01T12:00:00Z"),
     status: "READY_FOR_AWARD",
     discrepancies: [],

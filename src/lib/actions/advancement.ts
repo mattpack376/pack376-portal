@@ -3,14 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
-import { assertAdvancementDenAccess } from "@/lib/authorize";
+import { assertAdmin, assertAdvancementDenAccess } from "@/lib/authorize";
 import { InvalidDateError, parseDateOnlyString, todayDateOnlyString } from "@/lib/dateOnly";
 import { recordAudit, auditDate, EMPTY, type AuditDetail } from "@/lib/audit";
 import type { SessionPayload } from "@/lib/session";
 import { Prisma } from "@/generated/prisma/client";
 import type { Rank } from "@/generated/prisma/enums";
-import { RANK_INFO } from "@/lib/rankConfig";
-import { rankBadgeName, rankFromItemId, rankItemId } from "@/lib/advancementAuditRules";
+import { RANK_INFO, RANK_ORDER } from "@/lib/rankConfig";
+import { rankBadgeName, rankFromItemId, rankItemId, type RankProgress } from "@/lib/advancementAuditRules";
 import { rankProgressFor } from "@/lib/rankStatus";
 import {
   awardDateProblem,
@@ -85,6 +85,13 @@ function readDate(value: unknown): Date | null {
  * been completed or awarded — but dates sent with it still have to be well
  * formed.
  */
+/** Turns away a date after today (America/New_York) — nothing can be finished or handed out tomorrow. */
+function assertNotFuture(date: Date | null, today: Date) {
+  if (date && date > today) {
+    throw new AdvancementInputError("Dates can't be in the future — check the dates and try again.");
+  }
+}
+
 function readChange(raw: unknown): ParsedChange {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) throw new AdvancementInputError(UNREADABLE);
   const { adventureId, completed, completedDate, awardedDate } = raw as Record<string, unknown>;
@@ -103,6 +110,9 @@ function readChange(raw: unknown): ParsedChange {
   if (awardedOn && awardedOn < completedOn) {
     throw new AdvancementInputError("The award date can't be before the completion date.");
   }
+  const today = parseDateOnlyString(todayDateOnlyString()) as Date;
+  assertNotFuture(completedOn, today);
+  assertNotFuture(awardedOn, today);
   return { adventureId, completed: true, completedDate: completedOn, awardedDate: awardedOn };
 }
 
@@ -149,6 +159,7 @@ function readRequirementChange(raw: unknown): ParsedRequirementChange {
   const completedOn = readDate(completedDate);
   if (!completed) return { requirementId, completed: false, completedDate: null };
   if (!completedOn) throw new AdvancementInputError("A date is required for every requirement you check.");
+  assertNotFuture(completedOn, parseDateOnlyString(todayDateOnlyString()) as Date);
   return { requirementId, completed: true, completedDate: completedOn };
 }
 
@@ -183,6 +194,33 @@ function canEditDen(session: SessionPayload, denId: string) {
   }
 }
 
+/**
+ * The ranks whose adventures this session may change for one scout. A scout
+ * keeps one row from Lion to Arrow of Light, so their record holds every
+ * rank they've been enrolled in. Whoever may edit the scout's current den may
+ * edit all of those (a late Lion adventure, logged from the Tiger den);
+ * someone who may only edit an earlier den (that year's den login) may edit
+ * that den's rank. A rank they were never enrolled in is never editable.
+ */
+function editableRanks(
+  session: SessionPayload,
+  scout: { denId: string; den: { rank: Rank }; enrollments: { denId: string; den: { rank: Rank } }[] },
+): Set<Rank> {
+  const ranks = new Set<Rank>();
+  const enrolled = [{ denId: scout.denId, den: scout.den }, ...scout.enrollments];
+  const current = canEditDen(session, scout.denId);
+  for (const e of enrolled) {
+    if (current || canEditDen(session, e.denId)) ranks.add(e.den.rank);
+  }
+  return ranks;
+}
+
+const RANK_SCOPE_SELECT = {
+  denId: true,
+  den: { select: { rank: true } },
+  enrollments: { select: { denId: true, den: { select: { rank: true } } } },
+} as const;
+
 export async function applyAdventureChangesAction(
   scoutId: string,
   changes: AdventureChange[],
@@ -207,10 +245,10 @@ export async function applyAdventureChangesAction(
   }
   if (parsed.length === 0 && parsedRequirements.length === 0) return { ok: true };
 
-  // Someone who can't edit this den is turned away before taking any lock.
-  const current = await prisma.scout.findUnique({ where: { id: scoutId }, select: { denId: true } });
+  // Someone who can't edit any of this scout's dens is turned away before taking any lock.
+  const current = await prisma.scout.findUnique({ where: { id: scoutId }, select: RANK_SCOPE_SELECT });
   if (!current) return { ok: false, error: "Scout not found." };
-  if (!canEditDen(session, current.denId)) return { ok: false, error: "Not authorized for this den." };
+  if (editableRanks(session, current).size === 0) return { ok: false, error: "Not authorized for this den." };
 
   let saved;
   try {
@@ -226,23 +264,27 @@ export async function applyAdventureChangesAction(
         await tx.$queryRaw`SELECT id FROM "Scout" WHERE id = ${scoutId} FOR UPDATE`;
         const scout = await tx.scout.findUnique({
           where: { id: scoutId },
-          select: { denId: true, firstName: true, lastName: true, active: true, den: { select: { rank: true } } },
+          select: { firstName: true, lastName: true, active: true, graduatedOn: true, ...RANK_SCOPE_SELECT },
         });
         if (!scout) throw new AdvancementInputError("Scout not found.");
-        if (!canEditDen(session, scout.denId)) throw new AdvancementInputError("Not authorized for this den.");
+        const ranks = editableRanks(session, scout);
+        if (ranks.size === 0) throw new AdvancementInputError("Not authorized for this den.");
+        if (scout.graduatedOn) {
+          throw new AdvancementInputError(`${scout.firstName} has graduated — their advancement record is read-only.`);
+        }
         if (!scout.active) {
           throw new AdvancementInputError(`${scout.firstName} is inactive — make them active to update advancement.`);
         }
 
-        // Every adventure has to be one of this scout's rank — the checklist
-        // only ever shows those, so anything else would be saved where no
-        // one can see or undo it.
+        // Every adventure has to be one of the ranks this scout has been in
+        // (and this session may edit) — the checklists only ever show those,
+        // so anything else would be saved where no one can see or undo it.
         const adventureIds = parsed.map((p) => p.adventureId);
         const adventures =
           adventureIds.length === 0
             ? []
             : await tx.adventure.findMany({
-                where: { id: { in: adventureIds }, rank: scout.den.rank },
+                where: { id: { in: adventureIds }, rank: { in: [...ranks] } },
                 select: { id: true, name: true },
               });
         if (adventures.length !== adventureIds.length) {
@@ -259,7 +301,7 @@ export async function applyAdventureChangesAction(
           requirementIds.length === 0
             ? []
             : await tx.adventureRequirement.findMany({
-                where: { id: { in: requirementIds }, isGroup: false, adventure: { rank: scout.den.rank } },
+                where: { id: { in: requirementIds }, isGroup: false, adventure: { rank: { in: [...ranks] } } },
                 select: { id: true, code: true, adventure: { select: { name: true } }, _count: { select: { children: true } } },
               });
         if (requirements.length !== requirementIds.length || requirements.some((r) => r._count.children > 0)) {
@@ -286,10 +328,18 @@ export async function applyAdventureChangesAction(
                 select: { requirementId: true, completed: true, completedDate: true },
               });
 
+        const priorRecord = new Map(existing.map((r) => [r.adventureId, r]));
         for (const { adventureId, completed, completedDate, awardedDate } of parsed) {
+          const prior = priorRecord.get(adventureId);
           await tx.advancementRecord.upsert({
             where: { scoutId_adventureId: { scoutId, adventureId } },
-            update: { completed, completedDate, awardedDate, updatedByUserId: session.userId },
+            update: {
+              completed,
+              completedDate,
+              awardedDate,
+              updatedByUserId: session.userId,
+              ...attributionChanges(prior, { completed, completedDate, awardedDate }, session.userId),
+            },
             create: {
               scoutId,
               adventureId,
@@ -297,6 +347,8 @@ export async function applyAdventureChangesAction(
               completedDate,
               awardedDate,
               updatedByUserId: session.userId,
+              completedByUserId: completed ? session.userId : null,
+              awardedByUserId: awardedDate ? session.userId : null,
             },
           });
         }
@@ -362,9 +414,32 @@ export async function applyAdventureChangesAction(
     });
   }
 
-  revalidatePath("/portal/den");
-  revalidatePath(`/portal/admin/dens/${scout.denId}`);
+  revalidateAdvancement([{ id: scoutId, denId: scout.denId }]);
   return { ok: true };
+}
+
+type RecordDates = { completed: boolean; completedDate: Date | null; awardedDate: Date | null };
+
+/**
+ * Which of completedByUserId / awardedByUserId a save changes: completion is
+ * credited to whoever checks it off or changes its date, the award to whoever
+ * sets or changes the award date. Unchecking clears both; clearing the award
+ * date clears awardedByUserId. Anything left as it was keeps its person.
+ */
+function attributionChanges(prior: RecordDates | undefined, next: RecordDates, userId: string) {
+  const sameDay = (a: Date | null | undefined, b: Date | null) => (a?.getTime() ?? null) === (b?.getTime() ?? null);
+  const data: { completedByUserId?: string | null; awardedByUserId?: string | null } = {};
+  if (!next.completed) {
+    data.completedByUserId = null;
+  } else if (!prior?.completed || !sameDay(prior.completedDate, next.completedDate)) {
+    data.completedByUserId = userId;
+  }
+  if (!next.awardedDate) {
+    data.awardedByUserId = null;
+  } else if (!sameDay(prior?.awardedDate, next.awardedDate)) {
+    data.awardedByUserId = userId;
+  }
+  return data;
 }
 
 /** One requirement's state as a single audit string: "Done Sep 10, 2026". */
@@ -416,7 +491,16 @@ export type UndoAwardResult =
     }
   | { ok: false; error: string };
 
-type LockedScout = { id: string; denId: string; firstName: string; lastName: string; active: boolean; den: { rank: string } };
+type LockedScout = {
+  id: string;
+  denId: string;
+  firstName: string;
+  lastName: string;
+  active: boolean;
+  den: { rank: Rank };
+  /** The ranks this session may award for this scout (see editableRanks). */
+  ranks: Set<Rank>;
+};
 
 /**
  * Locks every scout in `scoutIds` (sorted — the same order every batch takes
@@ -426,15 +510,16 @@ type LockedScout = { id: string; denId: string; firstName: string; lastName: str
  */
 async function lockScoutsForAdvancement(tx: Prisma.TransactionClient, session: SessionPayload, scoutIds: string[]) {
   await tx.$queryRaw`SELECT id FROM "Scout" WHERE id IN (${Prisma.join(scoutIds)}) ORDER BY id FOR UPDATE`;
-  const scouts: LockedScout[] = await tx.scout.findMany({
+  const rows = await tx.scout.findMany({
     where: { id: { in: scoutIds } },
-    select: { id: true, denId: true, firstName: true, lastName: true, active: true, den: { select: { rank: true } } },
+    select: { id: true, firstName: true, lastName: true, active: true, ...RANK_SCOPE_SELECT },
   });
-  if (scouts.length !== scoutIds.length) {
+  if (rows.length !== scoutIds.length) {
     throw new AdvancementInputError("One or more of those scouts couldn't be found. Reload the page and try again.");
   }
+  const scouts: LockedScout[] = rows.map((r) => ({ ...r, ranks: editableRanks(session, r) }));
   for (const scout of scouts) {
-    if (!canEditDen(session, scout.denId)) throw new AdvancementInputError("Not authorized for this den.");
+    if (scout.ranks.size === 0) throw new AdvancementInputError("Not authorized for this den.");
     if (!scout.active) {
       throw new AdvancementInputError(
         `${scout.firstName} ${scout.lastName} is inactive — make them active to update advancement. Nothing was saved.`,
@@ -446,9 +531,9 @@ async function lockScoutsForAdvancement(tx: Prisma.TransactionClient, session: S
 
 /** Turns away, before any lock, a request naming a scout this session can't edit. */
 async function precheckScouts(session: SessionPayload, scoutIds: string[]): Promise<string | null> {
-  const found = await prisma.scout.findMany({ where: { id: { in: scoutIds } }, select: { denId: true } });
+  const found = await prisma.scout.findMany({ where: { id: { in: scoutIds } }, select: RANK_SCOPE_SELECT });
   if (found.length !== scoutIds.length) return "One or more of those scouts couldn't be found. Reload the page and try again.";
-  if (found.some((s) => !canEditDen(session, s.denId))) return "Not authorized for this den.";
+  if (found.some((s) => editableRanks(session, s).size === 0)) return "Not authorized for this den.";
   return null;
 }
 
@@ -492,7 +577,7 @@ export async function awardPendingAction(items: AwardItemInput[], awardedDate: s
         const adventureById = new Map<string, { id: string; name: string; rank: Rank }>(adventures.map((a) => [a.id, a]));
         for (const item of adventureItems) {
           const adventure = adventureById.get(item.adventureId);
-          if (!adventure || adventure.rank !== scouts.get(item.scoutId)?.den.rank) {
+          if (!adventure || !scouts.get(item.scoutId)?.ranks.has(adventure.rank)) {
             throw new AdvancementInputError(
               "One or more of those adventures isn't part of its scout's rank. Reload the page and try again.",
             );
@@ -500,7 +585,7 @@ export async function awardPendingAction(items: AwardItemInput[], awardedDate: s
         }
         for (const item of rankItems) {
           const rank = rankFromItemId(item.adventureId)!;
-          if (rank !== scouts.get(item.scoutId)?.den.rank) {
+          if (!scouts.get(item.scoutId)?.ranks.has(rank)) {
             throw new AdvancementInputError(
               "One or more of those rank badges isn't its scout's rank. Reload the page and try again.",
             );
@@ -531,18 +616,23 @@ export async function awardPendingAction(items: AwardItemInput[], awardedDate: s
         // awarded, and earned on or before the award date.
         const rankAwardsToCreate: { scoutId: string; rank: Rank; earnedDate: Date }[] = [];
         if (rankItems.length > 0) {
-          const progress = await rankProgressFor(
-            tx,
-            rankItems.map((i) => ({ id: i.scoutId, rank: scouts.get(i.scoutId)!.den.rank as Rank })),
-          );
+          // One progress read per rank: a scout can have a carried-over rank
+          // pending beside their current one.
+          const progressByKey = new Map<string, RankProgress>();
+          for (const rank of new Set(rankItems.map((i) => rankFromItemId(i.adventureId)!))) {
+            const ofRank = rankItems.filter((i) => rankFromItemId(i.adventureId) === rank);
+            const progress = await rankProgressFor(tx, ofRank.map((i) => ({ id: i.scoutId, rank })));
+            for (const [scoutId, p] of progress) progressByKey.set(pendingAwardKey(scoutId, rankItemId(rank)), p);
+          }
           const existing = await tx.scoutRankAward.findMany({
             where: { OR: rankItems.map((i) => ({ scoutId: i.scoutId, rank: rankFromItemId(i.adventureId)! })) },
-            select: { scoutId: true },
+            select: { scoutId: true, rank: true },
           });
-          const alreadyAwarded = new Set(existing.map((e) => e.scoutId));
+          const alreadyAwarded = new Set(existing.map((e) => pendingAwardKey(e.scoutId, rankItemId(e.rank))));
           for (const item of rankItems) {
-            const p = progress.get(item.scoutId);
-            if (!p?.earned || !p.earnedDate || alreadyAwarded.has(item.scoutId)) {
+            const key = pendingAwardKey(item.scoutId, item.adventureId);
+            const p = progressByKey.get(key);
+            if (!p?.earned || !p.earnedDate || alreadyAwarded.has(key)) {
               skipped.push({ ...label(item), reason: "not_pending" });
             } else if (p.earnedDate > request.awardedDate) {
               skipped.push({ ...label(item), reason: "completed_after" });
@@ -573,7 +663,8 @@ export async function awardPendingAction(items: AwardItemInput[], awardedDate: s
             // The completed/unawarded conditions repeat what was just read under
             // the scout locks, so a write can never land on anything else.
             where: { id: { in: toAward.map((r) => r.id) }, completed: true, awardedDate: null },
-            data: { awardedDate: awardedOn, updatedByUserId: session.userId },
+            // completedByUserId is deliberately left alone: awarding isn't completing.
+            data: { awardedDate: awardedOn, awardedByUserId: session.userId, updatedByUserId: session.userId },
           });
         }
         const after = await tx.advancementRecord.findMany({
@@ -620,7 +711,7 @@ export async function awardPendingAction(items: AwardItemInput[], awardedDate: s
   (list, name) => `Awarded ${describeAwardCount(list, adventureById)} for ${name} (award date ${auditDate(awardedOn)})`,
   );
 
-  revalidateAdvancement(scouts);
+  revalidateAdvancement(scouts.values());
   return {
     ok: true,
     awarded: awardedRecords.length,
@@ -678,7 +769,7 @@ export async function undoAwardBatchAction(token: AwardUndoToken): Promise<UndoA
             award.awardedDate.getTime() === awardedOn.getTime() &&
             award.updatedByUserId === session.userId &&
             award.updatedAt.getTime() === item.updatedAt.getTime() &&
-            award.rank === scouts.get(award.scoutId)?.den.rank
+            scouts.get(award.scoutId)?.ranks.has(award.rank)
           ) {
             rankToClear.push(award);
           }
@@ -699,7 +790,7 @@ export async function undoAwardBatchAction(token: AwardUndoToken): Promise<UndoA
             completedDate: true,
             awardedDate: true,
             updatedAt: true,
-            updatedByUserId: true,
+            awardedByUserId: true,
             adventure: { select: { id: true, name: true, rank: true } },
           },
         });
@@ -711,9 +802,9 @@ export async function undoAwardBatchAction(token: AwardUndoToken): Promise<UndoA
             record &&
             record.completed &&
             record.awardedDate?.getTime() === awardedOn.getTime() &&
-            record.updatedByUserId === session.userId &&
+            record.awardedByUserId === session.userId &&
             record.updatedAt.getTime() === item.updatedAt.getTime() &&
-            record.adventure.rank === scouts.get(record.scoutId)?.den.rank
+            scouts.get(record.scoutId)?.ranks.has(record.adventure.rank)
           ) {
             toClear.push(record);
           }
@@ -721,7 +812,8 @@ export async function undoAwardBatchAction(token: AwardUndoToken): Promise<UndoA
         if (toClear.length > 0) {
           await tx.advancementRecord.updateMany({
             where: { id: { in: toClear.map((r) => r.id) }, awardedDate: awardedOn },
-            data: { awardedDate: null, updatedByUserId: session.userId },
+            // Only the award is taken back; who completed it stays.
+            data: { awardedDate: null, awardedByUserId: null, updatedByUserId: session.userId },
           });
         }
         return { scouts, toClear, rankToClear };
@@ -751,7 +843,7 @@ export async function undoAwardBatchAction(token: AwardUndoToken): Promise<UndoA
     `Undid the award of ${describeAwardCount(list, adventureById)} for ${name} (award date ${auditDate(awardedOn)} cleared)`,
   );
 
-  revalidateAdvancement(scouts);
+  revalidateAdvancement(scouts.values());
   return {
     ok: true,
     cleared: cleared.length,
@@ -775,7 +867,12 @@ export type SetRankAwardResult =
  * still be changed or cleared — the audit page flags it until someone does.
  * Logged like every other advancement save.
  */
-export async function setRankAwardAction(scoutId: string, awardedDate: string | null): Promise<SetRankAwardResult> {
+export async function setRankAwardAction(
+  scoutId: string,
+  awardedDate: string | null,
+  /** The badge's rank — the card's own rank; the scout's current den's rank when left out. */
+  rankRequested?: Rank,
+): Promise<SetRankAwardResult> {
   const session = await getSession();
   if (!session) return { ok: false, error: "Not authorized." };
   if (typeof scoutId !== "string" || !scoutId || scoutId.length > 64) {
@@ -793,9 +890,15 @@ export async function setRankAwardAction(scoutId: string, awardedDate: string | 
     saved = await prisma.$transaction(async (tx) => {
       const scouts = await lockScoutsForAdvancement(tx, session, [scoutId]);
       const scout = scouts.get(scoutId)!;
-      const rank = scout.den.rank as Rank;
+      const rank = rankRequested ?? scout.den.rank;
+      if (!(rank in RANK_INFO) || !scout.ranks.has(rank)) {
+        throw new AdvancementInputError("That rank badge isn't one of this scout's ranks. Reload the page and try again.");
+      }
       const badge = rankBadgeName(RANK_INFO[rank].label);
       const existing = await tx.scoutRankAward.findUnique({ where: { scoutId_rank: { scoutId, rank } } });
+      if (existing?.origin === "PRIOR_OR_TRANSFER") {
+        throw new AdvancementInputError(`The ${badge} was logged as a prior or transfer rank — change it from the scout's transcript.`);
+      }
 
       if (awardedDate === null) {
         if (!existing) return { scouts, rank, badge, before: null, after: null };
@@ -842,7 +945,7 @@ export async function setRankAwardAction(scoutId: string, awardedDate: string | 
       denId: scout.denId,
       details: [{ label: badge, from: describeRankAward(before), to: describeRankAward(after?.awardedDate ?? null) }],
     });
-    revalidateAdvancement(scouts);
+    revalidateAdvancement(scouts.values());
   }
   return {
     ok: true,
@@ -899,11 +1002,116 @@ async function auditAwardsByScout<R extends AuditedAward>(
   return byScout.size;
 }
 
-function revalidateAdvancement(scouts: Map<string, LockedScout>) {
-  revalidatePath("/portal/den");
-  revalidatePath("/portal/parent");
+/**
+ * Every page that shows advancement. Den pages refresh as a group: a scout's
+ * record also shows on the past dens they were enrolled in.
+ */
+function revalidateAdvancement(scouts: Iterable<{ id: string; denId: string }>) {
+  revalidatePath("/portal/den", "layout");
+  revalidatePath("/portal/parent", "layout");
   revalidatePath("/portal/roster");
   revalidatePath("/portal/awards");
   revalidatePath("/portal/audits/advancement");
-  for (const denId of new Set([...scouts.values()].map((s) => s.denId))) revalidatePath(`/portal/admin/dens/${denId}`);
+  revalidatePath("/portal/admin/dens", "layout");
+  for (const scout of scouts) {
+    revalidatePath(`/portal/admin/users/scouts/${scout.id}`);
+    revalidatePath(`/portal/scouts/${scout.id}/transcript`);
+  }
+}
+
+// ---- Prior / transfer ranks (Admin only, from the scout's transcript) ----
+
+export type PriorRankState = { error?: string; saved?: boolean };
+
+/** Longest note kept on a prior/transfer rank. */
+const MAX_PRIOR_RANK_NOTE = 200;
+
+/**
+ * Logs a rank badge a scout earned before the portal or in another pack, with
+ * its award date and a note. There are no adventure records behind it, so it
+ * is stored as a PRIOR_OR_TRANSFER award: shown in "Previous ranks" and on the
+ * transcript, and left out of the audit's "earned?" check. A rank the scout
+ * already has an award for can't be logged again.
+ */
+export async function logPriorRankAction(_prev: PriorRankState, formData: FormData): Promise<PriorRankState> {
+  const session = await getSession();
+  if (!session) return { error: "Not authorized." };
+  try {
+    assertAdmin(session);
+  } catch {
+    return { error: "Not authorized." };
+  }
+
+  const scoutId = String(formData.get("scoutId") || "");
+  const rank = String(formData.get("rank") || "") as Rank;
+  const dateRaw = String(formData.get("awardedDate") || "").trim();
+  const note = String(formData.get("note") || "").trim();
+  if (!scoutId || scoutId.length > 64) return { error: "Scout not found." };
+  if (!(rank in RANK_INFO)) return { error: "Choose a rank." };
+  if (note.length > MAX_PRIOR_RANK_NOTE) return { error: `Keep the note under ${MAX_PRIOR_RANK_NOTE} characters.` };
+  const problem = awardDateProblem(dateRaw, todayDateOnlyString());
+  if (problem) return { error: problem };
+  const awardedOn = parseDateOnlyString(dateRaw) as Date;
+
+  const scout = await prisma.scout.findUnique({
+    where: { id: scoutId },
+    select: { firstName: true, lastName: true, denId: true, den: { select: { rank: true } } },
+  });
+  if (!scout) return { error: "Scout not found." };
+  // Only ranks before their den's: the current rank is earned here, on the card.
+  if (RANK_ORDER.indexOf(rank) >= RANK_ORDER.indexOf(scout.den.rank)) {
+    return { error: `A prior rank has to come before ${scout.firstName}'s ${RANK_INFO[scout.den.rank].label} den.` };
+  }
+  const badge = rankBadgeName(RANK_INFO[rank].label);
+
+  try {
+    await prisma.scoutRankAward.create({
+      data: { scoutId, rank, awardedDate: awardedOn, origin: "PRIOR_OR_TRANSFER", note: note || null, updatedByUserId: session.userId },
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return { error: `${scout.firstName} already has the ${badge} on record.` };
+    }
+    throw error;
+  }
+
+  await recordAudit(session, {
+    action: "advancement.priorRank.add",
+    summary: `Logged the ${badge} for ${scout.firstName} ${scout.lastName} as a prior or transfer rank (award date ${auditDate(awardedOn)})`,
+    entityType: "Scout",
+    entityId: scoutId,
+    denId: scout.denId,
+    details: [
+      { label: badge, from: EMPTY, to: describeRankAward(awardedOn) },
+      ...(note ? [{ label: "Note", from: EMPTY, to: note }] : []),
+    ],
+  });
+  revalidateAdvancement([{ id: scoutId, denId: scout.denId }]);
+  return { saved: true };
+}
+
+/** Removes a prior/transfer rank logged by mistake. Earned awards are cleared from the card, not here. */
+export async function removePriorRankAction(formData: FormData) {
+  const session = await getSession();
+  if (!session) throw new Error("Not authorized.");
+  assertAdmin(session);
+
+  const awardId = String(formData.get("awardId") || "");
+  const award = await prisma.scoutRankAward.findUnique({
+    where: { id: awardId },
+    include: { scout: { select: { id: true, firstName: true, lastName: true, denId: true } } },
+  });
+  if (!award || award.origin !== "PRIOR_OR_TRANSFER") throw new Error("That prior rank couldn't be found.");
+  await prisma.scoutRankAward.delete({ where: { id: award.id } });
+
+  const badge = rankBadgeName(RANK_INFO[award.rank].label);
+  await recordAudit(session, {
+    action: "advancement.priorRank.remove",
+    summary: `Removed the prior or transfer ${badge} from ${award.scout.firstName} ${award.scout.lastName}`,
+    entityType: "Scout",
+    entityId: award.scout.id,
+    denId: award.scout.denId,
+    details: [{ label: badge, from: describeRankAward(award.awardedDate), to: EMPTY }],
+  });
+  revalidateAdvancement([{ id: award.scout.id, denId: award.scout.denId }]);
 }

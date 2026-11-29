@@ -8,6 +8,7 @@ export default async function ParentDashboardPage() {
       scoutIds={session.scoutIds}
       userId={session.userId}
       displayName={session.displayName}
+      transcriptLinks
     />
   );
 }

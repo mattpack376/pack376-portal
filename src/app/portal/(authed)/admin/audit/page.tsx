@@ -15,7 +15,7 @@ import {
   type AuditTab,
 } from "@/lib/auditLogData";
 import SegmentedNav from "@/components/SegmentedNav";
-import { AUDIT_RETENTION_MONTHS } from "@/lib/audit";
+import { ADVANCEMENT_AUDIT_RETENTION_MONTHS, AUDIT_RETENTION_MONTHS } from "@/lib/audit";
 
 /**
  * The full history of changes made through the portal, split into tabs by
@@ -112,7 +112,8 @@ export default async function AuditLogPage({
         <p>
           Every change made through the portal, plus every sign-in and failed sign-in attempt, newest first — who did
           it, what it was, and the values before and after — sorted into tabs by type. Entries are never edited, and no one can delete a
-          particular one; they age out on their own after {AUDIT_RETENTION_MONTHS} months. Only the master admin
+          particular one; they age out on their own after {AUDIT_RETENTION_MONTHS} months ({ADVANCEMENT_AUDIT_RETENTION_MONTHS / 12} years
+          for advancement changes, so a scout&apos;s whole Lion-to-Arrow-of-Light history is kept — without the device and location details after {AUDIT_RETENTION_MONTHS} months). Only the master admin
           accounts can read this page.
         </p>
       </div>
@@ -254,7 +255,7 @@ export default async function AuditLogPage({
                 <td colSpan={4}>
                   {hasFilters
                     ? "No entries match these filters."
-                    : `Nothing recorded yet. Entries appear here as soon as someone changes something in the portal, and are kept for ${AUDIT_RETENTION_MONTHS} months.`}
+                    : `Nothing recorded yet. Entries appear here as soon as someone changes something in the portal, and are kept for ${AUDIT_RETENTION_MONTHS} months (advancement changes for ${ADVANCEMENT_AUDIT_RETENTION_MONTHS / 12} years).`}
                 </td>
               </tr>
             )}

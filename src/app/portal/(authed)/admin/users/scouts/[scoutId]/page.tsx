@@ -10,6 +10,8 @@ import type { Rank } from "@/generated/prisma/enums";
 import DeleteScoutButton from "@/components/DeleteScoutButton";
 import ConfirmSubmitButton from "@/components/ConfirmSubmitButton";
 import { paymentDeletionWarning, summarizePayments } from "@/lib/paymentRecords";
+import { loadScoutTranscript } from "@/lib/transcript";
+import ScoutTranscriptView from "@/components/ScoutTranscriptView";
 
 export default async function ManageScoutPage({
   params,
@@ -31,6 +33,8 @@ export default async function ManageScoutPage({
   // Delete warns when dues or event payments are attached (they're kept in
   // Payment Records, but the admin should know before confirming).
   const paymentWarning = paymentDeletionWarning(await summarizePayments({ scoutIds: [scout.id] }));
+  const transcript = await loadScoutTranscript(scout.id);
+  const graduated = scout.graduatedOn !== null;
 
   return (
     <>
@@ -41,10 +45,23 @@ export default async function ManageScoutPage({
         <h2>{scout.firstName} {scout.lastName}</h2>
         <p>
           {denDisplayName(scout.den.rank, scout.den.scoutingYear, scout.den.label)}
-          {!scout.active && <span className="badge-pill badge-pending" style={{ marginLeft: 10 }}>Inactive</span>}
+          {graduated ? (
+            <span className="badge-pill badge-den" style={{ marginLeft: 10 }}>Graduated</span>
+          ) : (
+            !scout.active && <span className="badge-pill badge-pending" style={{ marginLeft: 10 }}>Inactive</span>
+          )}
         </p>
       </div>
 
+      {graduated ? (
+        <div className="info-card" style={{ marginBottom: 24, maxWidth: 420 }}>
+          <h3>Graduated</h3>
+          <p style={{ marginBottom: 0 }}>
+            Crossed over from Arrow of Light{scout.crossedOverTo ? ` to ${scout.crossedOverTo}` : ""}. Their record is kept
+            read-only below; Undo Graduation puts them back on their den&apos;s active roster.
+          </p>
+        </div>
+      ) : (
       <div className="info-card" style={{ marginBottom: 24, maxWidth: 420 }}>
         <h3>{scout.active ? "Active Scout" : "Inactive Scout"}</h3>
         <p>
@@ -70,6 +87,7 @@ export default async function ManageScoutPage({
           )}
         </form>
       </div>
+      )}
 
       <div className="info-card" style={{ marginBottom: 24, maxWidth: 420 }}>
         <h3>Scout Info</h3>
@@ -140,6 +158,16 @@ export default async function ManageScoutPage({
           paymentWarning={paymentWarning}
         />
       </div>
+
+      {transcript && (
+        <section style={{ marginTop: 32 }}>
+          <div className="section-head">
+            <div className="eyebrow">Advancement Record</div>
+            <h2>Lion through Arrow of Light</h2>
+          </div>
+          <ScoutTranscriptView transcript={transcript} admin />
+        </section>
+      )}
     </>
   );
 }

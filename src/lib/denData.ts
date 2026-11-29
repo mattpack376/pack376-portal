@@ -5,6 +5,9 @@ import { toDateOnlyString } from "@/lib/dateOnly";
 import type { AdventureType, Rank } from "@/generated/prisma/enums";
 import type { RequirementRow } from "@/lib/requirementProgress";
 import { loadRankStatuses, type ScoutRankStatus } from "@/lib/rankStatus";
+import { enrolledInDen } from "@/lib/scoutEnrollment";
+import { denDisplayName } from "@/lib/rankConfig";
+import { formatDateOnly } from "@/lib/dateOnly";
 
 /** One requirement as the card shows it: the official text plus this scout's check. */
 export type ChecklistRequirement = RequirementRow & {
@@ -25,6 +28,9 @@ export type ChecklistAdventure = {
   awardedDate: string | null;
   updatedAt: Date | null;
   updatedByUsername: string | null;
+  /** Display names: who checked it off, and who recorded the award (see AdvancementRecord). */
+  completedByName: string | null;
+  awardedByName: string | null;
   /** Another way to earn the adventure (a religious emblem), shown above its requirements. */
   requirementsNote: string | null;
   /** Top-level requirements needed; null means all. */
@@ -44,6 +50,14 @@ export type ChecklistScout = {
   adventures: ChecklistAdventure[];
   /** The den's rank badge: earned, awarded (and when), earlier seasons' ranks. See rankStatus.ts. */
   rankStatus: ScoutRankStatus | null;
+  /**
+   * Set when this card is for a den the scout has since left — promoted,
+   * moved or graduated — e.g. "Tiger 2026-2027" or "Graduated Jun 1, 2027".
+   * Null on a card in the scout's current den.
+   */
+  movedOnTo: string | null;
+  /** False for a graduated or inactive scout: the card is shown read-only. */
+  canEdit: boolean;
 };
 
 type ScoutWithRecords = {
@@ -57,6 +71,8 @@ type ScoutWithRecords = {
     awardedDate: Date | null;
     updatedAt: Date;
     updatedByUser: { username: string } | null;
+    completedByUser: { displayName: string } | null;
+    awardedByUser: { displayName: string } | null;
   }[];
   requirementRecords: { requirementId: string; completed: boolean; completedDate: Date | null }[];
 };
@@ -96,6 +112,7 @@ function toChecklistScout(
   scout: ScoutWithRecords,
   adventures: AdventureRow[],
   rankStatus: ScoutRankStatus | null,
+  extra: { movedOnTo: string | null; canEdit: boolean } = { movedOnTo: null, canEdit: true },
 ): ChecklistScout {
   const recordByAdventureId = new Map(scout.records.map((r) => [r.adventureId, r]));
   const requirementRecordById = new Map(scout.requirementRecords.map((r) => [r.requirementId, r]));
@@ -112,6 +129,8 @@ function toChecklistScout(
       awardedDate: toDateOnlyString(rec?.awardedDate),
       updatedAt: rec?.updatedAt ?? null,
       updatedByUsername: rec?.updatedByUser?.username ?? null,
+      completedByName: rec?.completed ? (rec.completedByUser?.displayName ?? null) : null,
+      awardedByName: rec?.awardedDate ? (rec.awardedByUser?.displayName ?? null) : null,
       requirementsNote: adv.requirementsNote,
       requirementsPick: adv.requirementsPick,
       requirements: adv.requirements.map((req) => {
@@ -134,30 +153,39 @@ function toChecklistScout(
     electivesRequired: ELECTIVES_REQUIRED,
     adventures: list,
     rankStatus,
+    ...extra,
   };
 }
 
+/** What every checklist loads for a scout's adventure records. */
+const RECORDS_INCLUDE = {
+  include: {
+    updatedByUser: { select: { username: true } },
+    completedByUser: { select: { displayName: true } },
+    awardedByUser: { select: { displayName: true } },
+  },
+} as const;
+
+/**
+ * A den's advancement page: everyone ever enrolled in it (ScoutDenEnrollment),
+ * each with their records for this den's rank. `scouts` are the den's current
+ * active members; `movedOn` are scouts who've since been promoted, moved or
+ * graduated — so last year's Lion den still shows its Lions and their Lion
+ * advancement. Those cards stay editable for scouts still active in the pack
+ * (a late Lion adventure can still be logged), read-only for graduates.
+ */
 export async function getDenChecklist(denId: string) {
-  const den = await prisma.den.findUnique({
-    where: { id: denId },
-    include: {
-      scouts: {
-        // Inactive scouts drop off the checklist; their records stay on file.
-        where: { active: true },
-        orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
-        include: {
-          records: { include: { updatedByUser: { select: { username: true } } } },
-          requirementRecords: REQUIREMENT_RECORDS_INCLUDE,
-        },
-      },
-    },
-  });
+  const den = await prisma.den.findUnique({ where: { id: denId } });
   if (!den) return null;
 
-  const inactiveScouts = await prisma.scout.findMany({
-    where: { denId, active: false },
+  const enrolled = await prisma.scout.findMany({
+    where: { OR: [{ denId }, enrolledInDen(denId)] },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
-    select: { id: true, firstName: true, lastName: true },
+    include: {
+      den: true,
+      records: { where: { adventure: { rank: den.rank } }, ...RECORDS_INCLUDE },
+      requirementRecords: { where: { requirement: { adventure: { rank: den.rank } } }, ...REQUIREMENT_RECORDS_INCLUDE },
+    },
   });
 
   const adventures = await prisma.adventure.findMany({
@@ -171,13 +199,33 @@ export async function getDenChecklist(denId: string) {
     a.firstName.localeCompare(b.firstName, "en", { sensitivity: "base" }) ||
     a.lastName.localeCompare(b.lastName, "en", { sensitivity: "base" });
 
-  const rankStatuses = await loadRankStatuses(den.scouts.map((s) => s.id));
-  const scouts: ChecklistScout[] = den.scouts
+  const current = enrolled.filter((s) => s.denId === denId && s.active);
+  const inactiveScouts = enrolled
+    .filter((s) => s.denId === denId && !s.active && !s.graduatedOn)
+    .map((s) => ({ id: s.id, firstName: s.firstName, lastName: s.lastName }))
+    .sort(byName);
+  // Promoted or moved elsewhere, or graduated from this den.
+  const movedOnRows = enrolled.filter((s) => s.denId !== denId || s.graduatedOn);
+
+  const rankStatuses = await loadRankStatuses(
+    [...current, ...movedOnRows].map((s) => s.id),
+    new Map([...current, ...movedOnRows].map((s) => [s.id, den.rank])),
+  );
+  const scouts: ChecklistScout[] = current
     .map((scout) => toChecklistScout(scout, adventures, rankStatuses.get(scout.id) ?? null))
     .sort(byName);
-  inactiveScouts.sort(byName);
+  const movedOn: ChecklistScout[] = movedOnRows
+    .map((scout) =>
+      toChecklistScout(scout, adventures, rankStatuses.get(scout.id) ?? null, {
+        movedOnTo: scout.graduatedOn
+          ? `Graduated ${formatDateOnly(toDateOnlyString(scout.graduatedOn))}${scout.crossedOverTo ? ` · ${scout.crossedOverTo}` : ""}`
+          : `Now in ${denDisplayName(scout.den.rank, scout.den.scoutingYear, scout.den.label)}${scout.active ? "" : " (inactive)"}`,
+        canEdit: scout.active,
+      }),
+    )
+    .sort(byName);
 
-  return { den, scouts, inactiveScouts };
+  return { den, scouts, inactiveScouts, movedOn };
 }
 
 /** Read-only advancement checklist for an arbitrary set of scouts (e.g. a parent's linked kids), which may span more than one den/rank. */
@@ -191,7 +239,7 @@ export async function getScoutsAdvancementByIds(scoutIds: string[]): Promise<Che
     orderBy: [{ firstName: "asc" }],
     include: {
       den: true,
-      records: { include: { updatedByUser: { select: { username: true } } } },
+      records: RECORDS_INCLUDE,
       requirementRecords: REQUIREMENT_RECORDS_INCLUDE,
     },
   });

@@ -6,6 +6,13 @@ import { resetConfirmationPhrase } from "@/lib/resetConfirmation";
 
 const initialState: ResetState = {};
 
+/** Who the reset would remove and keep for one season, worked out on the server (freshYearPlan). */
+export type SeasonPlan = {
+  removable: number;
+  keptForAdvancement: number;
+  keptForOtherYears: number;
+};
+
 /** One season's dues and event payments, worked out on the server. */
 export type SeasonPayments = {
   count: number;
@@ -19,9 +26,11 @@ export type SeasonPayments = {
 export default function ResetPackDataForm({
   scoutingYears,
   paymentsByYear = {},
+  planByYear = {},
 }: {
   scoutingYears: string[];
   paymentsByYear?: Record<string, SeasonPayments>;
+  planByYear?: Record<string, SeasonPlan>;
 }) {
   const [state, formAction, pending] = useActionState(resetPackDataAction, initialState);
   const [scoutingYear, setScoutingYear] = useState(scoutingYears[0] ?? "");
@@ -51,8 +60,12 @@ export default function ResetPackDataForm({
   if (state?.deletedCount !== undefined) {
     return (
       <p style={{ color: "var(--teal)", fontWeight: 700, marginBottom: 0 }}>
-        Done — {state.deletedCount} scout{state.deletedCount === 1 ? "" : "s"} removed from{" "}
-        {state.scoutingYear}. That year&apos;s rosters are clean.
+        Done — {state.deletedCount} empty sign-up{state.deletedCount === 1 ? "" : "s"} removed from{" "}
+        {state.scoutingYear}.
+        {(state.keptForAdvancement ?? 0) > 0 &&
+          ` ${state.keptForAdvancement} scout${state.keptForAdvancement === 1 ? "" : "s"} with advancement on record ${
+            state.keptForAdvancement === 1 ? "was" : "were"
+          } kept, with their whole history.`}
       </p>
     );
   }
@@ -62,6 +75,7 @@ export default function ResetPackDataForm({
   }
 
   const payments = paymentsByYear[scoutingYear];
+  const plan = planByYear[scoutingYear];
 
   return (
     <form action={formAction}>
@@ -79,6 +93,17 @@ export default function ResetPackDataForm({
           ))}
         </select>
       </div>
+      {plan && (
+        <p className="form-note">
+          Removes <strong>{plan.removable}</strong> scout sign-up{plan.removable === 1 ? "" : "s"} with no advancement on
+          record. Keeps <strong>{plan.keptForAdvancement}</strong> scout{plan.keptForAdvancement === 1 ? "" : "s"} with
+          advancement (a scout&apos;s adventures and rank badges stay with them from Lion to Arrow of Light, so they can
+          never be deleted here)
+          {plan.keptForOtherYears > 0 &&
+            ` and ${plan.keptForOtherYears} who ${plan.keptForOtherYears === 1 ? "is" : "are"} in a den in another year`}
+          .
+        </p>
+      )}
       {payments && payments.count > 0 && (
         <p className="form-error" role="alert">
           ⚠ {scoutingYear} has {payments.count} payment{payments.count === 1 ? "" : "s"}
@@ -109,12 +134,12 @@ export default function ResetPackDataForm({
           const phraseRight =
             typed instanceof HTMLInputElement && typed.value.trim() === resetConfirmationPhrase(scoutingYear);
           if (!phraseRight) return; // Let the browser and the server refuse it as before.
-          if (!window.confirm(`Delete every ${scoutingYear} scout? ${payments.warning}`)) {
+          if (!window.confirm(`Remove ${scoutingYear}'s empty scout sign-ups? ${payments.warning}`)) {
             event.preventDefault();
           }
         }}
       >
-        {pending ? "Deleting…" : `Permanently Delete ${scoutingYear} Scouts`}
+        {pending ? "Removing…" : `Remove ${scoutingYear} Empty Sign-ups`}
       </button>
     </form>
   );

@@ -6,6 +6,7 @@ import { denDisplayName } from "@/lib/rankConfig";
 import ScoutChecklist from "@/components/ScoutChecklist";
 import DenSwitcher from "@/components/DenSwitcher";
 import DenRankSummary from "@/components/DenRankSummary";
+import MovedOnScouts from "@/components/MovedOnScouts";
 
 export default async function DenPortalPage({
   searchParams,
@@ -32,7 +33,7 @@ export default async function DenPortalPage({
     return <div className="info-card">Your den could not be found. Contact an admin.</div>;
   }
 
-  const { den, scouts } = data;
+  const { den, scouts, movedOn } = data;
 
   return (
     <>
@@ -52,6 +53,7 @@ export default async function DenPortalPage({
       <DenSwitcher denIds={session.denIds} currentDenId={denId} basePath="/portal/den" />
       <DenRankSummary scouts={scouts} denId={den.id} />
       <ScoutChecklist scouts={scouts} editable />
+      <MovedOnScouts scouts={movedOn} />
     </>
   );
 }

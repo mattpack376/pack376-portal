@@ -231,37 +231,64 @@ export function requirementAuditInputFor(
 export async function loadAdvancementAudit(
   session: SessionPayload,
   filters: AdvancementAuditFilters,
-  { denIds = auditDenIds(session) }: { denIds?: "all" | string[] } = {},
+  {
+    denIds = auditDenIds(session),
+    scope = "season",
+  }: {
+    denIds?: "all" | string[];
+    /**
+     * "season" (the audit page): the chosen year's dens, each listing every
+     * active scout enrolled in it that year, judged on that den's rank.
+     * "current" (Pending Awards): the viewer's dens of any year with active
+     * scouts in them now, each scout judged on every rank they've been
+     * enrolled in — so a den promoted over the summer, and a Lion adventure
+     * still waiting for its award in the Tiger year, both show up.
+     */
+    scope?: "season" | "current";
+  } = {},
 ) {
   const today = todayDateOnly();
-  const scope = denScope(denIds, filters.year);
-
-  const [dens, yearRows] = await Promise.all([
-    prisma.den.findMany({
-      where: scope,
-      orderBy: [{ rank: "asc" }, { label: "asc" }],
+  const scoutInclude = {
+    enrollments: { select: { den: { select: { rank: true, scoutingYear: true } } } },
+    records: {
       include: {
-        scouts: {
-          where: { active: true },
-          orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
-          include: {
-            records: {
-              include: {
-                adventure: true,
-                updatedByUser: { select: { displayName: true } },
-                auditMark: { include: { markedByUser: { select: { displayName: true } } } },
-              },
-            },
-            rankAwards: {
-              include: {
-                updatedByUser: { select: { displayName: true } },
-                auditMark: { include: { markedByUser: { select: { displayName: true } } } },
-              },
-            },
-          },
-        },
+        adventure: true,
+        updatedByUser: { select: { displayName: true } },
+        completedByUser: { select: { displayName: true } },
+        awardedByUser: { select: { displayName: true } },
+        auditMark: { include: { markedByUser: { select: { displayName: true } } } },
       },
-    }),
+    },
+    rankAwards: {
+      include: {
+        updatedByUser: { select: { displayName: true } },
+        auditMark: { include: { markedByUser: { select: { displayName: true } } } },
+      },
+    },
+  } as const;
+
+  const [denRows, yearRows] = await Promise.all([
+    scope === "season"
+      ? prisma.den
+          .findMany({
+            where: denScope(denIds, filters.year),
+            orderBy: [{ rank: "asc" }, { label: "asc" }],
+            include: {
+              enrollments: {
+                where: { scout: { active: true } },
+                include: { scout: { include: scoutInclude } },
+              },
+            },
+          })
+          .then((rows) => rows.map(({ enrollments, ...den }) => ({ ...den, scouts: enrollments.map((e) => e.scout) })))
+      : prisma.den.findMany({
+          where: {
+            ...(denIds === "all" ? {} : { id: { in: denIds } }),
+            scouts: { some: { active: true } },
+          },
+          orderBy: [{ rank: "asc" }, { scoutingYear: "desc" }, { label: "asc" }],
+          include: { scouts: { where: { active: true }, include: scoutInclude } },
+        }),
     prisma.den.findMany({
       where: denIds === "all" ? {} : { id: { in: denIds } },
       distinct: ["scoutingYear"],
@@ -269,8 +296,41 @@ export async function loadAdvancementAudit(
       orderBy: { scoutingYear: "desc" },
     }),
   ]);
+  const byFirstName = (a: { firstName: string; lastName: string }, b: { firstName: string; lastName: string }) =>
+    a.firstName.localeCompare(b.firstName) || a.lastName.localeCompare(b.lastName);
+  const dens = denRows.map((den) => ({ ...den, scouts: [...den.scouts].sort(byFirstName) }));
+  // Over the summer the viewer's dens can span two seasons ("Tiger" last year, "Wolf" this year);
+  // the year is added to tell same-named dens apart.
+  const severalYears = new Set(dens.map((d) => d.scoutingYear)).size > 1;
+  const denLabel = (den: { rank: Rank; label: string; scoutingYear: string }) =>
+    severalYears ? `${shortDenName(den.rank, den.label)} ${den.scoutingYear}` : shortDenName(den.rank, den.label);
 
-  const ranks = Array.from(new Set(dens.map((d) => d.rank)));
+  /*
+   * What gets judged: one unit per (den, scout, rank). The row is filed under
+   * `den`; `scoutingYear` is the season the rank was held in, which the
+   * program-year check compares dates against.
+   */
+  type Unit = { den: (typeof dens)[number]; scout: (typeof dens)[number]["scouts"][number]; rank: Rank; scoutingYear: string };
+  const units: Unit[] = [];
+  for (const den of dens) {
+    for (const scout of den.scouts) {
+      if (scope === "season") {
+        units.push({ den, scout, rank: den.rank, scoutingYear: den.scoutingYear });
+        continue;
+      }
+      const yearOfRank = new Map<Rank, string>([[den.rank, den.scoutingYear]]);
+      for (const e of scout.enrollments) {
+        if (e.den.rank === den.rank) continue;
+        const seen = yearOfRank.get(e.den.rank);
+        if (!seen || e.den.scoutingYear > seen) yearOfRank.set(e.den.rank, e.den.scoutingYear);
+      }
+      for (const [rank, scoutingYear] of [...yearOfRank].sort((a, b) => RANK_ORDER.indexOf(a[0]) - RANK_ORDER.indexOf(b[0]))) {
+        units.push({ den, scout, rank, scoutingYear });
+      }
+    }
+  }
+
+  const ranks = Array.from(new Set(units.map((u) => u.rank)));
   const adventures = await prisma.adventure.findMany({
     where: { rank: { in: ranks } },
     select: { id: true, rank: true, type: true, sortOrder: true },
@@ -281,12 +341,8 @@ export async function loadAdvancementAudit(
   }
 
   const requirementInputs = await loadRequirementAuditInputs(
-    dens.flatMap((den) =>
-      den.scouts.flatMap((scout) =>
-        scout.records
-          .filter((r) => r.adventure.rank === den.rank)
-          .map((r) => ({ scoutId: scout.id, adventureId: r.adventureId })),
-      ),
+    units.flatMap(({ scout, rank }) =>
+      scout.records.filter((r) => r.adventure.rank === rank).map((r) => ({ scoutId: scout.id, adventureId: r.adventureId })),
     ),
   );
 
@@ -299,31 +355,33 @@ export async function loadAdvancementAudit(
   const sortOrder = new Map<string, number>();
   let scoutsRankEarned = 0;
 
-  for (const den of dens) {
+  for (const { den, scout, rank, scoutingYear } of units) {
     if (filters.denId && den.id !== filters.denId) continue;
-    if (filters.rank && den.rank !== filters.rank) continue;
-    const denName = shortDenName(den.rank, den.label);
+    if (filters.rank && rank !== filters.rank) continue;
+    // A carried-over rank (Pending Awards) names its rank beside the current den: "Tiger · Lion".
+    const denName = rank === den.rank ? denLabel(den) : `${denLabel(den)} · ${RANK_INFO[rank].label}`;
 
-    for (const scout of den.scouts) {
+    {
       const scoutName = `${scout.firstName} ${scout.lastName}`.trim();
       // Only this rank's adventures: the checklist never shows another
       // rank's, so a stray one couldn't be fixed from the den page anyway.
-      const records = scout.records.filter((r) => r.adventure.rank === den.rank);
+      const records = scout.records.filter((r) => r.adventure.rank === rank);
 
       const progress = rankProgress(
-        adventuresByRank.get(den.rank) ?? [],
+        adventuresByRank.get(rank) ?? [],
         records.map((r) => ({ adventureId: r.adventureId, completed: r.completed, completedDate: toDateOnlyString(r.completedDate) })),
       );
       if (progress.earned) scoutsRankEarned += 1;
 
-      // The rank badge itself: one row once it's earned or awarded.
-      const award = scout.rankAwards.find((a) => a.rank === den.rank) ?? null;
-      const badgeName = rankBadgeName(RANK_INFO[den.rank].label);
+      // The rank badge itself: one row once it's earned or awarded. A prior or
+      // transfer rank has no adventures behind it to check, so it isn't audited.
+      const award = scout.rankAwards.find((a) => a.rank === rank) ?? null;
+      const badgeName = rankBadgeName(RANK_INFO[rank].label);
       const inDates =
         (!filters.from || (!!progress.earnedDate && progress.earnedDate >= filters.from)) &&
         (!filters.to || (!!progress.earnedDate && progress.earnedDate <= filters.to));
       const nameMatch = !needle || scoutName.toLowerCase().includes(needle) || badgeName.toLowerCase().includes(needle);
-      if (inDates && nameMatch) {
+      if (inDates && nameMatch && award?.origin !== "PRIOR_OR_TRANSFER") {
         const rankInput = {
           earned: progress.earned,
           earnedDate: progress.earnedDate,
@@ -344,8 +402,8 @@ export async function loadAdvancementAudit(
             scoutName,
             denId: den.id,
             denName,
-            rank: den.rank,
-            adventureId: rankItemId(den.rank),
+            rank,
+            adventureId: rankItemId(rank),
             adventureName: badgeName,
             adventureType: null,
             sortOrder: -1,
@@ -353,6 +411,8 @@ export async function loadAdvancementAudit(
             completedDate: progress.earnedDate,
             awardedDate: rankInput.awardedDate,
             enteredBy: award?.updatedByUser?.displayName ?? null,
+            completedBy: null,
+            awardedBy: award?.updatedByUser?.displayName ?? null,
             updatedAt: rankInput.updatedAt,
             status: result.status,
             discrepancies: result.discrepancies,
@@ -381,7 +441,7 @@ export async function loadAdvancementAudit(
           completedDate: record.completedDate,
           awardedDate: record.awardedDate,
           updatedAt,
-          scoutingYear: den.scoutingYear,
+          scoutingYear,
           mark: markInput,
           requirements,
         };
@@ -396,7 +456,7 @@ export async function loadAdvancementAudit(
           scoutName,
           denId: den.id,
           denName,
-          rank: den.rank,
+          rank,
           adventureId: record.adventureId,
           adventureName: record.adventure.name,
           adventureType: record.adventure.type,
@@ -405,6 +465,8 @@ export async function loadAdvancementAudit(
           completedDate: toDateOnlyString(record.completedDate),
           awardedDate: toDateOnlyString(record.awardedDate),
           enteredBy: record.updatedByUser?.displayName ?? null,
+          completedBy: record.completed ? (record.completedByUser?.displayName ?? null) : null,
+          awardedBy: record.awardedDate ? (record.awardedByUser?.displayName ?? null) : null,
           updatedAt,
           status: result.status,
           discrepancies: result.discrepancies,
@@ -448,7 +510,7 @@ export async function loadAdvancementAudit(
   return {
     records: matching,
     metrics,
-    dens: dens.map((d) => ({ id: d.id, name: shortDenName(d.rank, d.label), rank: d.rank })),
+    dens: dens.map((d) => ({ id: d.id, name: denLabel(d), rank: d.rank })),
     years: Array.from(new Set([filters.year, ...yearRows.map((r) => r.scoutingYear)])).sort().reverse(),
   };
 }
@@ -468,7 +530,7 @@ export type AdvancementHistoryEntry = { at: Date; who: string; text: string };
 /**
  * The change history of each record on the page, from the audit log: the
  * leader's saves of that adventure (before -> after), and every Admin mark.
- * Goes back as far as the log does (AUDIT_RETENTION_MONTHS).
+ * Goes back as far as the log keeps advancement entries (ADVANCEMENT_AUDIT_RETENTION_MONTHS).
  */
 export async function getAdvancementHistory(
   records: Pick<AdvancementAuditRecord, "recordId" | "scoutId" | "adventureName">[],

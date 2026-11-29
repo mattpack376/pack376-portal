@@ -6,6 +6,7 @@ import { assertAttendanceDenAccess } from "@/lib/authorize";
 import { meetingDatesForYear } from "@/lib/attendanceSchedule";
 import { buildAttendanceCsv, type AttendanceCsvRow } from "@/lib/attendanceCsv";
 import { csvFileBody } from "@/lib/csv";
+import { enrolledInDen } from "@/lib/scoutEnrollment";
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ denId: string }> }) {
   const session = await getSession();
@@ -27,7 +28,8 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   // on, so a season's record doesn't lose someone who left partway through.
   const scouts = await prisma.scout.findMany({
     where: {
-      denId,
+      // Everyone enrolled in the den that year, including scouts since promoted.
+      ...enrolledInDen(denId),
       OR: [{ active: true }, { attendances: { some: { meetingDateId: { in: dates.map((d) => d.id) } } } }],
     },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],

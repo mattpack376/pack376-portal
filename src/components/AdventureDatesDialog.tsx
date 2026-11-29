@@ -44,6 +44,11 @@ export default function AdventureDatesDialog({
       setError("The award date can't be before the completion date.");
       return;
     }
+    const today = todayDateOnlyString();
+    if (completedDate > today || (awardedDate && awardedDate > today)) {
+      setError("Dates can't be in the future.");
+      return;
+    }
     savedRef.current = true;
     onSave({ completedDate, awardedDate: awardedDate || null });
   }
@@ -68,6 +73,7 @@ export default function AdventureDatesDialog({
             type="date"
             required
             autoFocus
+            max={todayDateOnlyString()}
             value={completedDate}
             onChange={(e) => {
               setCompletedDate(e.target.value);
@@ -81,6 +87,7 @@ export default function AdventureDatesDialog({
           <input
             id="adv-awarded-date"
             type="date"
+            max={todayDateOnlyString()}
             value={awardedDate}
             onChange={(e) => {
               setAwardedDate(e.target.value);

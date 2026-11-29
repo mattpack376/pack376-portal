@@ -47,8 +47,8 @@ async function scoutWithPayments(denId?: string) {
   const scout = await fx.scout(den.id);
   await db.prisma.duesPayment.createMany({
     data: [
-      { scoutId: scout.id, amountCents: 10000, paidOn: new Date("2026-09-05"), note: "Zelle" },
-      { scoutId: scout.id, amountCents: 2000, paidOn: new Date("2026-09-12") },
+      { scoutId: scout.id, scoutingYear: "2026-2027", amountCents: 10000, paidOn: new Date("2026-09-05"), note: "Zelle" },
+      { scoutId: scout.id, scoutingYear: "2026-2027", amountCents: 2000, paidOn: new Date("2026-09-12") },
     ],
   });
   const event = await fx.event({ title: `Pinewood ${scout.id.slice(-4)}` });
@@ -188,7 +188,7 @@ describe("Start a Fresh Year", () => {
     const state = await runAs(master, () =>
       reset.resetPackDataAction({}, form({ scoutingYear: year, confirmation: `RESET ${year}` })),
     );
-    assert.deepEqual(state, { deletedCount: 3, scoutingYear: year });
+    assert.deepEqual(state, { deletedCount: 3, keptForAdvancement: 0, keptForOtherYears: 0, scoutingYear: year });
 
     for (const s of [a.scout, b.scout]) {
       const records = await recordsFor(s.id);

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireSession, homeForRole } from "@/lib/authorize";
+import { requireSession, homeForRole, isTranscriptRole } from "@/lib/authorize";
 import ParentDashboardView from "@/components/ParentDashboardView";
 
 /**
@@ -38,6 +38,7 @@ export default async function MyFamilyPage() {
       userId={session.userId}
       displayName={session.displayName}
       readOnly
+      transcriptLinks={isTranscriptRole(session.role)}
     />
   );
 }

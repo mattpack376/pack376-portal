@@ -331,14 +331,18 @@ describe("rank awards: read-only status and previous seasons", () => {
     assert.equal(forParent[0].adventures.length > 0, true, "relations still load with a repeated id");
 
     const promoted = await settle(
-      runAs(admin, () => dens.promoteDenAction({}, form({ denId: den.id, scoutingYear: "2027-2028" }))),
+      runAs(admin, () => dens.promoteDenAction({}, form({ denId: den.id, scoutingYear: "2027-2028", scoutIds: earned.id }))),
     );
     assert.ok(!promoted.ok && /NEXT_REDIRECT/.test(String(promoted.error)), "promote redirects to the new den");
-    const next = await db.prisma.scout.findFirstOrThrow({ where: { previousScoutId: earned.id } });
-    const statuses = await rankStatus.loadRankStatuses([next.id]);
-    const status = statuses.get(next.id)!;
+    // Same Scout row, now in the Webelos den: the Bear badge comes along as a previous rank.
+    const moved = await db.prisma.scout.findUniqueOrThrow({ where: { id: earned.id }, include: { den: true } });
+    assert.equal(moved.den.rank, "WEBELOS");
+    const statuses = await rankStatus.loadRankStatuses([earned.id]);
+    const status = statuses.get(earned.id)!;
     assert.equal(status.rank, "WEBELOS");
     assert.equal(status.award, null);
-    assert.deepEqual(status.previous, [{ rank: "BEAR", rankLabel: "Bear", awardedDate: "2026-11-15", scoutingYear: "2026-2027" }]);
+    assert.deepEqual(status.previous, [
+      { rank: "BEAR", rankLabel: "Bear", awardedDate: "2026-11-15", scoutingYear: "2026-2027", priorOrTransfer: false, note: null },
+    ]);
   });
 });

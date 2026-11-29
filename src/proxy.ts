@@ -45,6 +45,10 @@ const ROUTE_RULES: { test: (pathname: string) => boolean; roles: Role[] }[] = [
   // and Committee Member for every den, a Den Leader for their own den(s)
   // (narrowed on the page). Mirrors requirePendingAwardsSession().
   { test: (p) => p.startsWith("/portal/awards"), roles: ["ADMIN", "JUNIOR_ADMIN", "COMMITTEE", "DEN"] },
+  // One scout's advancement transcript and its CSV/PDF: the pack-wide
+  // advancement roles, a Den Leader for their dens' scouts, a parent for their
+  // own child (narrowed on the page and routes). Mirrors canViewScoutTranscript().
+  { test: (p) => p.startsWith("/portal/scouts"), roles: ["ADMIN", "JUNIOR_ADMIN", "COMMITTEE", "DEN", "PARENT"] },
   // Editing who's on the leader & committee attendance list — checked before
   // the attendance rule below, which would otherwise let every attendance
   // role in. Mirrors requireAdminSession() on the Manage List page.

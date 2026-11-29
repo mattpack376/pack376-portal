@@ -3,14 +3,14 @@ import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import type { AdventureType, Rank } from "@/generated/prisma/enums";
 import { toDateOnlyString } from "@/lib/dateOnly";
-import { RANK_INFO } from "@/lib/rankConfig";
+import { RANK_INFO, RANK_ORDER } from "@/lib/rankConfig";
 import { rankProgress, type RankProgress } from "@/lib/advancementAuditRules";
 
 /*
  * Where each scout stands on their den's rank badge: earned or not (from
  * their adventure records, rankProgress), the stored award if the badge has
- * been handed out (ScoutRankAward), and the ranks awarded in earlier seasons
- * (followed back through Scout.previousScoutId, which Promote Den sets).
+ * been handed out (ScoutRankAward), and every other rank badge on the same
+ * permanent Scout row (earlier dens, and prior/transfer ranks an Admin logged).
  * Every page that shows a rank's status reads it from here — the den page's
  * cards and summary, the Parent Dashboard, the roster — and the award actions
  * use rankProgressFor inside their transactions.
@@ -61,25 +61,42 @@ export type RankAwardInfo = {
   enteredBy: string | null;
 };
 
+export type PreviousRank = {
+  rank: Rank;
+  rankLabel: string;
+  awardedDate: string;
+  /** The season of the den the scout held that rank in; null for a rank logged from before the portal. */
+  scoutingYear: string | null;
+  /** True for a prior or transfer rank an Admin logged (no adventure records behind it). */
+  priorOrTransfer: boolean;
+  note: string | null;
+};
+
 export type ScoutRankStatus = {
   rank: Rank;
   /** "Wolf". */
   rankLabel: string;
   progress: RankProgress;
   award: RankAwardInfo | null;
-  /** Ranks awarded in earlier seasons, oldest first. Only seasons linked by Promote Den. */
-  previous: { rank: Rank; rankLabel: string; awardedDate: string; scoutingYear: string }[];
+  /**
+   * Every earlier rank badge on this scout's record, oldest first: earned in
+   * an earlier den, or logged by an Admin as a prior/transfer rank. One Scout
+   * row carries all of them (Promote Den moves the scout, it doesn't copy).
+   */
+  previous: PreviousRank[];
 };
 
-/** How far back "Previous ranks" looks: Lion through Webelos is five seasons before Arrow of Light. */
-const MAX_PREVIOUS = 6;
-
 /**
- * Rank status for every scout named, keyed by scout id. Ids are deduped before
- * any `in:` list (a repeated id breaks included relations on adapter-pg).
- * Callers decide who may see which scouts — this reads whatever it's given.
+ * Rank status for every scout named, keyed by scout id — for their current
+ * den's rank, or the rank `rankFor` names (a past den's page shows that den's
+ * rank). Ids are deduped before any `in:` list (a repeated id breaks included
+ * relations on adapter-pg). Callers decide who may see which scouts — this
+ * reads whatever it's given.
  */
-export async function loadRankStatuses(scoutIds: readonly string[]): Promise<Map<string, ScoutRankStatus>> {
+export async function loadRankStatuses(
+  scoutIds: readonly string[],
+  rankFor?: ReadonlyMap<string, Rank>,
+): Promise<Map<string, ScoutRankStatus>> {
   const ids = [...new Set(scoutIds)];
   const result = new Map<string, ScoutRankStatus>();
   if (ids.length === 0) return result;
@@ -88,67 +105,45 @@ export async function loadRankStatuses(scoutIds: readonly string[]): Promise<Map
     where: { id: { in: ids } },
     select: {
       id: true,
-      previousScoutId: true,
       den: { select: { rank: true } },
+      enrollments: { select: { den: { select: { rank: true, scoutingYear: true } } } },
       rankAwards: { include: { updatedByUser: { select: { displayName: true } } } },
     },
   });
+  const rankOf = (s: (typeof scouts)[number]) => rankFor?.get(s.id) ?? s.den.rank;
   const progress = await rankProgressFor(
     prisma,
-    scouts.map((s) => ({ id: s.id, rank: s.den.rank })),
+    scouts.map((s) => ({ id: s.id, rank: rankOf(s) })),
   );
 
-  // Walk back through earlier seasons a level at a time.
-  const previousOf = new Map<string, string>(); // a scout row -> the row before it
-  let frontier = scouts.flatMap((s) => (s.previousScoutId ? [s.previousScoutId] : []));
-  for (const s of scouts) if (s.previousScoutId) previousOf.set(s.id, s.previousScoutId);
-  const earlier = new Map<
-    string,
-    { previousScoutId: string | null; scoutingYear: string; awards: { rank: Rank; awardedDate: Date }[] }
-  >();
-  for (let depth = 0; depth < MAX_PREVIOUS && frontier.length > 0; depth++) {
-    const rows = await prisma.scout.findMany({
-      where: { id: { in: [...new Set(frontier)].filter((id) => !earlier.has(id)) } },
-      select: {
-        id: true,
-        previousScoutId: true,
-        den: { select: { scoutingYear: true } },
-        rankAwards: { select: { rank: true, awardedDate: true } },
-      },
-    });
-    for (const row of rows) {
-      earlier.set(row.id, { previousScoutId: row.previousScoutId, scoutingYear: row.den.scoutingYear, awards: row.rankAwards });
-    }
-    frontier = rows.flatMap((r) => (r.previousScoutId && !earlier.has(r.previousScoutId) ? [r.previousScoutId] : []));
-  }
-
   for (const scout of scouts) {
-    const rank = scout.den.rank;
+    const rank = rankOf(scout);
     const award = scout.rankAwards.find((a) => a.rank === rank) ?? null;
-    const previous: ScoutRankStatus["previous"] = [];
-    const seen = new Set<string>([scout.id]);
-    let cursor = previousOf.get(scout.id) ?? null;
-    while (cursor && !seen.has(cursor) && earlier.has(cursor)) {
-      seen.add(cursor);
-      const row = earlier.get(cursor)!;
-      for (const a of row.awards) {
-        previous.push({
-          rank: a.rank,
-          rankLabel: RANK_INFO[a.rank].label,
-          awardedDate: toDateOnlyString(a.awardedDate),
-          scoutingYear: row.scoutingYear,
-        });
-      }
-      cursor = row.previousScoutId;
+    const yearOfRank = new Map<Rank, string>();
+    for (const e of scout.enrollments) {
+      const seen = yearOfRank.get(e.den.rank);
+      // A scout repeating a rank was in two dens of it; the later one is when they finished.
+      if (!seen || e.den.scoutingYear > seen) yearOfRank.set(e.den.rank, e.den.scoutingYear);
     }
-    previous.sort((a, b) => a.awardedDate.localeCompare(b.awardedDate));
+    // Ranks before this one — a past den's card (Lion) doesn't list the Tiger badge earned after it.
+    const previous: PreviousRank[] = scout.rankAwards
+      .filter((a) => RANK_ORDER.indexOf(a.rank) < RANK_ORDER.indexOf(rank))
+      .map((a) => ({
+        rank: a.rank,
+        rankLabel: RANK_INFO[a.rank].label,
+        awardedDate: toDateOnlyString(a.awardedDate) as string,
+        scoutingYear: yearOfRank.get(a.rank) ?? null,
+        priorOrTransfer: a.origin === "PRIOR_OR_TRANSFER",
+        note: a.note,
+      }))
+      .sort((a, b) => a.awardedDate.localeCompare(b.awardedDate));
     result.set(scout.id, {
       rank,
       rankLabel: RANK_INFO[rank].label,
       progress: progress.get(scout.id)!,
       award: award
         ? {
-            awardedDate: toDateOnlyString(award.awardedDate),
+            awardedDate: toDateOnlyString(award.awardedDate) as string,
             updatedAt: award.updatedAt.toISOString(),
             enteredBy: award.updatedByUser?.displayName ?? null,
           }

@@ -253,7 +253,7 @@ export default function PendingAwardsView({
           <span className="aa-metric-value">{visible.length}</span>
           <span className="aa-metric-label">{hasFilters ? "Pending (filtered)" : "Pending awards"}</span>
           <span className="aa-metric-sub">
-            {readyForAwardTotal} ready for award this season{auditHref ? ", as on the audit page" : ""}
+            {readyForAwardTotal} ready for award, any season or rank
           </span>
         </div>
         <div role="listitem" className="aa-metric">

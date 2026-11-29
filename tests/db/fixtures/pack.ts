@@ -24,10 +24,17 @@ export function packFixtures(prisma: PrismaClient) {
     return prisma.den.create({ data: { rank, scoutingYear: "2026-2027", label: `D${next()}` } });
   }
 
+  /** A scout in `denId`, enrolled there for that den's season like Add Scout does. */
   async function scout(denId: string, data: { active?: boolean; firstName?: string } = {}) {
     const n = next();
     return prisma.scout.create({
-      data: { denId, firstName: data.firstName ?? `Scout${n}`, lastName: `Family${n}`, active: data.active ?? true },
+      data: {
+        denId,
+        firstName: data.firstName ?? `Scout${n}`,
+        lastName: `Family${n}`,
+        active: data.active ?? true,
+        enrollments: { create: { denId } },
+      },
     });
   }
 

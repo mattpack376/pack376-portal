@@ -8,6 +8,7 @@ import { deleteScoutCascade, keptPaymentsNote } from "@/lib/scoutDeletion";
 import { denDisplayName } from "@/lib/rankConfig";
 import { recordAudit, changedFields } from "@/lib/audit";
 import { parseDateOnlyString } from "@/lib/dateOnly";
+import { moveScoutToDen } from "@/lib/scoutEnrollment";
 
 /**
  * Full scout edit from the admin Users → Scouts screen — name, den, and the
@@ -45,15 +46,22 @@ export async function updateScoutAction(formData: FormData) {
   });
   if (!previous) throw new Error("Scout not found.");
 
-  await prisma.scout.update({
-    where: { id: scoutId },
-    data: {
-      firstName,
-      lastName,
-      denId,
-      scouterId: scouterId || null,
-      registrationExpiresOn,
-    },
+  const target = await prisma.den.findUnique({ where: { id: denId }, select: { id: true } });
+  if (!target) throw new Error("Den not found.");
+
+  await prisma.$transaction(async (tx) => {
+    await tx.scout.update({
+      where: { id: scoutId },
+      data: {
+        firstName,
+        lastName,
+        scouterId: scouterId || null,
+        registrationExpiresOn,
+      },
+    });
+    // Moving the scout keeps their record: within a year the enrollment moves
+    // with them, across years the old den keeps them as history.
+    await moveScoutToDen(tx, scoutId, previous.denId, denId);
   });
 
   // Resolved to a den name only when the den actually changed, so the common
@@ -105,10 +113,12 @@ export async function setScoutActiveAction(formData: FormData) {
 
   const before = await prisma.scout.findUnique({
     where: { id: scoutId },
-    select: { firstName: true, lastName: true, denId: true, active: true },
+    select: { firstName: true, lastName: true, denId: true, active: true, graduatedOn: true },
   });
   if (!before) throw new Error("Scout not found.");
   if (before.active === active) return;
+  // A graduate's record is read-only; Undo Graduation is the way back.
+  if (before.graduatedOn) throw new Error("This scout has graduated — undo the graduation to make them active again.");
 
   await prisma.scout.update({ where: { id: scoutId }, data: { active } });
 
@@ -126,6 +136,42 @@ export async function setScoutActiveAction(formData: FormData) {
 
   // Scouts show up across the whole portal (rosters, attendance, parent
   // dashboards, exports), so refresh all of it rather than listing each page.
+  revalidatePath("/portal", "layout");
+}
+
+/**
+ * Takes back a Graduate / Cross Over for one scout (graduated by mistake):
+ * clears the graduation and puts them back on their den's active roster.
+ * Admin-only, like graduating.
+ */
+export async function undoGraduationAction(formData: FormData) {
+  const session = await getSession();
+  if (!session) throw new Error("Not authorized.");
+  assertAdmin(session);
+
+  const scoutId = String(formData.get("scoutId") || "");
+  if (!scoutId) throw new Error("Missing scout id.");
+  const before = await prisma.scout.findUnique({
+    where: { id: scoutId },
+    select: { firstName: true, lastName: true, denId: true, graduatedOn: true, crossedOverTo: true },
+  });
+  if (!before) throw new Error("Scout not found.");
+  if (!before.graduatedOn) return;
+
+  await prisma.scout.update({ where: { id: scoutId }, data: { graduatedOn: null, crossedOverTo: null, active: true } });
+
+  await recordAudit(session, {
+    action: "scout.ungraduate",
+    summary: `Undid the graduation of ${before.firstName} ${before.lastName} — back on their den's active roster`,
+    entityType: "Scout",
+    entityId: scoutId,
+    denId: before.denId,
+    details: changedFields({
+      Graduated: [before.graduatedOn, null],
+      "Crossed over to": [before.crossedOverTo, null],
+    }),
+  });
+
   revalidatePath("/portal", "layout");
 }
 

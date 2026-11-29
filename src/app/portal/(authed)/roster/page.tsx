@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LEADER_CONTACT_ROLES, canViewParentContacts, requireRosterSession } from "@/lib/authorize";
+import { LEADER_CONTACT_ROLES, canViewParentContacts, canViewScoutTranscript, requireRosterSession } from "@/lib/authorize";
 import { prisma } from "@/lib/prisma";
 import { RANK_ORDER, denDisplayName } from "@/lib/rankConfig";
 import type { Rank } from "@/generated/prisma/enums";
@@ -104,7 +104,14 @@ export default async function RosterPage() {
                       {den.scouts.map((scout) => (
                         <li key={scout.id} className="roster-scout">
                           <span>
-                            {scout.firstName} {scout.lastName}
+                            {/* The name opens their advancement record for the roles that may see it (a Den Leader: their dens). */}
+                            {canViewScoutTranscript(session, { id: scout.id, denIds: [den.id] }) ? (
+                              <Link href={`/portal/scouts/${scout.id}/transcript`}>
+                                {scout.firstName} {scout.lastName}
+                              </Link>
+                            ) : (
+                              `${scout.firstName} ${scout.lastName}`
+                            )}
                           </span>
                           <RankChips status={rankStatuses.get(scout.id)} />
                         </li>

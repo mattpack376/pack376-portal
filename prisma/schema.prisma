@@ -92,7 +92,9 @@ model User {
   credentialVersion        Int                      @default(0)
   createdAt                DateTime                 @default(now())
   updatedAt                DateTime                 @updatedAt
-  advancementUpdates       AdvancementRecord[]
+  advancementUpdates       AdvancementRecord[]      @relation("AdvancementUpdatedBy")
+  advancementCompletions   AdvancementRecord[]      @relation("AdvancementCompletedBy")
+  advancementAwards        AdvancementRecord[]      @relation("AdvancementAwardedBy")
   requirementUpdates       RequirementRecord[]
   advancementAuditMarks    AdvancementAuditMark[]
   rankAwardUpdates         ScoutRankAward[]
@@ -176,13 +178,17 @@ model PasswordResetToken {
 }
 
 model Den {
-  id             String          @id @default(cuid())
+  id             String               @id @default(cuid())
   rank           Rank
   scoutingYear   String
-  label          String          @default("")
+  label          String               @default("")
+  // The scouts whose current den this is (Scout.denId).
   scouts         Scout[]
+  // Everyone who was ever in this den, including scouts since promoted to the
+  // next rank or graduated — what a past season's den pages list.
+  enrollments    ScoutDenEnrollment[]
   denAssignments DenAssignment[]
-  createdAt      DateTime        @default(now())
+  createdAt      DateTime             @default(now())
 
   @@unique([rank, scoutingYear, label])
 }
@@ -197,10 +203,19 @@ model DenAssignment {
   @@unique([userId, denId])
 }
 
+/**
+ * One row per child for their whole time in the pack, Lion through Arrow of
+ * Light: every adventure, requirement, rank badge, attendance mark and dues
+ * payment hangs off this one id. Promote Den moves the scout (denId) rather
+ * than copying them; each den they were ever in is a ScoutDenEnrollment.
+ */
 model Scout {
-  id                    String              @id @default(cuid())
+  id                    String               @id @default(cuid())
+  // The scout's current den. A graduated scout keeps their last (Arrow of
+  // Light) den here; graduatedOn is what marks them as gone.
   denId                 String
-  den                   Den                 @relation(fields: [denId], references: [id], onDelete: Cascade)
+  den                   Den                  @relation(fields: [denId], references: [id], onDelete: Cascade)
+  enrollments           ScoutDenEnrollment[]
   firstName             String
   lastName              String
   // BSA member ID (a.k.a. Scouter ID#). Not collected when a leader adds a
@@ -209,12 +224,7 @@ model Scout {
   scouterId             String?
   // Date this scout's BSA registration lapses. Same admin-only screen as
   // scouterId — not part of the quick den add-scout flow.
-  registrationExpiresOn DateTime?           @db.Date
-  // Overrides DuesSettings.amountCents for this scout only (e.g. sibling
-  // discount). Null means "use the standard season fee." Manually set by an
-  // admin on the scout's dues page — resets along with the roster each
-  // season since Scout rows are deleted on season reset.
-  duesOverrideCents     Int?
+  registrationExpiresOn DateTime?            @db.Date
   notes                 String?
   // false = not currently with the pack, but not deleted. Inactive scouts drop
   // out of the den roster, advancement, attendance, parent contacts, photo
@@ -222,8 +232,15 @@ model Scout {
   // and parent contacts stay on file — so switching them back on restores them
   // to their den exactly as they were. Money records (dues, event payments)
   // stay visible. Set from Users → Scouts or the den page.
-  active                Boolean             @default(true)
-  createdAt             DateTime            @default(now())
+  active                Boolean              @default(true)
+  // Set when the scout finished Arrow of Light and left the pack (Graduate /
+  // Cross Over on the AOL den page). A graduated scout is always inactive —
+  // the Scout_graduated_inactive CHECK enforces it — so every active-only
+  // list already leaves them out; their whole record stays, read-only.
+  graduatedOn           DateTime?            @db.Date
+  // Where they crossed over to, e.g. "Troop 376". Optional.
+  crossedOverTo         String?
+  createdAt             DateTime             @default(now())
   records               AdvancementRecord[]
   requirementRecords    RequirementRecord[]
   attendances           Attendance[]
@@ -233,17 +250,33 @@ model Scout {
   eventRegistrations    EventRegistration[]
   guestGroupsGuestOf    EventGuestGroup[]
   householdId           String?
-  household             Household?          @relation(fields: [householdId], references: [id], onDelete: SetNull)
+  household             Household?           @relation(fields: [householdId], references: [id], onDelete: SetNull)
   rankAwards            ScoutRankAward[]
-  // Promote Den makes a new Scout row per child each season; this points at
-  // last season's row, so earlier rank awards can be shown as "Previous
-  // ranks". Null for scouts added directly, and for rows promoted before the
-  // link existed (2026-11-25).
-  previousScoutId       String?             @unique
-  previousScout         Scout?              @relation("ScoutPreviousSeason", fields: [previousScoutId], references: [id], onDelete: SetNull)
-  nextScout             Scout?              @relation("ScoutPreviousSeason")
 
   @@index([householdId])
+}
+
+/**
+ * A scout's place in one den: created when they're added to a den, promoted
+ * into one or moved to a den in another scouting year. Kept after they move
+ * on, so last year's Lion den still lists who was in it — and their Lion
+ * advancement, attendance and dues for that year. Moving a scout to another
+ * den in the same year moves this row instead (it was the wrong den).
+ */
+model ScoutDenEnrollment {
+  id                String   @id @default(cuid())
+  scoutId           String
+  scout             Scout    @relation(fields: [scoutId], references: [id], onDelete: Cascade)
+  denId             String
+  den               Den      @relation(fields: [denId], references: [id], onDelete: Cascade)
+  // Overrides DuesSettings.amountCents for this scout in this den's scouting
+  // year only (e.g. a sibling discount). Null means "use the standard fee."
+  duesOverrideCents Int?
+  enrolledAt        DateTime @default(now())
+
+  @@unique([scoutId, denId])
+  @@index([denId])
+  @@index([scoutId])
 }
 
 model Parent {
@@ -330,21 +363,29 @@ model RequirementRecord {
 }
 
 model AdvancementRecord {
-  id              String                @id @default(cuid())
-  scoutId         String
-  scout           Scout                 @relation(fields: [scoutId], references: [id], onDelete: Cascade)
-  adventureId     String
-  adventure       Adventure             @relation(fields: [adventureId], references: [id], onDelete: Cascade)
-  completed       Boolean               @default(false)
+  id                String                @id @default(cuid())
+  scoutId           String
+  scout             Scout                 @relation(fields: [scoutId], references: [id], onDelete: Cascade)
+  adventureId       String
+  adventure         Adventure             @relation(fields: [adventureId], references: [id], onDelete: Cascade)
+  completed         Boolean               @default(false)
   // Both are dates a leader types in, not audit stamps (updatedAt covers
   // that). awardedDate stays null until the badge is actually handed out at a
   // pack meeting, which is usually weeks after the adventure is finished.
-  completedDate   DateTime?             @db.Date
-  awardedDate     DateTime?             @db.Date
-  updatedAt       DateTime              @updatedAt
-  updatedByUserId String?
-  updatedByUser   User?                 @relation(fields: [updatedByUserId], references: [id], onDelete: SetNull)
-  auditMark       AdvancementAuditMark?
+  completedDate     DateTime?             @db.Date
+  awardedDate       DateTime?             @db.Date
+  updatedAt         DateTime              @updatedAt
+  // Whoever last saved the record, for any reason.
+  updatedByUserId   String?
+  updatedByUser     User?                 @relation("AdvancementUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: SetNull)
+  // Who checked it off (set when it became complete or its completion date
+  // changed) and who recorded the award (set with awardedDate, cleared with
+  // it). A bulk award never touches completedByUserId.
+  completedByUserId String?
+  completedByUser   User?                 @relation("AdvancementCompletedBy", fields: [completedByUserId], references: [id], onDelete: SetNull)
+  awardedByUserId   String?
+  awardedByUser     User?                 @relation("AdvancementAwardedBy", fields: [awardedByUserId], references: [id], onDelete: SetNull)
+  auditMark         AdvancementAuditMark?
 
   @@unique([scoutId, adventureId])
 }
@@ -355,12 +396,24 @@ model AdvancementRecord {
 // adventures (hasEarnedRank in advancementAuditRules.ts), never stored.
 // If an adventure is unchecked afterwards the row is kept and the audit page
 // flags it. Every change is in the audit log (advancement.update).
+enum RankAwardOrigin {
+  // Earned from the adventures checked off in the portal.
+  PORTAL
+  // Logged by an Admin for a rank earned before the portal or in another
+  // pack — there are no adventure records behind it, so the audit doesn't ask
+  // whether it was earned.
+  PRIOR_OR_TRANSFER
+}
+
 model ScoutRankAward {
   id              String                @id @default(cuid())
   scoutId         String
   scout           Scout                 @relation(fields: [scoutId], references: [id], onDelete: Cascade)
   rank            Rank
   awardedDate     DateTime              @db.Date
+  origin          RankAwardOrigin       @default(PORTAL)
+  // Free text for a prior/transfer rank ("Earned with Pack 12, Queens").
+  note            String?
   createdAt       DateTime              @default(now())
   updatedAt       DateTime              @updatedAt
   updatedByUserId String?
@@ -518,12 +571,17 @@ model DuesPayment {
   id               String   @id @default(cuid())
   scoutId          String
   scout            Scout    @relation(fields: [scoutId], references: [id], onDelete: Cascade)
+  // The season this payment counts toward ("2026-2027"). A scout keeps one
+  // row for every year, so each year's dues are told apart by this.
+  scoutingYear     String
   amountCents      Int
   paidOn           DateTime @db.Date
   note             String?
   createdAt        DateTime @default(now())
   recordedByUserId String?
   recordedByUser   User?    @relation(fields: [recordedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([scoutId, scoutingYear])
 }
 
 /**

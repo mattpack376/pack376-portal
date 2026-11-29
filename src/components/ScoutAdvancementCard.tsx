@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import {
   applyAdventureChangesAction,
@@ -31,13 +32,15 @@ function sameRecord(a: DraftRecord, b: DraftRecord) {
 
 export default function ScoutAdvancementCard({
   scout,
-  editable,
+  editable: editableProp,
   collapsible = false,
 }: {
   scout: ChecklistScout;
   editable: boolean;
   collapsible?: boolean;
 }) {
+  // A graduate's (or inactive scout's) card is read-only wherever it shows.
+  const editable = editableProp && scout.canEdit;
   const initial = () =>
     Object.fromEntries(
       scout.adventures.map((a) => [
@@ -294,7 +297,7 @@ export default function ScoutAdvancementCard({
     setRankError(null);
     startRank(async () => {
       try {
-        const result = await setRankAwardAction(scout.id, awardedDate);
+        const result = await setRankAwardAction(scout.id, awardedDate, rankStatus?.rank);
         if (!result.ok) {
           setRankError(result.error);
           return;
@@ -315,7 +318,7 @@ export default function ScoutAdvancementCard({
     setRankError(null);
     startRank(async () => {
       try {
-        const result = await setRankAwardAction(scout.id, null);
+        const result = await setRankAwardAction(scout.id, null, rankStatus?.rank);
         if (!result.ok) {
           setRankError(result.error);
           return;
@@ -422,9 +425,14 @@ export default function ScoutAdvancementCard({
       {rankStatus.previous.length > 0 && (
         <span className="form-note rank-award-previous">
           Previous ranks:{" "}
-          {rankStatus.previous.map((p) => `${p.rankLabel} (awarded ${formatDateOnly(p.awardedDate)})`).join(" · ")}
+          {rankStatus.previous
+            .map((p) => `${p.rankLabel} (awarded ${formatDateOnly(p.awardedDate)}${p.priorOrTransfer ? ", prior/transfer" : ""})`)
+            .join(" · ")}
         </span>
       )}
+      <Link className="form-note rank-award-previous no-print" href={`/portal/scouts/${scout.id}/transcript`}>
+        Full advancement record →
+      </Link>
     </div>
   );
 
@@ -545,6 +553,7 @@ export default function ScoutAdvancementCard({
         <summary className="scout-card-summary">
           <span className="scout-card-name">
             {scout.firstName} {scout.lastName}
+            {scout.movedOnTo && <span className="moved-on-chip">{scout.movedOnTo}</span>}
           </span>
           {isDirty && <span className="scout-card-unsaved">Unsaved changes</span>}
           {pill}
@@ -559,6 +568,7 @@ export default function ScoutAdvancementCard({
       <div className="scout-card-head">
         <h3>
           {scout.firstName} {scout.lastName}
+          {scout.movedOnTo && <span className="moved-on-chip">{scout.movedOnTo}</span>}
         </h3>
         {pill}
       </div>

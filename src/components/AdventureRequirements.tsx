@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import type { ChecklistAdventure } from "@/lib/denData";
-import { formatDateOnly } from "@/lib/dateOnly";
+import { formatDateOnly, todayDateOnlyString } from "@/lib/dateOnly";
 import {
   buildRequirementTree,
   isCheckable,
@@ -100,6 +100,7 @@ export default function AdventureRequirements({
                 value={current.completedDate ?? ""}
                 disabled={disabled}
                 required
+                max={todayDateOnlyString()}
                 aria-label={`Date requirement ${node.code} was done`}
                 onChange={(e) => onDateChange(node.id, e.target.value)}
               />

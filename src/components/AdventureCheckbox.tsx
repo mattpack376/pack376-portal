@@ -28,12 +28,22 @@ export default function AdventureCheckbox({
   /** The requirements expander, under the dates. */
   children?: ReactNode;
 }) {
-  const tooltip = adventure.updatedAt
+  const saved = adventure.updatedAt
     ? formatAuditTooltip(
         adventure.completed ? "Checked" : "Unchecked",
         adventure.updatedAt,
         adventure.updatedByUsername
       )
+    : null;
+  // Completion and award are credited separately (a bulk award doesn't change who completed it).
+  const tooltip = saved
+    ? [
+        saved,
+        adventure.completedByName ? `Completed by ${adventure.completedByName}` : null,
+        adventure.awardedByName ? `Awarded by ${adventure.awardedByName}` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
     : null;
 
   return (

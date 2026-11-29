@@ -399,6 +399,9 @@ export type AdvancementAuditRecord = {
   awardedDate: string | null;
   /** Who last saved the record — a leader typing it in. */
   enteredBy: string | null;
+  /** Who checked it off, and who recorded the award (null when unknown or not yet). */
+  completedBy: string | null;
+  awardedBy: string | null;
   updatedAt: Date;
   status: AdvancementAuditStatus;
   discrepancies: AdvancementDiscrepancyType[];

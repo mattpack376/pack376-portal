@@ -21,19 +21,23 @@ export async function GET(request: NextRequest) {
 
   const dates = await meetingDatesForYear(scoutingYear, { scheduledOnly: true });
 
-  const dens = await prisma.den.findMany({
+  // Each den lists everyone enrolled in it that year, including scouts since promoted.
+  const denRows = await prisma.den.findMany({
     where: { scoutingYear },
     include: {
-      scouts: {
+      enrollments: {
         // Inactive scouts stay in the export only if they were marked on one of these dates.
         where: {
-          OR: [{ active: true }, { attendances: { some: { meetingDateId: { in: dates.map((d) => d.id) } } } }],
+          scout: { OR: [{ active: true }, { attendances: { some: { meetingDateId: { in: dates.map((d) => d.id) } } } }] },
         },
-        orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
-        include: { attendances: { where: { meetingDateId: { in: dates.map((d) => d.id) } } } },
+        include: { scout: { include: { attendances: { where: { meetingDateId: { in: dates.map((d) => d.id) } } } } } },
       },
     },
   });
+  const byName = (a: { firstName: string; lastName: string }, b: { firstName: string; lastName: string }) =>
+    a.lastName.localeCompare(b.lastName, "en", { sensitivity: "base" }) ||
+    a.firstName.localeCompare(b.firstName, "en", { sensitivity: "base" });
+  const dens = denRows.map(({ enrollments, ...den }) => ({ ...den, scouts: enrollments.map((e) => e.scout).sort(byName) }));
 
   const rows: AttendanceCsvRow[] = [];
   for (const den of dens) {

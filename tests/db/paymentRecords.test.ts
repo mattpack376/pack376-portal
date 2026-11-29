@@ -63,7 +63,7 @@ async function seed() {
   const den = await p.den.create({ data: { rank: "BEAR", scoutingYear: "2026-2027", label: `PR${n}` } });
   const scout = await p.scout.create({ data: { denId: den.id, firstName: "Ava", lastName: `Smith${n}` } });
   const dues = await p.duesPayment.create({
-    data: { scoutId: scout.id, amountCents: 10000, paidOn: DAY("2026-09-12"), note: "Zelle", recordedByUserId: admin.id },
+    data: { scoutId: scout.id, scoutingYear: "2026-2027", amountCents: 10000, paidOn: DAY("2026-09-12"), note: "Zelle", recordedByUserId: admin.id },
   });
   const event = await p.event.create({ data: { title: `Pinewood Derby ${n}`, eventDate: DAY("2026-11-07") } });
   const registration = await p.eventRegistration.create({ data: { eventId: event.id, scoutId: scout.id, amountOwedCents: 2500 } });

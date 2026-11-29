@@ -208,12 +208,22 @@ describe("advancement: who may apply", () => {
   });
 });
 
+/**
+ * An Admin's same-season den move as moveScoutToDen makes it — the scout's den
+ * and their enrollment for the season together — inside `client`'s open
+ * transaction, so a racing Apply sees both or neither.
+ */
+async function moveWithin(client: { query: (sql: string, params: unknown[]) => Promise<unknown> }, scoutId: string, denId: string) {
+  await client.query(`UPDATE "Scout" SET "denId" = $1 WHERE id = $2`, [denId, scoutId]);
+  await client.query(`UPDATE "ScoutDenEnrollment" SET "denId" = $1 WHERE "scoutId" = $2`, [denId, scoutId]);
+}
+
 describe("advancement: a scout moved while an Apply waits", () => {
   it("refuses the Apply once a move to another rank's den commits first", async (t) => {
     const { scout, wolves, a1 } = await tigerScout();
     const holder = await openTransaction(db.pool);
     t.after(() => holder.rollback());
-    await holder.query(`UPDATE "Scout" SET "denId" = $1 WHERE id = $2`, [wolves.id, scout.id]);
+    await moveWithin(holder, scout.id, wolves.id);
 
     const pending = apply(admin, scout.id, [complete(a1.id)]);
     await waitForLockWait(db.pool);
@@ -230,7 +240,7 @@ describe("advancement: a scout moved while an Apply waits", () => {
     const otherTigers = await fx.den("TIGER");
     const holder = await openTransaction(db.pool);
     t.after(() => holder.rollback());
-    await holder.query(`UPDATE "Scout" SET "denId" = $1 WHERE id = $2`, [otherTigers.id, scout.id]);
+    await moveWithin(holder, scout.id, otherTigers.id);
 
     const pending = apply(tigerLeader, scout.id, [complete(a1.id)]);
     await waitForLockWait(db.pool);
@@ -244,7 +254,7 @@ describe("advancement: a scout moved while an Apply waits", () => {
     const { scout, wolves, a1 } = await tigerScout();
     const holder = await openTransaction(db.pool);
     t.after(() => holder.rollback());
-    await holder.query(`UPDATE "Scout" SET "denId" = $1 WHERE id = $2`, [wolves.id, scout.id]);
+    await moveWithin(holder, scout.id, wolves.id);
 
     const pending = apply(admin, scout.id, [complete(a1.id)]);
     await waitForLockWait(db.pool);
@@ -290,7 +300,7 @@ describe("advancement: a scout moved while an Apply waits", () => {
       try {
         await mover.query(`SELECT id FROM "Scout" WHERE id = $1 FOR UPDATE`, [scout.id]);
         const { rows } = await mover.query(`SELECT count(*)::int AS n FROM "AdvancementRecord" WHERE "scoutId" = $1`, [scout.id]);
-        await mover.query(`UPDATE "Scout" SET "denId" = $1 WHERE id = $2`, [wolves.id, scout.id]);
+        await moveWithin(mover, scout.id, wolves.id);
         await mover.commit();
         return rows[0].n as number;
       } finally {
@@ -301,6 +311,7 @@ describe("advancement: a scout moved while an Apply waits", () => {
     async function reset() {
       await db.prisma.advancementRecord.deleteMany({ where: { scoutId: scout.id } });
       await db.prisma.scout.update({ where: { id: scout.id }, data: { denId: tigers.id } });
+      await db.prisma.scoutDenEnrollment.updateMany({ where: { scoutId: scout.id }, data: { denId: tigers.id } });
     }
 
     /** Waits `ms`, fractions included (setTimeout can't wait under 1 ms), letting I/O run meanwhile. */

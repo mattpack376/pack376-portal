@@ -35,7 +35,8 @@ export default async function PendingAwardsPage({ searchParams }: { searchParams
         <div className="eyebrow">Advancement</div>
         <h2>Pending Awards</h2>
         <p>
-          Adventures and rank badges scouts have earned but haven&apos;t been handed yet, {data.year}. After a pack meeting, tick what
+          Adventures and rank badges scouts have earned but haven&apos;t been handed yet — this season&apos;s, and anything still
+          waiting from an earlier rank. After a pack meeting, tick what
           was given out and mark it awarded in one go. <strong>Shopping list</strong> downloads what to buy at the Scout Shop; the PDF
           also has a hand-out checklist for the meeting.
         </p>

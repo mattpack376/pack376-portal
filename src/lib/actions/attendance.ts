@@ -20,17 +20,26 @@ import {
   parseLockTimeInput,
 } from "@/lib/attendanceLock";
 import { getAttendanceLockRule } from "@/lib/attendanceLockSetting";
+import { enrolledInDen, enrollmentForYear } from "@/lib/scoutEnrollment";
 import { MEETING_LABEL_MAX_LENGTH } from "@/lib/meetingLabel";
+import { scoutingYearForDate } from "@/lib/attendanceSchedule";
 
 export async function setAttendanceAction(scoutId: string, meetingDateId: string, present: boolean) {
   const session = await getSession();
   if (!session) return { ok: false as const };
 
-  const scout = await prisma.scout.findUnique({
-    where: { id: scoutId },
-    select: { denId: true, firstName: true, lastName: true, active: true },
-  });
-  if (!scout) return { ok: false as const };
+  const [found, meetingRow] = await Promise.all([
+    prisma.scout.findUnique({
+      where: { id: scoutId },
+      select: { denId: true, firstName: true, lastName: true, active: true },
+    }),
+    prisma.meetingDate.findUnique({ where: { id: meetingDateId }, select: { date: true } }),
+  ]);
+  if (!found || !meetingRow) return { ok: false as const };
+  // The den that counts is the one the scout was in that scouting year (a
+  // promoted scout's last-year meetings belong to last year's den).
+  const yearEnrollment = await enrollmentForYear(prisma, scoutId, scoutingYearForDate(meetingRow.date));
+  const scout = { ...found, denId: yearEnrollment?.denId ?? found.denId };
 
   try {
     assertAttendanceDenAccess(session, scout.denId);
@@ -107,7 +116,7 @@ export async function markDenPresentAction(denId: string, meetingDateId: string)
   }
 
   // Active scouts only: an inactive scout's old marks are left as they were.
-  const scouts = await prisma.scout.findMany({ where: { denId, active: true }, select: { id: true } });
+  const scouts = await prisma.scout.findMany({ where: { ...enrolledInDen(denId), active: true }, select: { id: true } });
   await prisma.$transaction(
     scouts.map((scout) =>
       prisma.attendance.upsert({
@@ -150,7 +159,7 @@ export async function resetDenAttendanceAction(denId: string, meetingDateId: str
   }
 
   const { count } = await prisma.attendance.deleteMany({
-    where: { meetingDateId, scout: { denId } },
+    where: { meetingDateId, scout: enrolledInDen(denId) },
   });
 
   const den = await prisma.den.findUnique({ where: { id: denId }, select: { rank: true, scoutingYear: true, label: true } });

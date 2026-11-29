@@ -6,6 +6,7 @@ import { auditDate } from "@/lib/audit";
 import { canEditMeetingAttendance } from "@/lib/attendanceLock";
 import { getAttendanceLockRule } from "@/lib/attendanceLockSetting";
 import type { Rank } from "@/generated/prisma/enums";
+import { enrolledInDen } from "@/lib/scoutEnrollment";
 
 /** Whether attendance can be marked for this meeting — false for a No Meeting day or an id that doesn't exist. */
 export async function meetingIsSchedulable(meetingDateId: string) {
@@ -87,7 +88,8 @@ export async function getDenAttendanceOverview(denId: string) {
 
   const [dates, scouts] = await Promise.all([
     meetingDatesForYear(den.scoutingYear),
-    prisma.scout.findMany({ where: { denId }, select: { id: true, active: true } }),
+    // Everyone enrolled in the den that year, including scouts since promoted.
+    prisma.scout.findMany({ where: enrolledInDen(denId), select: { id: true, active: true } }),
   ]);
 
   const activeCount = scouts.filter((s) => s.active).length;
@@ -118,7 +120,7 @@ export async function getMeetingDetailForDen(denId: string, meetingDateId: strin
   if (!den || !meeting) return null;
 
   const scouts = await prisma.scout.findMany({
-    where: { denId, ...scoutsListedForMeeting(meetingDateId) },
+    where: { ...enrolledInDen(denId), ...scoutsListedForMeeting(meetingDateId) },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
     include: {
       attendances: {
@@ -154,10 +156,14 @@ export async function getAdminMeetingOverview(scoutingYear: string) {
 
   const [dates, dens] = await Promise.all([
     meetingDatesForYear(scoutingYear),
-    prisma.den.findMany({ where: { scoutingYear }, include: { scouts: { select: { id: true, active: true } } } }),
+    prisma.den.findMany({
+      where: { scoutingYear },
+      include: { enrollments: { select: { scout: { select: { id: true, active: true } } } } },
+    }),
   ]);
 
-  const allScouts = dens.flatMap((d) => d.scouts);
+  // A scout is in one den a year, so each appears once.
+  const allScouts = [...new Map(dens.flatMap((d) => d.enrollments.map((e) => [e.scout.id, e.scout] as const))).values()];
   const activeCount = allScouts.filter((s) => s.active).length;
   const inactiveIds = new Set(allScouts.filter((s) => !s.active).map((s) => s.id));
   const attendances = await prisma.attendance.findMany({
@@ -183,21 +189,28 @@ export async function getMeetingDetailForAdmin(meetingDateId: string) {
   if (!meeting) return null;
   const scoutingYear = scoutingYearForDate(meeting.date);
 
-  const dens = await prisma.den.findMany({
+  const denRows = await prisma.den.findMany({
     where: { scoutingYear },
     include: {
-      scouts: {
-        where: scoutsListedForMeeting(meetingDateId),
-        orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
+      enrollments: {
+        where: { scout: scoutsListedForMeeting(meetingDateId) },
         include: {
-          attendances: {
-            where: { meetingDateId },
-            include: { updatedByUser: { select: { username: true } } },
+          scout: {
+            include: {
+              attendances: {
+                where: { meetingDateId },
+                include: { updatedByUser: { select: { username: true } } },
+              },
+            },
           },
         },
       },
     },
   });
+  const byName = (a: { firstName: string; lastName: string }, b: { firstName: string; lastName: string }) =>
+    a.lastName.localeCompare(b.lastName, "en", { sensitivity: "base" }) ||
+    a.firstName.localeCompare(b.firstName, "en", { sensitivity: "base" });
+  const dens = denRows.map(({ enrollments, ...den }) => ({ ...den, scouts: enrollments.map((e) => e.scout).sort(byName) }));
   dens.sort((a, b) => RANK_ORDER.indexOf(a.rank as Rank) - RANK_ORDER.indexOf(b.rank as Rank));
 
   return {

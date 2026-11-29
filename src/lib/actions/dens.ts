@@ -12,9 +12,12 @@ import { issueInviteToken } from "@/lib/resetTokens";
 import { getAppBaseUrl } from "@/lib/appUrl";
 import { nextRank as computeNextRank, denDisplayName } from "@/lib/rankConfig";
 import { parseScoutingYear } from "@/lib/attendanceSchedule";
-import { recordAudit, changedFields } from "@/lib/audit";
+import { recordAudit, changedFields, auditDate } from "@/lib/audit";
+import { Prisma } from "@/generated/prisma/client";
 import type { Rank } from "@/generated/prisma/enums";
 import { isUsernameTooLong, USERNAME_TOO_LONG_MESSAGE } from "@/lib/credentialInput";
+import { enrollScout } from "@/lib/scoutEnrollment";
+import { InvalidDateError, parseDateOnlyString, todayDateOnlyString } from "@/lib/dateOnly";
 
 export type CreatedInvite = { username: string; url: string };
 export type DenActionState = { error?: string; invite?: CreatedInvite };
@@ -134,7 +137,11 @@ export async function addScoutAction(formData: FormData) {
   const lastName = String(formData.get("lastName") || "").trim();
   if (!denId || !firstName || !lastName) throw new Error("Missing scout name.");
 
-  const scout = await prisma.scout.create({ data: { denId, firstName, lastName } });
+  const scout = await prisma.$transaction(async (tx) => {
+    const created = await tx.scout.create({ data: { denId, firstName, lastName } });
+    await enrollScout(tx, created.id, denId);
+    return created;
+  });
 
   await recordAudit(session, {
     action: "scout.create",
@@ -213,10 +220,26 @@ export async function removeScoutAction(formData: FormData) {
   revalidatePath("/portal/roster");
 }
 
+/** The scout ids a form's checkboxes picked (name="scoutIds"), deduped. */
+function selectedScoutIds(formData: FormData) {
+  return [...new Set(formData.getAll("scoutIds").map(String).filter((id) => id.length > 0 && id.length <= 64))];
+}
+
+export type PromoteDenState = DenActionState;
+
+/**
+ * Moves the chosen scouts up to a brand-new den of the next rank. Nothing is
+ * copied: each scout keeps their one Scout row — every adventure,
+ * requirement, rank badge, parent contact and Parent Portal login, Scouter
+ * ID# and registration expiry stays exactly where it is — and gets an
+ * enrollment in the new den, which becomes their current den. Their old
+ * den's enrollment stays, so last year's den page still lists them. Anyone
+ * left unticked (leaving, repeating the rank) stays in the old den.
+ */
 export async function promoteDenAction(
-  _prevState: DenActionState,
+  _prevState: PromoteDenState,
   formData: FormData
-): Promise<DenActionState> {
+): Promise<PromoteDenState> {
   const session = await getSession();
   if (!session) return { error: "Not authorized." };
   try {
@@ -229,81 +252,75 @@ export async function promoteDenAction(
   const scoutingYear = String(formData.get("scoutingYear") || "").trim();
   const createLogin = formData.get("createLogin") === "on";
   const username = String(formData.get("username") || "").trim();
+  const scoutIds = selectedScoutIds(formData);
 
-  const den = await prisma.den.findUnique({
-    where: { id: denId },
-    include: { scouts: { include: { parents: true, nextScout: { select: { id: true } } } } },
-  });
+  const den = await prisma.den.findUnique({ where: { id: denId } });
   if (!den) return { error: "Den not found." };
 
   const next = computeNextRank(den.rank);
-  if (!next) return { error: "Arrow of Light is the final rank — there's no next den to promote to." };
+  if (!next) return { error: "Arrow of Light is the final rank — use Graduate / Cross Over instead." };
   if (!scoutingYear) return { error: "Enter the new scouting year." };
   try {
     parseScoutingYear(scoutingYear);
   } catch {
     return { error: 'Scouting year must look like "2027-2028" (two consecutive years).' };
   }
+  if (scoutingYear <= den.scoutingYear) {
+    return { error: `The new scouting year has to come after ${den.scoutingYear}.` };
+  }
+  if (scoutIds.length === 0) return { error: "Tick at least one scout to move up." };
 
   const existing = await prisma.den.findUnique({
     where: { rank_scoutingYear_label: { rank: next, scoutingYear, label: den.label } },
   });
   if (existing) return { error: "A den already exists for that rank, year, and label." };
 
-  // Each promoted scout is a new row in the new den (the old den keeps last
-  // year's advancement, attendance and dues as history). What belongs to the
-  // child rather than the year comes along: BSA paperwork, notes, household,
-  // and every parent contact — including its portal login, so a parent's
-  // dashboard picks up the new den. Left behind on purpose as per-year data:
-  // advancement, attendance, dues payments and the dues override (a sibling
-  // discount is set fresh each season), and photo consent.
-  const linkedUserIds = [
-    ...new Set(den.scouts.flatMap((s) => s.parents.map((p) => p.userId)).filter((id): id is string => !!id)),
-  ];
-  const newDen = await prisma.$transaction(async (tx) => {
-    const created = await tx.den.create({
-      data: { rank: next, scoutingYear, label: den.label },
-    });
-    for (const s of den.scouts) {
-      await tx.scout.create({
-        data: {
-          denId: created.id,
-          firstName: s.firstName,
-          lastName: s.lastName,
-          scouterId: s.scouterId,
-          registrationExpiresOn: s.registrationExpiresOn,
-          notes: s.notes,
-          householdId: s.householdId,
-          // Someone on leave is carried to the next rank still on leave, so
-          // switching them back on later puts them in the right den.
-          active: s.active,
-          // Links the seasons, so the new card can list the ranks awarded
-          // before ("Previous ranks"). A den promoted a second time keeps the
-          // first link — each season's row has one next season.
-          previousScoutId: s.nextScout ? null : s.id,
-          parents: {
-            create: s.parents.map((p) => ({ name: p.name, email: p.email, phone: p.phone, userId: p.userId })),
-          },
-        },
-      });
+  class PromoteError extends Error {}
+  let result: { newDen: { id: string }; moved: { firstName: string; lastName: string }[] };
+  try {
+    result = await prisma.$transaction(
+      async (tx) => {
+        // Locked so an edit or a second promote can't move one of them meanwhile.
+        await tx.$queryRaw`SELECT id FROM "Scout" WHERE id IN (${Prisma.join(scoutIds)}) ORDER BY id FOR UPDATE`;
+        const scouts = await tx.scout.findMany({
+          where: { id: { in: scoutIds }, denId: den.id, active: true },
+          select: { id: true, firstName: true, lastName: true },
+        });
+        if (scouts.length !== scoutIds.length) {
+          throw new PromoteError(
+            "One or more of those scouts is no longer an active member of this den. Reload the page and try again.",
+          );
+        }
+        const created = await tx.den.create({ data: { rank: next, scoutingYear, label: den.label } });
+        await tx.scout.updateMany({ where: { id: { in: scoutIds } }, data: { denId: created.id } });
+        await tx.scoutDenEnrollment.createMany({
+          data: scoutIds.map((scoutId) => ({ scoutId, denId: created.id })),
+        });
+        return { newDen: created, moved: scouts };
+      },
+      { timeout: 20_000 },
+    );
+  } catch (error) {
+    if (error instanceof PromoteError) return { error: error.message };
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return { error: "A den already exists for that rank, year, and label." };
     }
-    // scoutIds are baked into the session at sign-in; bump so the next
-    // request signs these parents out and the fresh sign-in sees the new den.
-    if (linkedUserIds.length > 0) {
-      await tx.user.updateMany({ where: { id: { in: linkedUserIds } }, data: { sessionVersion: { increment: 1 } } });
-    }
-    return created;
-  }, { timeout: 20_000 });
+    throw error;
+  }
+  const { newDen, moved } = result;
+  const fromName = denDisplayName(den.rank, den.scoutingYear, den.label);
+  const toName = denDisplayName(next, scoutingYear, den.label);
+  const names = moved.map((s) => `${s.firstName} ${s.lastName}`).sort();
 
   await recordAudit(session, {
     action: "den.promote",
-    summary: `Promoted ${denDisplayName(den.rank, den.scoutingYear, den.label)} to ${denDisplayName(next, scoutingYear, den.label)} — carried ${den.scouts.length} scout${den.scouts.length === 1 ? "" : "s"} forward`,
+    summary: `Promoted ${fromName} to ${toName} — moved ${moved.length} scout${moved.length === 1 ? "" : "s"} up with all their advancement`,
     entityType: "Den",
     entityId: newDen.id,
     denId: newDen.id,
     details: [
-      { label: "From den", from: denDisplayName(den.rank, den.scoutingYear, den.label), to: denDisplayName(next, scoutingYear, den.label) },
-      { label: "Scouts carried forward", from: "—", to: String(den.scouts.length) },
+      { label: "From den", from: fromName, to: toName },
+      { label: "Scouts moved up", from: "—", to: names.join(", ") },
     ],
   });
 
@@ -325,9 +342,91 @@ export async function promoteDenAction(
     });
   }
 
-  revalidatePath("/portal/admin");
+  revalidatePath("/portal", "layout");
   if (!invite) {
     redirect(`/portal/admin/dens/${newDen.id}`);
   }
   return { invite };
+}
+
+export type GraduateDenState = { error?: string; graduated?: number };
+
+/** Longest troop name accepted ("Troop 376", "Troop 123 — Brooklyn"). */
+const MAX_TROOP_NAME = 80;
+
+/**
+ * Graduate / Cross Over, for an Arrow of Light den: the chosen scouts are
+ * marked graduated on the date given (and, optionally, which troop they
+ * joined). That makes them inactive, so they drop off every active roster,
+ * attendance list, sign-up and Email Everyone, while their whole record —
+ * every rank, adventure, requirement, attendance mark and dues payment —
+ * stays, read-only, on their transcript.
+ */
+export async function graduateDenAction(_prev: GraduateDenState, formData: FormData): Promise<GraduateDenState> {
+  const session = await getSession();
+  if (!session) return { error: "Not authorized." };
+  try {
+    assertAdmin(session);
+  } catch {
+    return { error: "Not authorized." };
+  }
+
+  const denId = String(formData.get("denId") || "");
+  const scoutIds = selectedScoutIds(formData);
+  const crossedOverTo = String(formData.get("crossedOverTo") || "").trim();
+  let graduatedOn: Date | null;
+  try {
+    graduatedOn = parseDateOnlyString(String(formData.get("graduatedOn") || "").trim());
+  } catch (error) {
+    if (error instanceof InvalidDateError) return { error: "Enter a valid crossover date." };
+    throw error;
+  }
+  if (!graduatedOn) return { error: "Enter the crossover date." };
+  if (String(formData.get("graduatedOn")) > todayDateOnlyString()) return { error: "The crossover date can't be in the future." };
+  if (crossedOverTo.length > MAX_TROOP_NAME) return { error: `Keep the troop name under ${MAX_TROOP_NAME} characters.` };
+  if (scoutIds.length === 0) return { error: "Tick at least one scout to graduate." };
+
+  const den = await prisma.den.findUnique({ where: { id: denId } });
+  if (!den) return { error: "Den not found." };
+  if (den.rank !== "AOL") return { error: "Only an Arrow of Light den can graduate." };
+
+  class GraduateError extends Error {}
+  let graduated: { id: string; firstName: string; lastName: string }[];
+  try {
+    graduated = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Scout" WHERE id IN (${Prisma.join(scoutIds)}) ORDER BY id FOR UPDATE`;
+      const scouts = await tx.scout.findMany({
+        where: { id: { in: scoutIds }, denId: den.id, active: true },
+        select: { id: true, firstName: true, lastName: true },
+      });
+      if (scouts.length !== scoutIds.length) {
+        throw new GraduateError("One or more of those scouts is no longer an active member of this den. Reload the page and try again.");
+      }
+      await tx.scout.updateMany({
+        where: { id: { in: scoutIds } },
+        data: { active: false, graduatedOn, crossedOverTo: crossedOverTo || null },
+      });
+      return scouts;
+    });
+  } catch (error) {
+    if (error instanceof GraduateError) return { error: error.message };
+    throw error;
+  }
+
+  const denName = denDisplayName(den.rank, den.scoutingYear, den.label);
+  await recordAudit(session, {
+    action: "den.graduate",
+    summary: `Graduated ${graduated.length} scout${graduated.length === 1 ? "" : "s"} from ${denName}${crossedOverTo ? ` to ${crossedOverTo}` : ""}`,
+    entityType: "Den",
+    entityId: den.id,
+    denId: den.id,
+    details: [
+      { label: "Scouts", from: "—", to: graduated.map((s) => `${s.firstName} ${s.lastName}`).sort().join(", ") },
+      { label: "Crossover date", from: "—", to: auditDate(graduatedOn) },
+      ...(crossedOverTo ? [{ label: "Crossed over to", from: "—", to: crossedOverTo }] : []),
+    ],
+  });
+
+  revalidatePath("/portal", "layout");
+  return { graduated: graduated.length };
 }

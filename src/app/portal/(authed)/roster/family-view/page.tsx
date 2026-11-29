@@ -142,6 +142,7 @@ export default async function FamilyViewPage({
           hideConsentToken
           hideDues={!canViewDues(session)}
           hideEventPayments={!canSeeEventPayments}
+          transcriptLinks
         />
       </>
     );

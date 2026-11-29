@@ -8,6 +8,23 @@ import { dollarsToCents } from "@/lib/formValues";
 import { parseDateOnlyString, todayDateOnly } from "@/lib/dateOnly";
 import { recordAudit, changedFields, auditMoney, auditDate } from "@/lib/audit";
 import { keepPaymentRecords, lockPaymentRowForDelete } from "@/lib/paymentRecords";
+import { enrollmentForYear } from "@/lib/scoutEnrollment";
+
+/**
+ * The scouting year a dues form is for, and the scout's enrollment that
+ * year. The page sends the year it's showing; without one it's the scout's
+ * current den's year. A year the scout wasn't enrolled in is refused, so a
+ * payment can't land on a season the scout's dues pages never show.
+ */
+async function duesYearFor(scoutId: string, formData: FormData) {
+  const requested = String(formData.get("scoutingYear") || "").trim();
+  const scout = await prisma.scout.findUnique({ where: { id: scoutId }, select: { den: { select: { scoutingYear: true } } } });
+  if (!scout) throw new Error("Scout not found.");
+  const scoutingYear = requested || scout.den.scoutingYear;
+  const enrollment = await enrollmentForYear(prisma, scoutId, scoutingYear);
+  if (!enrollment) throw new Error(`This scout wasn't in a den in ${scoutingYear}.`);
+  return { scoutingYear, enrollment };
+}
 
 /** "Tommy Smith" for audit summaries, or the raw id if the scout is already gone. */
 async function scoutName(scoutId: string) {
@@ -60,10 +77,10 @@ export async function setScoutDuesOverrideAction(formData: FormData) {
   if (!scoutId) throw new Error("Missing scout id.");
   const amountCents = dollarsToCents(String(formData.get("amount") || ""));
 
-  const before = await prisma.scout.findUnique({ where: { id: scoutId }, select: { duesOverrideCents: true } });
+  const { scoutingYear, enrollment: before } = await duesYearFor(scoutId, formData);
 
-  await prisma.scout.update({
-    where: { id: scoutId },
+  await prisma.scoutDenEnrollment.update({
+    where: { id: before.id },
     data: { duesOverrideCents: amountCents },
   });
 
@@ -72,8 +89,8 @@ export async function setScoutDuesOverrideAction(formData: FormData) {
     action: "dues.override.set",
     summary:
       amountCents === null
-        ? `Removed the dues override for ${name} — back to the standard season fee`
-        : `Set ${name}'s dues to ${auditMoney(amountCents)} (override)`,
+        ? `Removed the ${scoutingYear} dues override for ${name} — back to the standard season fee`
+        : `Set ${name}'s ${scoutingYear} dues to ${auditMoney(amountCents)} (override)`,
     entityType: "Scout",
     entityId: scoutId,
     denId,
@@ -105,21 +122,23 @@ export async function addDuesPaymentAction(formData: FormData) {
   }
 
   const paidOn = parseDateOnlyString(paidOnRaw, "Invalid payment date.") ?? todayDateOnly();
+  const { scoutingYear } = await duesYearFor(scoutId, formData);
 
   const payment = await prisma.duesPayment.create({
-    data: { scoutId, amountCents, paidOn, note, recordedByUserId: session.userId },
+    data: { scoutId, scoutingYear, amountCents, paidOn, note, recordedByUserId: session.userId },
   });
 
   const { name, denId } = await scoutName(scoutId);
   await recordAudit(session, {
     action: "dues.payment.add",
-    summary: `Recorded a ${auditMoney(amountCents)} dues payment for ${name}`,
+    summary: `Recorded a ${auditMoney(amountCents)} ${scoutingYear} dues payment for ${name}`,
     entityType: "DuesPayment",
     entityId: payment.id,
     denId,
     details: [
       { label: "Amount", from: "—", to: auditMoney(amountCents) },
       { label: "Paid on", from: "—", to: auditDate(paidOn) },
+      { label: "Scouting year", from: "—", to: scoutingYear },
       ...(note ? [{ label: "Note", from: "—", to: note }] : []),
     ],
   });

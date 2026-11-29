@@ -11,33 +11,52 @@ import { todayDateOnlyString } from "@/lib/dateOnly";
 
 export default async function AdminScoutDuesPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ scoutId: string }>;
+  searchParams: Promise<{ year?: string | string[] }>;
 }) {
   // Junior Admin and Committee Member see the balance and history; only
   // Admin changes the rate or records and deletes payments.
   const session = await requireDuesViewSession();
   const canEdit = session.role === "ADMIN";
   const { scoutId } = await params;
-  const data = await getScoutDuesDetail(scoutId);
+  const { year } = await searchParams;
+  const data = await getScoutDuesDetail(scoutId, typeof year === "string" ? year : null);
   if (!data) notFound();
 
-  const { scout, den, standardAmountCents, amountCents, overrideCents, paidCents, remainingCents, payments } = data;
+  const { scout, den, scoutingYear, years, standardAmountCents, amountCents, overrideCents, paidCents, remainingCents, payments } = data;
 
   return (
     <>
       <div className="section-head">
         <div className="eyebrow">
-          <Link href="/portal/admin/dues">← Dues</Link>
+          <Link href={`/portal/admin/dues?year=${encodeURIComponent(scoutingYear)}`}>← Dues</Link>
         </div>
         <h2>{scout.firstName} {scout.lastName}</h2>
-        <p>{denDisplayName(den.rank, den.scoutingYear, den.label)}</p>
+        <p>{denDisplayName(den.rank, scoutingYear, den.label)}</p>
       </div>
+
+      {years.length > 1 && (
+        // One scout row from Lion to Arrow of Light, so each season's fee and
+        // payments are kept apart — this picks which one the page shows.
+        <form className="form-row" style={{ marginBottom: 24, alignItems: "flex-end" }}>
+          <div className="form-field" style={{ marginBottom: 0 }}>
+            <label htmlFor="year">Scouting Year</label>
+            <select id="year" name="year" defaultValue={scoutingYear}>
+              {years.map((y) => (
+                <option key={y} value={y}>{y}</option>
+              ))}
+            </select>
+          </div>
+          <button type="submit" className="btn btn-quiet">Go</button>
+        </form>
+      )}
 
       <div className="info-card" style={{ maxWidth: 420, marginBottom: 24 }}>
         <h3>Balance</h3>
         {amountCents === null ? (
-          <p>The season fee hasn&apos;t been set yet for {den.scoutingYear}.</p>
+          <p>The season fee hasn&apos;t been set yet for {scoutingYear}.</p>
         ) : (
           <p>
             Paid {formatCents(paidCents)} of {formatCents(amountCents)}
@@ -57,6 +76,7 @@ export default async function AdminScoutDuesPage({
         {canEdit && (
         <form action={setScoutDuesOverrideAction} style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "flex-end" }}>
           <input type="hidden" name="scoutId" value={scout.id} />
+          <input type="hidden" name="scoutingYear" value={scoutingYear} />
           <div className="form-field" style={{ marginBottom: 0, flex: "1 1 230px" }}>
             <label htmlFor="overrideAmount">Amount ($)</label>
             <input
@@ -80,6 +100,7 @@ export default async function AdminScoutDuesPage({
         <h3>Record a Payment</h3>
         <form action={addDuesPaymentAction} style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }}>
           <input type="hidden" name="scoutId" value={scout.id} />
+          <input type="hidden" name="scoutingYear" value={scoutingYear} />
           <div className="form-field" style={{ marginBottom: 0, flex: "1 1 100px" }}>
             <label htmlFor="amount">Amount ($)</label>
             <input id="amount" name="amount" type="number" inputMode="decimal" min="0.01" step="0.01" required />

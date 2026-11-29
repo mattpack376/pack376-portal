@@ -103,10 +103,13 @@ async function recordsFor(db: Db, target: PaymentTarget): Promise<Omit<RecordRow
   if (duesWhere) {
     const dues = await db.duesPayment.findMany({
       where: duesWhere,
-      include: { scout: { include: { den: true } }, recordedByUser: recordedBy },
+      include: { scout: { include: { den: true, enrollments: { include: { den: true } } } }, recordedByUser: recordedBy },
     });
     for (const p of dues) {
-      const den = denDisplayName(p.scout.den.rank, p.scout.den.scoutingYear, p.scout.den.label);
+      // The den the scout was in the year this payment was for — a scout keeps
+      // one row from Lion to Arrow of Light, so their current den may be later.
+      const yearDen = p.scout.enrollments.find((e) => e.den.scoutingYear === p.scoutingYear)?.den ?? p.scout.den;
+      const den = denDisplayName(yearDen.rank, p.scoutingYear, yearDen.label);
       rows.push({
         kind: "DUES",
         originalId: p.id,
@@ -117,7 +120,7 @@ async function recordsFor(db: Db, target: PaymentTarget): Promise<Omit<RecordRow
         note: p.note,
         recordedByName: userName(p.recordedByUser),
         originalCreatedAt: p.createdAt,
-        details: { scoutId: p.scoutId, den, scoutingYear: p.scout.den.scoutingYear },
+        details: { scoutId: p.scoutId, den, scoutingYear: p.scoutingYear },
       });
     }
   }

@@ -14,14 +14,20 @@ export default async function AdminScoutsPage({
 }) {
   await requireAdminSession();
   const { view } = await searchParams;
-  const showInactive = view === "inactive";
+  const tab = view === "inactive" || view === "graduated" ? view : "active";
+  // Graduates are inactive too (graduatedOn set); they get their own tab so the
+  // Inactive list stays the scouts who might come back.
+  const where =
+    tab === "active"
+      ? { active: true }
+      : tab === "inactive"
+        ? { active: false, graduatedOn: null }
+        : { graduatedOn: { not: null } };
 
-  const [scouts, inactiveCount] = await Promise.all([
-    prisma.scout.findMany({
-      where: { active: !showInactive },
-      include: { den: true },
-    }),
-    prisma.scout.count({ where: { active: false } }),
+  const [scouts, inactiveCount, graduatedCount] = await Promise.all([
+    prisma.scout.findMany({ where, include: { den: true } }),
+    prisma.scout.count({ where: { active: false, graduatedOn: null } }),
+    prisma.scout.count({ where: { graduatedOn: { not: null } } }),
   ]);
   scouts.sort((a, b) => {
     if (a.den.scoutingYear !== b.den.scoutingYear) return b.den.scoutingYear.localeCompare(a.den.scoutingYear);
@@ -37,20 +43,23 @@ export default async function AdminScoutsPage({
         <div className="eyebrow">Admin</div>
         <h2>Accounts</h2>
         <p>
-          {showInactive
+          {tab === "inactive"
             ? "Scouts marked inactive. They're hidden from rosters, advancement and attendance, but everything on file is kept — open one to make them active again."
-            : "Every scout on the roster. Add or remove scouts from a den's page — edit their details here."}
+            : tab === "graduated"
+              ? "Arrow of Light scouts who graduated and crossed over. Their advancement record is kept for good — open one to see or export it."
+              : "Every scout on the roster. Add or remove scouts from a den's page — edit their details here."}
         </p>
       </div>
 
       <UsersSubNav active="scouts" />
 
       <SegmentedNav
-        active={showInactive ? "inactive" : "active"}
+        active={tab}
         noPrint
         items={[
           { key: "active", href: "/portal/admin/users/scouts", label: "Active" },
           { key: "inactive", href: "/portal/admin/users/scouts?view=inactive", label: `Inactive (${inactiveCount})` },
+          { key: "graduated", href: "/portal/admin/users/scouts?view=graduated", label: `Graduated (${graduatedCount})` },
         ]}
       />
 
@@ -70,7 +79,11 @@ export default async function AdminScoutsPage({
             {scouts.length === 0 && (
               <tr>
                 <td colSpan={6}>
-                  {showInactive ? "No inactive scouts." : "No scouts yet — add one from a den's page."}
+                  {tab === "inactive"
+                    ? "No inactive scouts."
+                    : tab === "graduated"
+                      ? "No graduated scouts yet."
+                      : "No scouts yet — add one from a den's page."}
                 </td>
               </tr>
             )}

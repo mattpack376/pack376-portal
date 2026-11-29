@@ -7,6 +7,7 @@ import { RANK_ORDER, denDisplayName } from "@/lib/rankConfig";
 import { DEADLINE_CATEGORY_LABELS, DEADLINE_CATEGORY_ICONS, formatDueDate } from "@/lib/deadlineCategories";
 import { getPublicBaseUrl } from "@/lib/appUrl";
 import ScoutChecklist from "@/components/ScoutChecklist";
+import AdvancementHistory from "@/components/AdvancementHistory";
 import CollapsibleGroup from "@/components/CollapsibleGroup";
 import NextMeetingCard from "@/components/NextMeetingCard";
 import PaymentInstructionsCard from "@/components/PaymentInstructionsCard";
@@ -52,6 +53,7 @@ export default async function ParentDashboardView({
   hideConsentToken = false,
   hideDues = false,
   hideEventPayments = false,
+  transcriptLinks = false,
 }: {
   scoutIds: string[];
   userId: string;
@@ -60,6 +62,8 @@ export default async function ParentDashboardView({
   hideConsentToken?: boolean;
   hideDues?: boolean;
   hideEventPayments?: boolean;
+  /** Link each child to their full advancement record — only where the viewer may open it. */
+  transcriptLinks?: boolean;
 }) {
   // A scout marked inactive drops off the family's dashboard (balances,
   // advancement, sign-ups) until they're made active again.
@@ -523,6 +527,8 @@ export default async function ParentDashboardView({
       ) : (
         <ScoutChecklist scouts={advancement} editable={false} />
       )}
+      {/* All linked children, not just active ones: a graduate's record lives here once they've crossed over. */}
+      <AdvancementHistory scoutIds={scoutIds} links={transcriptLinks} />
     </>
   );
 }

@@ -342,6 +342,53 @@ export function pendingAwardsDenIds(session: Session): "all" | string[] {
 }
 
 /**
+ * Who may read one scout's advancement transcript (/portal/scouts/[id]/transcript
+ * and its CSV/PDF): Admin, Junior Admin and Committee Member for every scout;
+ * a Den Leader for scouts in — or who were ever in — one of their dens; a
+ * parent for their own child only (the session's scoutIds; the transcript
+ * loader re-checks the Parent link in the database). Mirrors the proxy.ts rule.
+ */
+export function canViewScoutTranscript(
+  session: Pick<Session, "role" | "denIds" | "scoutIds">,
+  scout: { id: string; denIds: readonly string[] },
+) {
+  if (session.role === "ADMIN" || session.role === "JUNIOR_ADMIN" || session.role === "COMMITTEE") return true;
+  if (session.role === "DEN") {
+    // Their dens' scouts, and their own linked child (My Family) in any den.
+    return scout.denIds.some((id) => session.denIds.includes(id)) || session.scoutIds.includes(scout.id);
+  }
+  if (session.role === "PARENT") return session.scoutIds.includes(scout.id);
+  return false;
+}
+
+/**
+ * True when the only reason this session may read the transcript is that the
+ * scout is its own linked child — so the loader re-checks that link in the
+ * database (it may have been removed since sign-in).
+ */
+export function transcriptAccessIsOwnChildOnly(
+  session: Pick<Session, "role" | "denIds" | "scoutIds">,
+  scout: { id: string; denIds: readonly string[] },
+) {
+  if (session.role === "PARENT") return true;
+  return session.role === "DEN" && !scout.denIds.some((id) => session.denIds.includes(id));
+}
+
+/** The roles that may open any transcript at all (proxy.ts's /portal/scouts rule); each scout is then checked by canViewScoutTranscript. */
+export const TRANSCRIPT_ROLES = ["ADMIN", "JUNIOR_ADMIN", "COMMITTEE", "DEN", "PARENT"] as const;
+
+export function isTranscriptRole(role: SessionPayload["role"]) {
+  return (TRANSCRIPT_ROLES as readonly SessionPayload["role"][]).includes(role);
+}
+
+/** For Server Components / pages: the transcript page — a role that can never open one is sent home before any lookup. */
+export async function requireTranscriptSession(): Promise<SessionPayload> {
+  const session = await requireSession();
+  if (!isTranscriptRole(session.role)) redirect(homeForRole(session.role));
+  return session;
+}
+
+/**
  * Adding a scout to a den's roster — Admin and Junior Admin. Renaming or
  * removing a scout, creating a den and promoting one stay admin-only.
  */

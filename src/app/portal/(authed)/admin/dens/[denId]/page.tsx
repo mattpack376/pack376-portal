@@ -13,6 +13,7 @@ import DenRankSummary from "@/components/DenRankSummary";
 import { paymentSummariesByScout, type PaymentSummary } from "@/lib/scoutDeletion";
 import { paymentDeletionWarning } from "@/lib/paymentRecords";
 import InitiallyOpenDetails from "@/components/InitiallyOpenDetails";
+import MovedOnScouts from "@/components/MovedOnScouts";
 
 export default async function AdminDenDetailPage({
   params,
@@ -30,12 +31,14 @@ export default async function AdminDenDetailPage({
   // Junior Admin can add a scout; renaming and removing stay Admin-only.
   const canAddScouts = canAddScoutsToDens(session);
 
-  const { den, scouts, inactiveScouts } = data;
+  const { den, scouts, inactiveScouts, movedOn } = data;
   const assignments = await prisma.denAssignment.findMany({
     where: { denId, user: { active: true } },
     include: { user: { select: { id: true, username: true, displayName: true } } },
   });
   const canPromote = isFullAdmin && nextRank(den.rank) !== null;
+  // Arrow of Light has no next rank: its scouts graduate instead.
+  const canGraduate = isFullAdmin && nextRank(den.rank) === null && scouts.length > 0;
   // Remove warns when the scout has dues or event payments: those are kept in
   // Payment Records, but the admin should know money is attached first.
   const paymentsByScout = isFullAdmin ? await paymentSummariesByScout(scouts.map((s) => s.id)) : new Map<string, PaymentSummary>();
@@ -73,6 +76,11 @@ export default async function AdminDenDetailPage({
         {canPromote && (
           <Link className="btn btn-red" href={`/portal/admin/dens/${den.id}/promote`}>
             Promote to Next Rank →
+          </Link>
+        )}
+        {canGraduate && (
+          <Link className="btn btn-red" href={`/portal/admin/dens/${den.id}/promote`}>
+            Graduate / Cross Over →
           </Link>
         )}
       </div>
@@ -231,6 +239,7 @@ export default async function AdminDenDetailPage({
       </p>
       <DenRankSummary scouts={scouts} denId={den.id} />
       <ScoutChecklist scouts={scouts} editable collapsible />
+      <MovedOnScouts scouts={movedOn} />
     </>
   );
 }
