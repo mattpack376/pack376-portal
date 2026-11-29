@@ -2319,6 +2319,20 @@ details[open] > .roster-summary { margin-bottom: 14px; }
   .portal-shell .btn-small { min-height: 40px; }
 }
 
+/* The same 48px large button on every touch screen wider than a phone (iPads, an
+   unfolded iPhone Duo, a phone turned sideways). There the gold button was 59px and
+   a quiet one beside it 55-56px, so neither lined up. A mouse-driven computer keeps
+   the original sizes. */
+@media screen and (pointer: coarse) and (min-width: 641px) {
+  .portal-shell .btn:not(.btn-small),
+  .login-card .btn {
+    min-height: var(--control-height);
+    padding: 10px 22px;
+    font-size: 15px;
+    line-height: 1.2;
+  }
+}
+
 /* ---------- Phone-only / wider-screen-only renderings ---------- */
 /* For the rare list that's laid out differently on a phone rather than just
    restyled (TripExpenseList): render both, show one. Same 640px line as the
