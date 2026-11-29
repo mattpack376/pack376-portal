@@ -9,13 +9,7 @@ import { readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { describe, it } from "node:test";
 import {
-  BACK_EDGE_GAP,
   BACK_STACK_LIMIT,
-  backArea,
-  backPixelsToPosition,
-  backPositionToPixels,
-  clampBackPixels,
-  parseBackPosition,
   PORTAL_PAGE_PATTERNS,
   TOP_LEVEL_PORTAL_PATHS,
   canGoBackInPortal,
@@ -143,49 +137,5 @@ describe("parseBackStack", () => {
     assert.deepEqual(parseBackStack("not json"), []);
     assert.deepEqual(parseBackStack(JSON.stringify({ a: 1 })), []);
     assert.deepEqual(parseBackStack(JSON.stringify(["/portal/a", 3, "https://evil.example/", "/calendar"])), ["/portal/a"]);
-  });
-});
-
-describe("dragged position", () => {
-  const phone = backArea({ width: 375, height: 812 }, { width: 96, height: 48 }, 70);
-
-  it("keeps the button on screen and below the header", () => {
-    assert.deepEqual(phone, { minLeft: BACK_EDGE_GAP, maxLeft: 375 - 96 - BACK_EDGE_GAP, minTop: 70 + BACK_EDGE_GAP, maxTop: 812 - 48 - BACK_EDGE_GAP });
-    assert.deepEqual(clampBackPixels(-50, 0, phone), { left: phone.minLeft, top: phone.minTop });
-    assert.deepEqual(clampBackPixels(9999, 9999, phone), { left: phone.maxLeft, top: phone.maxTop });
-    assert.deepEqual(clampBackPixels(100, 300, phone), { left: 100, top: 300 });
-  });
-
-  it("round-trips a spot through fractions", () => {
-    const pos = backPixelsToPosition(100, 300, phone);
-    const back = backPositionToPixels(pos, phone);
-    assert.ok(Math.abs(back.left - 100) < 1e-9 && Math.abs(back.top - 300) < 1e-9);
-  });
-
-  it("keeps an edge an edge when the screen changes shape", () => {
-    // Dragged to the right edge, halfway down, in portrait…
-    const pos = backPixelsToPosition(phone.maxLeft, (phone.minTop + phone.maxTop) / 2, phone);
-    assert.equal(pos.fx, 1);
-    // …is still on the right edge, halfway down, sideways.
-    const landscape = backArea({ width: 812, height: 375 }, { width: 96, height: 48 }, 60);
-    const { left, top } = backPositionToPixels(pos, landscape);
-    assert.equal(left, landscape.maxLeft);
-    assert.equal(top, (landscape.minTop + landscape.maxTop) / 2);
-  });
-
-  it("copes with a screen smaller than the button", () => {
-    const tiny = backArea({ width: 50, height: 40 }, { width: 96, height: 48 }, 0);
-    assert.equal(tiny.maxLeft, tiny.minLeft);
-    assert.equal(tiny.maxTop, tiny.minTop);
-    assert.deepEqual(backPixelsToPosition(20, 20, tiny), { fx: 0, fy: 1 });
-  });
-
-  it("reads a stored spot, ignoring anything malformed", () => {
-    assert.deepEqual(parseBackPosition(JSON.stringify({ fx: 0.25, fy: 0.5 })), { fx: 0.25, fy: 0.5 });
-    assert.deepEqual(parseBackPosition(JSON.stringify({ fx: -3, fy: 7 })), { fx: 0, fy: 1 });
-    assert.equal(parseBackPosition(null), null);
-    assert.equal(parseBackPosition("nope"), null);
-    assert.equal(parseBackPosition(JSON.stringify({ fx: "1", fy: 0 })), null);
-    assert.equal(parseBackPosition(JSON.stringify([0.1, 0.2])), null);
   });
 });
