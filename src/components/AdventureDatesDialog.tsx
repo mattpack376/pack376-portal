@@ -3,7 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { todayDateOnlyString } from "@/lib/dateOnly";
 
-export type AdventureDates = { completedDate: string; awardedDate: string | null };
+export type AdventureDates = { completedDate: string; awardedDate: string | null; note: string | null };
+
+/** Same limit as the server (MAX_ADVANCEMENT_NOTE). */
+const MAX_NOTE = 300;
 
 /*
  * Prompts for the two dates that go with a completed adventure. Mounting it
@@ -14,6 +17,7 @@ export default function AdventureDatesDialog({
   scoutName,
   adventureName,
   initial,
+  initialNote = null,
   onSave,
   onCancel,
 }: {
@@ -21,6 +25,8 @@ export default function AdventureDatesDialog({
   adventureName: string;
   /** Null when the box was just checked — a fresh completion defaults to today. */
   initial: { completedDate: string | null; awardedDate: string | null } | null;
+  /** The record's note ("Completed at Camp Conron"), editable here. */
+  initialNote?: string | null;
   onSave: (dates: AdventureDates) => void;
   onCancel: () => void;
 }) {
@@ -28,6 +34,7 @@ export default function AdventureDatesDialog({
   const savedRef = useRef(false);
   const [completedDate, setCompletedDate] = useState(initial?.completedDate ?? todayDateOnlyString());
   const [awardedDate, setAwardedDate] = useState(initial?.awardedDate ?? "");
+  const [note, setNote] = useState(initialNote ?? "");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -49,8 +56,12 @@ export default function AdventureDatesDialog({
       setError("Dates can't be in the future.");
       return;
     }
+    if (note.trim().length > MAX_NOTE) {
+      setError(`Keep the note to ${MAX_NOTE} characters or fewer.`);
+      return;
+    }
     savedRef.current = true;
-    onSave({ completedDate, awardedDate: awardedDate || null });
+    onSave({ completedDate, awardedDate: awardedDate || null, note: note.trim() || null });
   }
 
   return (
@@ -98,6 +109,21 @@ export default function AdventureDatesDialog({
             Leave blank if the badge hasn&apos;t been presented yet. Both dates stay editable —
             the &ldquo;Edit dates&rdquo; link under this adventure reopens this box any time.
           </p>
+        </div>
+
+        <div className="form-field">
+          <label htmlFor="adv-note">Note (optional)</label>
+          <input
+            id="adv-note"
+            type="text"
+            maxLength={MAX_NOTE}
+            placeholder="e.g. Completed at Camp Conron"
+            value={note}
+            onChange={(e) => {
+              setNote(e.target.value);
+              setError(null);
+            }}
+          />
         </div>
 
         {error && (

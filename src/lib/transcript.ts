@@ -7,6 +7,7 @@ import { RANK_INFO, RANK_ORDER, denDisplayName } from "@/lib/rankConfig";
 import { toDateOnlyString } from "@/lib/dateOnly";
 import { rankProgress } from "@/lib/advancementAuditRules";
 import { scoutStatus, type ScoutLifecycleStatus } from "@/lib/scoutEnrollment";
+import { SPECIAL_AWARD_CATEGORY_LABELS, type SpecialAwardView } from "@/lib/specialAwardRules";
 
 /*
  * A scout's permanent Pack 376 advancement record: every rank from Lion to
@@ -25,8 +26,13 @@ export type TranscriptAdventure = {
   awardedDate: string | null;
   completedBy: string | null;
   awardedBy: string | null;
+  note: string | null;
+  /** YYYY-MM-DD it was marked entered in Scoutbook Plus, or null. */
+  scoutbookRecordedAt: string | null;
   requirements: TranscriptRequirement[];
 };
+
+export type TranscriptSpecialAward = SpecialAwardView & { scoutbookRecordedAt: string | null };
 
 export type TranscriptRank = {
   rank: Rank;
@@ -41,6 +47,7 @@ export type TranscriptRank = {
     priorOrTransfer: boolean;
     note: string | null;
     by: string | null;
+    scoutbookRecordedAt: string | null;
   } | null;
   adventures: TranscriptAdventure[];
 };
@@ -57,8 +64,12 @@ export type ScoutTranscript = {
     currentDen: string;
     /** The current (or, for a graduate, last) den's rank. */
     currentRank: Rank;
+    currentDenId: string;
+    active: boolean;
   };
   ranks: TranscriptRank[];
+  /** Religious emblems, Recruiter strip, pack awards — oldest first. */
+  specialAwards: TranscriptSpecialAward[];
 };
 
 /** The scout's transcript, or null when there's no such scout. Says nothing about who may see it — see loadTranscriptFor. */
@@ -80,6 +91,7 @@ export async function loadScoutTranscript(scoutId: string): Promise<ScoutTranscr
         include: { requirement: { select: { adventureId: true, code: true, text: true, sortOrder: true } } },
       },
       rankAwards: { include: { updatedByUser: { select: { displayName: true } } } },
+      specialAwards: { orderBy: [{ earnedDate: "asc" }, { name: "asc" }] },
     },
   });
   if (!scout) return null;
@@ -121,6 +133,8 @@ export async function loadScoutTranscript(scoutId: string): Promise<ScoutTranscr
       crossedOverTo: scout.crossedOverTo,
       currentDen: denDisplayName(scout.den.rank, scout.den.scoutingYear, scout.den.label),
       currentRank: scout.den.rank,
+      currentDenId: scout.denId,
+      active: scout.active,
     },
     ranks: ranks.map((rank) => {
       const records = scout.records.filter((r) => r.adventure.rank === rank);
@@ -142,6 +156,7 @@ export async function loadScoutTranscript(scoutId: string): Promise<ScoutTranscr
               priorOrTransfer: award.origin === "PRIOR_OR_TRANSFER",
               note: award.note,
               by: award.updatedByUser?.displayName ?? null,
+              scoutbookRecordedAt: toDateOnlyString(award.scoutbookRecordedAt),
             }
           : null,
         adventures: records
@@ -154,6 +169,8 @@ export async function loadScoutTranscript(scoutId: string): Promise<ScoutTranscr
             awardedDate: toDateOnlyString(r.awardedDate),
             completedBy: r.completedByUser?.displayName ?? null,
             awardedBy: r.awardedDate ? (r.awardedByUser?.displayName ?? null) : null,
+            note: r.note,
+            scoutbookRecordedAt: toDateOnlyString(r.scoutbookRecordedAt),
             requirements: (requirementsByAdventure.get(r.adventureId) ?? [])
               .sort((a, b) => a.requirement.sortOrder - b.requirement.sortOrder)
               .flatMap((q) =>
@@ -164,6 +181,16 @@ export async function loadScoutTranscript(scoutId: string): Promise<ScoutTranscr
           })),
       };
     }),
+    specialAwards: scout.specialAwards.map((a) => ({
+      id: a.id,
+      name: a.name,
+      category: a.category,
+      categoryLabel: SPECIAL_AWARD_CATEGORY_LABELS[a.category],
+      earnedDate: toDateOnlyString(a.earnedDate) as string,
+      awardedDate: toDateOnlyString(a.awardedDate),
+      note: a.note,
+      scoutbookRecordedAt: toDateOnlyString(a.scoutbookRecordedAt),
+    })),
   };
 }
 

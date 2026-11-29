@@ -381,6 +381,8 @@ export type AdvancementAuditRecord = {
   recordId: string;
   scoutId: string;
   scoutName: string;
+  /** BSA Member ID (Scouter ID#), when on file. */
+  scouterId: string | null;
   denId: string;
   denName: string;
   rank: Rank;
@@ -407,6 +409,10 @@ export type AdvancementAuditRecord = {
   discrepancies: AdvancementDiscrepancyType[];
   /** The Admin decision that's in force, if any. */
   mark: { kind: AuditMarkInput["kind"]; note: string; by: string | null; at: Date } | null;
+  /** The leader's own note on the record ("Completed at Camp Conron"). */
+  note: string | null;
+  /** YYYY-MM-DD the patch was bought (Pending Awards' Mark Purchased), or null. */
+  purchasedAt: string | null;
 };
 
 /** Longest note an Admin can leave with a flag or resolution. */

@@ -165,7 +165,7 @@ export default async function ManageScoutPage({
             <div className="eyebrow">Advancement Record</div>
             <h2>Lion through Arrow of Light</h2>
           </div>
-          <ScoutTranscriptView transcript={transcript} admin />
+          <ScoutTranscriptView transcript={transcript} admin canEditSpecialAwards />
         </section>
       )}
     </>

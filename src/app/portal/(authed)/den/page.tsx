@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireSession, homeForRole } from "@/lib/authorize";
-import { getDenChecklist } from "@/lib/denData";
+import { getDenChecklist, loadQuickEntryMeetings } from "@/lib/denData";
 import { denDisplayName } from "@/lib/rankConfig";
-import ScoutChecklist from "@/components/ScoutChecklist";
+import DenAdvancementSection from "@/components/DenAdvancementSection";
 import DenSwitcher from "@/components/DenSwitcher";
 import DenRankSummary from "@/components/DenRankSummary";
 import MovedOnScouts from "@/components/MovedOnScouts";
@@ -34,6 +34,7 @@ export default async function DenPortalPage({
   }
 
   const { den, scouts, movedOn } = data;
+  const meetings = await loadQuickEntryMeetings(scouts.map((s) => s.id));
 
   return (
     <>
@@ -42,7 +43,8 @@ export default async function DenPortalPage({
           <div className="eyebrow">My Den</div>
           <h2>{denDisplayName(den.rank, den.scoutingYear, den.label)}</h2>
           <p>
-            Tap an adventure to mark it complete. Handed out a batch of badges?{" "}
+            Tap an adventure to mark it complete, or use <strong>Quick Entry</strong> to log one for several scouts at once.
+            Handed out a batch of badges?{" "}
             <Link href={`/portal/awards?denId=${den.id}`}>Pending Awards</Link> marks them all awarded at once.
           </p>
         </div>
@@ -52,7 +54,7 @@ export default async function DenPortalPage({
       </div>
       <DenSwitcher denIds={session.denIds} currentDenId={denId} basePath="/portal/den" />
       <DenRankSummary scouts={scouts} denId={den.id} />
-      <ScoutChecklist scouts={scouts} editable />
+      <DenAdvancementSection denId={den.id} scouts={scouts} meetings={meetings} />
       <MovedOnScouts scouts={movedOn} />
     </>
   );

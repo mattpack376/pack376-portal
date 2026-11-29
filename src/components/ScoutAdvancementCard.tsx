@@ -20,13 +20,14 @@ import AdventureRequirements, { sameDraft, type RequirementDraft } from "@/compo
 import { todayDateOnlyString } from "@/lib/dateOnly";
 
 /** One row's draft state: what Apply Changes will write. */
-type DraftRecord = { completed: boolean; completedDate: string | null; awardedDate: string | null };
+type DraftRecord = { completed: boolean; completedDate: string | null; awardedDate: string | null; note: string | null };
 
 function sameRecord(a: DraftRecord, b: DraftRecord) {
   return (
     a.completed === b.completed &&
     a.completedDate === b.completedDate &&
-    a.awardedDate === b.awardedDate
+    a.awardedDate === b.awardedDate &&
+    a.note === b.note
   );
 }
 
@@ -45,7 +46,7 @@ export default function ScoutAdvancementCard({
     Object.fromEntries(
       scout.adventures.map((a) => [
         a.id,
-        { completed: a.completed, completedDate: a.completedDate, awardedDate: a.awardedDate },
+        { completed: a.completed, completedDate: a.completedDate, awardedDate: a.awardedDate, note: a.recordNote },
       ])
     ) as Record<string, DraftRecord>;
 
@@ -96,9 +97,10 @@ export default function ScoutAdvancementCard({
     if (!editable) return;
     setError(null);
     if (draftState[adventureId].completed) {
+      // The note stays: it's context about the scout, not a date.
       setDraftState((prev) => ({
         ...prev,
-        [adventureId]: { completed: false, completedDate: null, awardedDate: null },
+        [adventureId]: { completed: false, completedDate: null, awardedDate: null, note: prev[adventureId].note },
       }));
     } else {
       setDialogPrefill(null);
@@ -151,6 +153,7 @@ export default function ScoutAdvancementCard({
         completed: true,
         completedDate: dates.completedDate,
         awardedDate: dates.awardedDate,
+        note: dates.note,
       },
     }));
     setDialogAdventureId(null);
@@ -250,7 +253,7 @@ export default function ScoutAdvancementCard({
         const done = result.undo?.items ?? [];
         setSavedAwardDates(done.filter((i) => i.adventureId !== rankItemKey).map((i) => i.adventureId), awardedDate);
         const badge = done.find((i) => i.adventureId === rankItemKey);
-        if (badge) setRankAward({ awardedDate, updatedAt: badge.updatedAt, enteredBy: null });
+        if (badge) setRankAward({ awardedDate, updatedAt: badge.updatedAt, enteredBy: null, note: rankAward?.note ?? null });
         const skipped = result.skipped.length;
         setAwardNotice({
           text:
@@ -292,12 +295,12 @@ export default function ScoutAdvancementCard({
     });
   }
 
-  function handleRankAward(awardedDate: string) {
+  function handleRankAward(awardedDate: string, note: string | null) {
     if (rankPending) return;
     setRankError(null);
     startRank(async () => {
       try {
-        const result = await setRankAwardAction(scout.id, awardedDate, rankStatus?.rank);
+        const result = await setRankAwardAction(scout.id, awardedDate, rankStatus?.rank, note);
         if (!result.ok) {
           setRankError(result.error);
           return;
@@ -345,6 +348,7 @@ export default function ScoutAdvancementCard({
       checked={draftState[adv.id].completed}
       completedDate={draftState[adv.id].completedDate}
       awardedDate={draftState[adv.id].awardedDate}
+      recordNote={draftState[adv.id].note}
       dirty={!sameRecord(draftState[adv.id], savedState[adv.id])}
       editable={editable}
       disabled={isPending}
@@ -385,6 +389,7 @@ export default function ScoutAdvancementCard({
           <>
             awarded {formatDateOnly(rankAward.awardedDate)}
             {!savedRank.earned && <span className="rank-award-warn"> — no longer earned (an adventure was unchecked)</span>}
+            {rankAward.note && <span className="record-note"> — {rankAward.note}</span>}
           </>
         ) : savedRank.earned ? (
           savedRank.earnedDate ? (
@@ -436,9 +441,25 @@ export default function ScoutAdvancementCard({
     </div>
   );
 
+  const specialLine = scout.specialAwards.length > 0 && (
+    <div className="special-awards-line">
+      <strong>Special awards:</strong>
+      <ul className="special-awards-list">
+        {scout.specialAwards.map((a) => (
+          <li key={a.id}>
+            {a.name} <span className="form-note">({a.categoryLabel})</span> — earned {formatDateOnly(a.earnedDate)}
+            {a.awardedDate ? `, awarded ${formatDateOnly(a.awardedDate)}` : " · not yet awarded"}
+            {a.note && <span className="record-note"> — {a.note}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+
   const body = (
     <>
       {rankLine}
+      {specialLine}
 
       <div className="adventure-group-label">Required Adventures</div>
       <div className="adventure-checklist">{required.map(renderAdventure)}</div>
@@ -518,6 +539,7 @@ export default function ScoutAdvancementCard({
           badgeName={badgeName}
           earnedDate={savedRank.earned ? savedRank.earnedDate : null}
           initialDate={rankAward?.awardedDate ?? null}
+          initialNote={rankAward?.note ?? null}
           pending={rankPending}
           error={rankError}
           onConfirm={handleRankAward}
@@ -540,6 +562,7 @@ export default function ScoutAdvancementCard({
                 ? { completedDate: dialogPrefill, awardedDate: null }
                 : null
           }
+          initialNote={draftState[dialogAdventure.id].note}
           onSave={(dates) => handleDialogSave(dialogAdventure.id, dates)}
           onCancel={() => setDialogAdventureId(null)}
         />

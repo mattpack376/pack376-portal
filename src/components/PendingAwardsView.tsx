@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { awardPendingAction, undoAwardBatchAction, type AwardSkip } from "@/lib/actions/advancement";
-import { DISCREPANCY_LABELS, awardTypeLabel } from "@/lib/advancementAuditRules";
+import { awardPendingAction, setPurchasedAction, undoAwardBatchAction, type AwardSkip } from "@/lib/actions/advancement";
+import { DISCREPANCY_LABELS } from "@/lib/advancementAuditRules";
 import { formatDateOnly, todayDateOnlyString } from "@/lib/dateOnly";
 import { RANK_INFO } from "@/lib/rankConfig";
 import {
@@ -13,10 +13,12 @@ import {
   completedAfter,
   groupByAward,
   groupByScout,
+  pendingItemTypeLabel,
   type AwardUndoToken,
   type PendingAwardItem,
 } from "@/lib/pendingAwardsRules";
 import FileExportButton from "@/components/FileExportButton";
+import GroupCheckbox from "@/components/GroupCheckbox";
 
 const LEAVE_PROMPT = "You've ticked awards but haven't marked them awarded. Leave this page anyway?";
 
@@ -57,40 +59,6 @@ function useLeaveGuard(active: boolean) {
   }, []);
 }
 
-/** A select-all box for a group: ticked when all are, half-ticked when some are. */
-function GroupCheckbox({
-  keys,
-  selected,
-  onChange,
-  label,
-  disabled,
-}: {
-  keys: string[];
-  selected: Set<string>;
-  onChange: (keys: string[], on: boolean) => void;
-  label: string;
-  disabled?: boolean;
-}) {
-  const ref = useRef<HTMLInputElement>(null);
-  const count = keys.filter((k) => selected.has(k)).length;
-  const all = count === keys.length && keys.length > 0;
-  useEffect(() => {
-    if (ref.current) ref.current.indeterminate = count > 0 && !all;
-  }, [count, all]);
-  return (
-    <label className="pa-group-check">
-      <input
-        ref={ref}
-        type="checkbox"
-        checked={all}
-        disabled={disabled || keys.length === 0}
-        onChange={(e) => onChange(keys, e.currentTarget.checked)}
-      />
-      <span>{label}</span>
-    </label>
-  );
-}
-
 type Notice =
   | { kind: "success"; text: string; skipped: AwardSkip[]; undo: AwardUndoToken | null }
   | { kind: "error"; text: string };
@@ -127,6 +95,9 @@ export default function PendingAwardsView({
   const [hidden, setHidden] = useState<Set<string>>(() => new Set());
   const [notice, setNotice] = useState<Notice | null>(null);
   const [isPending, startTransition] = useTransition();
+  /** Shopping list downloads: count patches already in hand too (off = only what's still to buy). */
+  const [includePurchased, setIncludePurchased] = useState(false);
+  const shoppingQuery = [exportQuery, includePurchased ? "purchased=include" : ""].filter(Boolean).join("&");
 
   const visible = useMemo(() => items.filter((i) => !hidden.has(i.key)), [items, hidden]);
   const byScout = useMemo(() => groupByScout(visible), [visible]);
@@ -201,6 +172,37 @@ export default function PendingAwardsView({
     });
   }
 
+  /** Mark Purchased / Clear Purchased on what's ticked — bookkeeping for the Scout Shop run, no date to pick. */
+  function handlePurchased(purchased: boolean) {
+    if (isPending || chosen.length === 0) return;
+    const targets = purchased ? chosen.filter((i) => !i.purchasedAt) : chosen.filter((i) => i.purchasedAt);
+    if (targets.length === 0) return;
+    startTransition(async () => {
+      try {
+        const result = await setPurchasedAction(
+          targets.map((i) => ({ scoutId: i.scoutId, adventureId: i.adventureId })),
+          purchased,
+        );
+        if (!result.ok) {
+          setNotice({ kind: "error", text: result.error });
+          return;
+        }
+        setNotice({
+          kind: "success",
+          text: purchased
+            ? `Marked ${plural(result.changed, "award")} as purchased / in hand. The shopping list leaves ${result.changed === 1 ? "it" : "them"} out now.`
+            : `Cleared purchased on ${plural(result.changed, "award")} — back on the shopping list.`,
+          skipped: [],
+          undo: null,
+        });
+        setSelected(new Set());
+        router.refresh();
+      } catch {
+        setNotice({ kind: "error", text: "Save failed — check your connection and try again. Nothing was changed." });
+      }
+    });
+  }
+
   function handleUndo(token: AwardUndoToken) {
     if (isPending) return;
     startTransition(async () => {
@@ -243,6 +245,13 @@ export default function PendingAwardsView({
     item.auditStatus === "RESOLVED" ? (
       <span className="aa-tag" title="Flagged on the advancement audit, then accepted as it is by an Admin.">
         Resolved on audit
+      </span>
+    ) : null;
+
+  const purchasedTag = (item: PendingAwardItem) =>
+    item.purchasedAt ? (
+      <span className="aa-tag pa-purchased" title={`Marked purchased ${formatDateOnly(item.purchasedAt)}`}>
+        🛍 In hand
       </span>
     ) : null;
 
@@ -315,6 +324,24 @@ export default function PendingAwardsView({
                 {isPending ? "Saving…" : `Mark ${plural(willAward, "award")} as Awarded`}
               </button>
             </div>
+            <div className="form-field" style={{ flexGrow: 0 }}>
+              <button
+                type="button"
+                className="btn btn-quiet btn-small"
+                disabled={isPending || !chosen.some((i) => !i.purchasedAt)}
+                title="Bought at the Scout Shop and waiting to be handed out — the shopping list stops counting it"
+                onClick={() => handlePurchased(true)}
+              >
+                🛍 Mark {plural(chosen.filter((i) => !i.purchasedAt).length, "Purchased", "Purchased")}
+              </button>
+            </div>
+            {chosen.some((i) => i.purchasedAt) && (
+              <div className="form-field" style={{ flexGrow: 0 }}>
+                <button type="button" className="btn btn-quiet btn-small" disabled={isPending} onClick={() => handlePurchased(false)}>
+                  Clear Purchased ({chosen.filter((i) => i.purchasedAt).length})
+                </button>
+              </div>
+            )}
           </div>
           {dateProblem && awardedDate && <p className="form-error" style={{ marginBottom: 0 }}>{dateProblem}</p>}
           {willSkip.length > 0 && (
@@ -367,8 +394,12 @@ export default function PendingAwardsView({
           By award
         </button>
         {/* What to buy at the Scout Shop (and, in the PDF, a hand-out checklist) — on both views. */}
-        <FileExportButton className="btn btn-quiet btn-small" href={`/api/awards/export?${exportQuery}`} label="Shopping list CSV" />
-        <FileExportButton className="btn btn-quiet btn-small" href={`/api/awards/export/pdf?${exportQuery}`} label="Shopping list PDF" />
+        <FileExportButton className="btn btn-quiet btn-small" href={`/api/awards/export?${shoppingQuery}`} label="Shopping list CSV" />
+        <FileExportButton className="btn btn-quiet btn-small" href={`/api/awards/export/pdf?${shoppingQuery}`} label="Shopping list PDF" />
+        <label className="pa-group-check pa-include-purchased">
+          <input type="checkbox" checked={includePurchased} onChange={(e) => setIncludePurchased(e.currentTarget.checked)} />
+          <span>Include already-purchased</span>
+        </label>
         {view === "award" && (
           <>
             <FileExportButton
@@ -426,10 +457,11 @@ export default function PendingAwardsView({
                           <span>
                             <span className="pa-item-name">{item.adventureName}</span>
                             <span className="form-note">
-                              {awardTypeLabel(item.adventureType)} · {item.kind === "rank" ? "earned" : "completed"}{" "}
+                              {pendingItemTypeLabel(item)} · {item.kind === "adventure" ? "completed" : "earned"}{" "}
                               {formatDateOnly(item.completedDate)}
                             </span>
                             {resolvedTag(item)}
+                            {purchasedTag(item)}
                           </span>
                         </label>
                       </li>
@@ -451,7 +483,11 @@ export default function PendingAwardsView({
             <section key={group.key} className="info-card pa-award">
               <div className="pa-den-head">
                 <h3>
-                  {group.adventureType === null ? group.adventureName : `${RANK_INFO[group.rank].label} — ${group.adventureName}`}{" "}
+                  {group.specialCategory
+                    ? `${group.adventureName} (${pendingItemTypeLabel(group)})`
+                    : group.adventureType === null
+                      ? group.adventureName
+                      : `${RANK_INFO[group.rank].label} — ${group.adventureName}`}{" "}
                   <span className="badge-pill badge-den badge-count" aria-label={`${group.items.length} needed`}>
                     {group.items.length}
                   </span>
@@ -480,7 +516,7 @@ export default function PendingAwardsView({
                           <label className="aa-scout">
                             {itemCheckbox(item, `${group.adventureName} for ${item.scoutName}`)}
                             <span>
-                              {item.scoutName} {resolvedTag(item)}
+                              {item.scoutName} {resolvedTag(item)} {purchasedTag(item)}
                             </span>
                           </label>
                         </td>

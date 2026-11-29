@@ -47,6 +47,7 @@ export function buildAdvancementAuditCsv(records: AdvancementAuditRecord[]): str
   return toCsv([
     [
       "Scout",
+      "Scouter ID#",
       "Den",
       "Rank",
       "Adventure",
@@ -60,9 +61,11 @@ export function buildAdvancementAuditCsv(records: AdvancementAuditRecord[]): str
       "Discrepancies",
       "Audit note",
       "Marked by",
+      "Leader note",
     ],
     ...records.map((r) => [
       r.scoutName,
+      r.scouterId ?? "",
       r.denName,
       RANK_INFO[r.rank].label,
       r.adventureName,
@@ -76,6 +79,7 @@ export function buildAdvancementAuditCsv(records: AdvancementAuditRecord[]): str
       r.discrepancies.map((d) => DISCREPANCY_LABELS[d]).join("; "),
       r.mark?.note ?? "",
       r.mark?.by ?? "",
+      r.note ?? "",
     ]),
   ]);
 }

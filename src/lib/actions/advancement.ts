@@ -1,13 +1,26 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
-import { assertAdmin, assertAdvancementDenAccess } from "@/lib/authorize";
+import { assertAdmin } from "@/lib/authorize";
 import { InvalidDateError, parseDateOnlyString, todayDateOnlyString } from "@/lib/dateOnly";
 import { recordAudit, auditDate, EMPTY, type AuditDetail } from "@/lib/audit";
 import type { SessionPayload } from "@/lib/session";
 import { Prisma } from "@/generated/prisma/client";
+import {
+  AdvancementInputError,
+  MAX_ADVANCEMENT_NOTE,
+  RANK_SCOPE_SELECT,
+  describeAdventureState,
+  describeRankAward,
+  describeRequirementState,
+  editableRanks,
+  lockScoutsForAdvancement,
+  precheckScouts,
+  readNote,
+  revalidateAdvancement,
+  type LockedScout,
+} from "@/lib/advancementWrite";
 import type { Rank } from "@/generated/prisma/enums";
 import { RANK_INFO, RANK_ORDER } from "@/lib/rankConfig";
 import { rankBadgeName, rankFromItemId, rankItemId, type RankProgress } from "@/lib/advancementAuditRules";
@@ -16,6 +29,9 @@ import {
   awardDateProblem,
   pendingAwardKey,
   readAwardRequest,
+  readItemList,
+  specialFromItemId,
+  specialItemId,
   readUndoRequest,
   type AwardItemInput,
   type AwardUndoToken,
@@ -28,6 +44,8 @@ export type AdventureChange = {
   completedDate: string | null;
   /** YYYY-MM-DD, or null while the badge still hasn't been presented. */
   awardedDate: string | null;
+  /** Up to 300 characters; null clears it. Left out = leave the note as it is. */
+  note?: string | null;
 };
 
 /** One requirement's check inside an adventure (see model RequirementRecord). */
@@ -56,10 +74,14 @@ const MAX_REQUIREMENT_CHANGES = 400;
 
 const UNREADABLE = "Those changes couldn't be read. Reload the page and try again.";
 
-/** Something wrong with what was sent — returned as the card's error message, with nothing saved. */
-class AdvancementInputError extends Error {}
-
-type ParsedChange = { adventureId: string; completed: boolean; completedDate: Date | null; awardedDate: Date | null };
+type ParsedChange = {
+  adventureId: string;
+  completed: boolean;
+  completedDate: Date | null;
+  awardedDate: Date | null;
+  /** undefined = not sent, leave the record's note alone. */
+  note: string | null | undefined;
+};
 
 /**
  * A YYYY-MM-DD date from the card, or null when blank. Anything that isn't a
@@ -94,7 +116,7 @@ function assertNotFuture(date: Date | null, today: Date) {
 
 function readChange(raw: unknown): ParsedChange {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) throw new AdvancementInputError(UNREADABLE);
-  const { adventureId, completed, completedDate, awardedDate } = raw as Record<string, unknown>;
+  const { adventureId, completed, completedDate, awardedDate, note: rawNote } = raw as Record<string, unknown>;
   if (typeof adventureId !== "string" || adventureId.length === 0 || adventureId.length > 64) {
     throw new AdvancementInputError(UNREADABLE);
   }
@@ -102,7 +124,8 @@ function readChange(raw: unknown): ParsedChange {
 
   const completedOn = readDate(completedDate);
   const awardedOn = readDate(awardedDate);
-  if (!completed) return { adventureId, completed: false, completedDate: null, awardedDate: null };
+  const note = readNote(rawNote);
+  if (!completed) return { adventureId, completed: false, completedDate: null, awardedDate: null, note };
   if (!completedOn) {
     throw new AdvancementInputError("A completion date is required for every adventure you check.");
   }
@@ -113,14 +136,15 @@ function readChange(raw: unknown): ParsedChange {
   const today = parseDateOnlyString(todayDateOnlyString()) as Date;
   assertNotFuture(completedOn, today);
   assertNotFuture(awardedOn, today);
-  return { adventureId, completed: true, completedDate: completedOn, awardedDate: awardedOn };
+  return { adventureId, completed: true, completedDate: completedOn, awardedDate: awardedOn, note };
 }
 
 function sameChange(a: ParsedChange, b: ParsedChange) {
   return (
     a.completed === b.completed &&
     a.completedDate?.getTime() === b.completedDate?.getTime() &&
-    a.awardedDate?.getTime() === b.awardedDate?.getTime()
+    a.awardedDate?.getTime() === b.awardedDate?.getTime() &&
+    a.note === b.note
   );
 }
 
@@ -184,42 +208,6 @@ function readRequirementChanges(changes: unknown): ParsedRequirementChange[] {
   }
   return [...byRequirement.values()];
 }
-
-function canEditDen(session: SessionPayload, denId: string) {
-  try {
-    assertAdvancementDenAccess(session, denId);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * The ranks whose adventures this session may change for one scout. A scout
- * keeps one row from Lion to Arrow of Light, so their record holds every
- * rank they've been enrolled in. Whoever may edit the scout's current den may
- * edit all of those (a late Lion adventure, logged from the Tiger den);
- * someone who may only edit an earlier den (that year's den login) may edit
- * that den's rank. A rank they were never enrolled in is never editable.
- */
-function editableRanks(
-  session: SessionPayload,
-  scout: { denId: string; den: { rank: Rank }; enrollments: { denId: string; den: { rank: Rank } }[] },
-): Set<Rank> {
-  const ranks = new Set<Rank>();
-  const enrolled = [{ denId: scout.denId, den: scout.den }, ...scout.enrollments];
-  const current = canEditDen(session, scout.denId);
-  for (const e of enrolled) {
-    if (current || canEditDen(session, e.denId)) ranks.add(e.den.rank);
-  }
-  return ranks;
-}
-
-const RANK_SCOPE_SELECT = {
-  denId: true,
-  den: { select: { rank: true } },
-  enrollments: { select: { denId: true, den: { select: { rank: true } } } },
-} as const;
 
 export async function applyAdventureChangesAction(
   scoutId: string,
@@ -318,7 +306,7 @@ export async function applyAdventureChangesAction(
             ? []
             : await tx.advancementRecord.findMany({
                 where: { scoutId, adventureId: { in: adventureIds } },
-                select: { adventureId: true, completed: true, completedDate: true, awardedDate: true },
+                select: { adventureId: true, completed: true, completedDate: true, awardedDate: true, note: true },
               });
         const existingRequirements =
           requirementIds.length === 0
@@ -329,7 +317,7 @@ export async function applyAdventureChangesAction(
               });
 
         const priorRecord = new Map(existing.map((r) => [r.adventureId, r]));
-        for (const { adventureId, completed, completedDate, awardedDate } of parsed) {
+        for (const { adventureId, completed, completedDate, awardedDate, note } of parsed) {
           const prior = priorRecord.get(adventureId);
           await tx.advancementRecord.upsert({
             where: { scoutId_adventureId: { scoutId, adventureId } },
@@ -337,6 +325,7 @@ export async function applyAdventureChangesAction(
               completed,
               completedDate,
               awardedDate,
+              ...(note === undefined ? {} : { note }),
               updatedByUserId: session.userId,
               ...attributionChanges(prior, { completed, completedDate, awardedDate }, session.userId),
             },
@@ -346,6 +335,7 @@ export async function applyAdventureChangesAction(
               completed,
               completedDate,
               awardedDate,
+              note: note ?? null,
               updatedByUserId: session.userId,
               completedByUserId: completed ? session.userId : null,
               awardedByUserId: awardedDate ? session.userId : null,
@@ -373,12 +363,18 @@ export async function applyAdventureChangesAction(
   const priorByAdventure = new Map(existing.map((r) => [r.adventureId, r]));
   const scoutName = `${scout.firstName} ${scout.lastName}`;
   const details: AuditDetail[] = [];
+  let changedAdventures = 0;
   for (const change of parsed) {
     const prior = priorByAdventure.get(change.adventureId);
     const from = describeAdventureState(prior?.completed ?? false, prior?.completedDate ?? null, prior?.awardedDate ?? null);
     const to = describeAdventureState(change.completed, change.completedDate, change.awardedDate);
-    if (from === to) continue;
-    details.push({ label: adventureName.get(change.adventureId) ?? change.adventureId, from, to });
+    const label = adventureName.get(change.adventureId) ?? change.adventureId;
+    const before = details.length;
+    if (from !== to) details.push({ label, from, to });
+    if (change.note !== undefined && (prior?.note ?? null) !== change.note) {
+      details.push({ label: `${label} · note`, from: prior?.note ?? EMPTY, to: change.note ?? EMPTY });
+    }
+    if (details.length > before) changedAdventures += 1;
   }
   const adventureDetails = details.length;
 
@@ -397,7 +393,7 @@ export async function applyAdventureChangesAction(
 
   if (details.length > 0) {
     const counted = [
-      adventureDetails > 0 ? `${adventureDetails} adventure${adventureDetails === 1 ? "" : "s"}` : null,
+      changedAdventures > 0 ? `${changedAdventures} adventure${changedAdventures === 1 ? "" : "s"}` : null,
       requirementDetails > 0 ? `${requirementDetails} requirement${requirementDetails === 1 ? "" : "s"}` : null,
     ].filter(Boolean);
     const summary =
@@ -442,19 +438,6 @@ function attributionChanges(prior: RecordDates | undefined, next: RecordDates, u
   return data;
 }
 
-/** One requirement's state as a single audit string: "Done Sep 10, 2026". */
-function describeRequirementState(completed: boolean, completedDate: Date | null): string {
-  return completed ? `Done ${auditDate(completedDate)}` : EMPTY;
-}
-
-/** One adventure's state as a single audit string: "Complete Sep 10, 2026 · awarded Oct 1, 2026". */
-function describeAdventureState(completed: boolean, completedDate: Date | null, awardedDate: Date | null): string {
-  if (!completed) return EMPTY;
-  const parts = [`Complete ${auditDate(completedDate)}`];
-  if (awardedDate) parts.push(`awarded ${auditDate(awardedDate)}`);
-  return parts.join(" · ");
-}
-
 // ---- Bulk award (Pending Awards, and the card's "Award all pending") ----
 
 export type AwardSkip = {
@@ -491,52 +474,6 @@ export type UndoAwardResult =
     }
   | { ok: false; error: string };
 
-type LockedScout = {
-  id: string;
-  denId: string;
-  firstName: string;
-  lastName: string;
-  active: boolean;
-  den: { rank: Rank };
-  /** The ranks this session may award for this scout (see editableRanks). */
-  ranks: Set<Rank>;
-};
-
-/**
- * Locks every scout in `scoutIds` (sorted — the same order every batch takes
- * them in, so two batches can't each hold one scout the other is waiting for)
- * and re-checks each one the way Apply Changes does: still there, still in a
- * den this session may edit, still active. Any one failing fails the batch.
- */
-async function lockScoutsForAdvancement(tx: Prisma.TransactionClient, session: SessionPayload, scoutIds: string[]) {
-  await tx.$queryRaw`SELECT id FROM "Scout" WHERE id IN (${Prisma.join(scoutIds)}) ORDER BY id FOR UPDATE`;
-  const rows = await tx.scout.findMany({
-    where: { id: { in: scoutIds } },
-    select: { id: true, firstName: true, lastName: true, active: true, ...RANK_SCOPE_SELECT },
-  });
-  if (rows.length !== scoutIds.length) {
-    throw new AdvancementInputError("One or more of those scouts couldn't be found. Reload the page and try again.");
-  }
-  const scouts: LockedScout[] = rows.map((r) => ({ ...r, ranks: editableRanks(session, r) }));
-  for (const scout of scouts) {
-    if (scout.ranks.size === 0) throw new AdvancementInputError("Not authorized for this den.");
-    if (!scout.active) {
-      throw new AdvancementInputError(
-        `${scout.firstName} ${scout.lastName} is inactive — make them active to update advancement. Nothing was saved.`,
-      );
-    }
-  }
-  return new Map(scouts.map((s) => [s.id, s]));
-}
-
-/** Turns away, before any lock, a request naming a scout this session can't edit. */
-async function precheckScouts(session: SessionPayload, scoutIds: string[]): Promise<string | null> {
-  const found = await prisma.scout.findMany({ where: { id: { in: scoutIds } }, select: RANK_SCOPE_SELECT });
-  if (found.length !== scoutIds.length) return "One or more of those scouts couldn't be found. Reload the page and try again.";
-  if (found.some((s) => editableRanks(session, s).size === 0)) return "Not authorized for this den.";
-  return null;
-}
-
 /**
  * Marks many scouts' completed adventures as awarded on one date. The same
  * rules as Apply Changes: everything sent is checked before anything is read,
@@ -565,9 +502,10 @@ export async function awardPendingAction(items: AwardItemInput[], awardedDate: s
       async (tx) => {
         const scouts = await lockScoutsForAdvancement(tx, session, request.scoutIds);
 
-        // Rank badges ("rank:WOLF") and adventures travel in the same list.
+        // Rank badges ("rank:WOLF"), special awards ("special:<id>") and adventures travel in the same list.
         const rankItems = request.items.filter((i) => rankFromItemId(i.adventureId));
-        const adventureItems = request.items.filter((i) => !rankFromItemId(i.adventureId));
+        const specialItems = request.items.filter((i) => specialFromItemId(i.adventureId));
+        const adventureItems = request.items.filter((i) => !rankFromItemId(i.adventureId) && !specialFromItemId(i.adventureId));
 
         const adventureIds = [...new Set(adventureItems.map((i) => i.adventureId))];
         const adventures = await tx.adventure.findMany({
@@ -591,6 +529,11 @@ export async function awardPendingAction(items: AwardItemInput[], awardedDate: s
             );
           }
           adventureById.set(item.adventureId, { id: item.adventureId, name: rankBadgeName(RANK_INFO[rank].label), rank });
+        }
+        const specials = await loadSpecialsFor(tx, scouts, specialItems);
+        for (const item of specialItems) {
+          const special = specials.get(specialFromItemId(item.adventureId)!)!;
+          adventureById.set(item.adventureId, { id: item.adventureId, name: special.name, rank: scouts.get(item.scoutId)!.den.rank });
         }
 
         const records = adventureItems.length
@@ -646,6 +589,24 @@ export async function awardPendingAction(items: AwardItemInput[], awardedDate: s
           }
         }
 
+        const specialsToAward: { id: string; scoutId: string; earnedDate: Date }[] = [];
+        for (const item of specialItems) {
+          const special = specials.get(specialFromItemId(item.adventureId)!)!;
+          if (special.awardedDate) {
+            skipped.push({ ...label(item), reason: "not_pending" });
+          } else if (special.earnedDate > awardedOn) {
+            skipped.push({ ...label(item), reason: "completed_after" });
+          } else {
+            specialsToAward.push(special);
+          }
+        }
+        if (specialsToAward.length > 0) {
+          await tx.scoutSpecialAward.updateMany({
+            where: { id: { in: specialsToAward.map((r) => r.id) }, awardedDate: null },
+            data: { awardedDate: awardedOn, updatedByUserId: session.userId },
+          });
+        }
+
         const toAward: typeof records = [];
         for (const item of adventureItems) {
           const record = recordByKey.get(pendingAwardKey(item.scoutId, item.adventureId));
@@ -687,9 +648,17 @@ export async function awardPendingAction(items: AwardItemInput[], awardedDate: s
           });
           for (const c of created) after.push({ scoutId: c.scoutId, adventureId: rankItemId(c.rank), updatedAt: c.updatedAt });
         }
+        if (specialsToAward.length > 0) {
+          const awarded = await tx.scoutSpecialAward.findMany({
+            where: { id: { in: specialsToAward.map((r) => r.id) } },
+            select: { id: true, scoutId: true, updatedAt: true },
+          });
+          for (const a of awarded) after.push({ scoutId: a.scoutId, adventureId: specialItemId(a.id), updatedAt: a.updatedAt });
+        }
         const awardedRecords: AuditedAward[] = [
           ...toAward.map((r) => ({ scoutId: r.scoutId, adventureId: r.adventureId, completedDate: r.completedDate })),
           ...rankAwardsToCreate.map((r) => ({ scoutId: r.scoutId, adventureId: rankItemId(r.rank), completedDate: r.earnedDate })),
+          ...specialsToAward.map((r) => ({ scoutId: r.scoutId, adventureId: specialItemId(r.id), completedDate: r.earnedDate })),
         ];
         return { scouts, adventureById, awardedRecords, skipped, after };
       },
@@ -702,7 +671,7 @@ export async function awardPendingAction(items: AwardItemInput[], awardedDate: s
 
   const { scouts, adventureById, awardedRecords, skipped, after } = saved;
   const awardedScouts = await auditAwardsByScout(session, scouts, adventureById, awardedRecords, (record) =>
-    rankFromItemId(record.adventureId)
+    rankFromItemId(record.adventureId) || specialFromItemId(record.adventureId)
       ? { from: describeRankAward(null), to: describeRankAward(awardedOn) }
       : {
           from: describeAdventureState(true, record.completedDate, null),
@@ -752,7 +721,33 @@ export async function undoAwardBatchAction(token: AwardUndoToken): Promise<UndoA
       async (tx) => {
         const scouts = await lockScoutsForAdvancement(tx, session, request.scoutIds);
         const rankItems = request.items.filter((i) => rankFromItemId(i.adventureId));
-        const adventureItems = request.items.filter((i) => !rankFromItemId(i.adventureId));
+        const specialItems = request.items.filter((i) => specialFromItemId(i.adventureId));
+        const adventureItems = request.items.filter((i) => !rankFromItemId(i.adventureId) && !specialFromItemId(i.adventureId));
+
+        // Special awards: clear exactly what the batch awarded, untouched since.
+        const specialRows = specialItems.length
+          ? await tx.scoutSpecialAward.findMany({
+              where: { id: { in: specialItems.map((i) => specialFromItemId(i.adventureId)!) } },
+              select: { id: true, scoutId: true, name: true, earnedDate: true, awardedDate: true, updatedAt: true, updatedByUserId: true },
+            })
+          : [];
+        const specialToClear = specialItems.flatMap((item) => {
+          const row = specialRows.find((r) => r.id === specialFromItemId(item.adventureId));
+          return row &&
+            row.scoutId === item.scoutId &&
+            row.awardedDate?.getTime() === awardedOn.getTime() &&
+            row.updatedByUserId === session.userId &&
+            row.updatedAt.getTime() === item.updatedAt.getTime() &&
+            scouts.get(row.scoutId)?.currentDenEditable
+            ? [row]
+            : [];
+        });
+        if (specialToClear.length > 0) {
+          await tx.scoutSpecialAward.updateMany({
+            where: { id: { in: specialToClear.map((r) => r.id) }, awardedDate: awardedOn },
+            data: { awardedDate: null, updatedByUserId: session.userId },
+          });
+        }
 
         // Rank badges: delete exactly the awards the batch created, untouched since.
         const rankAwards = rankItems.length
@@ -816,7 +811,7 @@ export async function undoAwardBatchAction(token: AwardUndoToken): Promise<UndoA
             data: { awardedDate: null, awardedByUserId: null, updatedByUserId: session.userId },
           });
         }
-        return { scouts, toClear, rankToClear };
+        return { scouts, toClear, rankToClear, specialToClear };
       },
       { timeout: 20_000, maxWait: 10_000 },
     );
@@ -825,15 +820,17 @@ export async function undoAwardBatchAction(token: AwardUndoToken): Promise<UndoA
     throw error;
   }
 
-  const { scouts, toClear, rankToClear } = saved;
+  const { scouts, toClear, rankToClear, specialToClear } = saved;
   const adventureById = new Map<string, { name: string }>(toClear.map((r) => [r.adventure.id, r.adventure]));
   for (const a of rankToClear) adventureById.set(rankItemId(a.rank), { name: rankBadgeName(RANK_INFO[a.rank].label) });
+  for (const a of specialToClear) adventureById.set(specialItemId(a.id), { name: a.name });
   const cleared: AuditedAward[] = [
     ...toClear.map((r) => ({ scoutId: r.scoutId, adventureId: r.adventureId, completedDate: r.completedDate })),
     ...rankToClear.map((a) => ({ scoutId: a.scoutId, adventureId: rankItemId(a.rank), completedDate: null })),
+    ...specialToClear.map((a) => ({ scoutId: a.scoutId, adventureId: specialItemId(a.id), completedDate: null })),
   ];
   const clearedScouts = await auditAwardsByScout(session, scouts, adventureById, cleared, (record) =>
-    rankFromItemId(record.adventureId)
+    rankFromItemId(record.adventureId) || specialFromItemId(record.adventureId)
       ? { from: describeRankAward(awardedOn), to: describeRankAward(null) }
       : {
           from: describeAdventureState(true, record.completedDate, awardedOn),
@@ -856,7 +853,7 @@ export async function undoAwardBatchAction(token: AwardUndoToken): Promise<UndoA
 // ---- One scout's rank badge, from their card ----
 
 export type SetRankAwardResult =
-  | { ok: true; award: { awardedDate: string; updatedAt: string } | null }
+  | { ok: true; award: { awardedDate: string; updatedAt: string; note: string | null } | null }
   | { ok: false; error: string };
 
 /**
@@ -872,6 +869,8 @@ export async function setRankAwardAction(
   awardedDate: string | null,
   /** The badge's rank — the card's own rank; the scout's current den's rank when left out. */
   rankRequested?: Rank,
+  /** Up to 300 characters, null to clear; left out = leave the note as it is. */
+  noteRequested?: string | null,
 ): Promise<SetRankAwardResult> {
   const session = await getSession();
   if (!session) return { ok: false, error: "Not authorized." };
@@ -881,6 +880,13 @@ export async function setRankAwardAction(
   if (awardedDate !== null) {
     const problem = awardDateProblem(awardedDate, todayDateOnlyString());
     if (problem) return { ok: false, error: problem };
+  }
+  let note: string | null | undefined;
+  try {
+    note = readNote(noteRequested);
+  } catch (error) {
+    if (error instanceof AdvancementInputError) return { ok: false, error: error.message };
+    throw error;
   }
   const refusal = await precheckScouts(session, [scoutId]);
   if (refusal) return { ok: false, error: refusal };
@@ -901,9 +907,9 @@ export async function setRankAwardAction(
       }
 
       if (awardedDate === null) {
-        if (!existing) return { scouts, rank, badge, before: null, after: null };
+        if (!existing) return { scouts, rank, badge, before: null, after: null, noteBefore: null };
         await tx.scoutRankAward.delete({ where: { id: existing.id } });
-        return { scouts, rank, badge, before: existing.awardedDate, after: null };
+        return { scouts, rank, badge, before: existing.awardedDate, after: null, noteBefore: existing.note };
       }
 
       const progress = (await rankProgressFor(tx, [{ id: scoutId, rank }])).get(scoutId)!;
@@ -918,38 +924,45 @@ export async function setRankAwardAction(
       const on = parseDateOnlyString(awardedDate) as Date;
       const row = await tx.scoutRankAward.upsert({
         where: { scoutId_rank: { scoutId, rank } },
-        create: { scoutId, rank, awardedDate: on, updatedByUserId: session.userId },
-        update: { awardedDate: on, updatedByUserId: session.userId },
+        create: { scoutId, rank, awardedDate: on, note: note ?? null, updatedByUserId: session.userId },
+        update: { awardedDate: on, ...(note === undefined ? {} : { note }), updatedByUserId: session.userId },
       });
-      return { scouts, rank, badge, before: existing?.awardedDate ?? null, after: row };
+      return { scouts, rank, badge, before: existing?.awardedDate ?? null, after: row, noteBefore: existing?.note ?? null };
     });
   } catch (error) {
     if (error instanceof AdvancementInputError) return { ok: false, error: error.message };
     throw error;
   }
 
-  const { scouts, badge, before, after } = saved;
-  const changed = (before?.getTime() ?? null) !== (after?.awardedDate.getTime() ?? null);
-  if (changed) {
+  const { scouts, badge, before, after, noteBefore } = saved;
+  const dateChanged = (before?.getTime() ?? null) !== (after?.awardedDate.getTime() ?? null);
+  const noteAfter = after ? after.note : null;
+  const noteChanged = (noteBefore ?? null) !== (noteAfter ?? null);
+  if (dateChanged || noteChanged) {
     const scout = scouts.get(scoutId)!;
     const name = `${scout.firstName} ${scout.lastName}`;
     await recordAudit(session, {
       action: "advancement.update",
       summary: after
-        ? before
+        ? !dateChanged
+          ? `Changed the ${badge} note for ${name}`
+          : before
           ? `Changed the ${badge} award date for ${name} to ${auditDate(after.awardedDate)}`
           : `Awarded the ${badge} for ${name} (award date ${auditDate(after.awardedDate)})`
         : `Cleared the ${badge} award for ${name}`,
       entityType: "Scout",
       entityId: scoutId,
       denId: scout.denId,
-      details: [{ label: badge, from: describeRankAward(before), to: describeRankAward(after?.awardedDate ?? null) }],
+      details: [
+        ...(dateChanged ? [{ label: badge, from: describeRankAward(before), to: describeRankAward(after?.awardedDate ?? null) }] : []),
+        ...(noteChanged ? [{ label: `${badge} · note`, from: noteBefore ?? EMPTY, to: noteAfter ?? EMPTY }] : []),
+      ],
     });
     revalidateAdvancement(scouts.values());
   }
   return {
     ok: true,
-    award: after ? { awardedDate: awardedDate as string, updatedAt: after.updatedAt.toISOString() } : null,
+    award: after ? { awardedDate: awardedDate as string, updatedAt: after.updatedAt.toISOString(), note: after.note } : null,
   };
 }
 
@@ -961,15 +974,11 @@ export async function setRankAwardAction(
  */
 type AuditedAward = { scoutId: string; adventureId: string; completedDate: Date | null };
 
-/** The rank badge's state in the audit log's from → to. */
-function describeRankAward(awardedDate: Date | null): string {
-  return awardedDate ? `Awarded ${auditDate(awardedDate)}` : EMPTY;
-}
-
 /** "3 adventures", "the Wolf rank badge", "2 adventures and the Wolf rank badge". */
 function describeAwardCount(list: readonly AuditedAward[], names: Map<string, { name: string }>): string {
-  const adventures = list.filter((r) => !rankFromItemId(r.adventureId)).length;
-  const badges = list.filter((r) => rankFromItemId(r.adventureId)).map((r) => `the ${names.get(r.adventureId)?.name ?? "rank badge"}`);
+  const named = (r: AuditedAward) => !!rankFromItemId(r.adventureId) || !!specialFromItemId(r.adventureId);
+  const adventures = list.filter((r) => !named(r)).length;
+  const badges = list.filter(named).map((r) => `the ${names.get(r.adventureId)?.name ?? "award"}`);
   const parts = adventures ? [adventures === 1 ? "1 adventure" : `${adventures} adventures`] : [];
   return [...parts, ...badges].join(" and ");
 }
@@ -1002,29 +1011,10 @@ async function auditAwardsByScout<R extends AuditedAward>(
   return byScout.size;
 }
 
-/**
- * Every page that shows advancement. Den pages refresh as a group: a scout's
- * record also shows on the past dens they were enrolled in.
- */
-function revalidateAdvancement(scouts: Iterable<{ id: string; denId: string }>) {
-  revalidatePath("/portal/den", "layout");
-  revalidatePath("/portal/parent", "layout");
-  revalidatePath("/portal/roster");
-  revalidatePath("/portal/awards");
-  revalidatePath("/portal/audits/advancement");
-  revalidatePath("/portal/admin/dens", "layout");
-  for (const scout of scouts) {
-    revalidatePath(`/portal/admin/users/scouts/${scout.id}`);
-    revalidatePath(`/portal/scouts/${scout.id}/transcript`);
-  }
-}
-
 // ---- Prior / transfer ranks (Admin only, from the scout's transcript) ----
 
 export type PriorRankState = { error?: string; saved?: boolean };
 
-/** Longest note kept on a prior/transfer rank. */
-const MAX_PRIOR_RANK_NOTE = 200;
 
 /**
  * Logs a rank badge a scout earned before the portal or in another pack, with
@@ -1048,7 +1038,7 @@ export async function logPriorRankAction(_prev: PriorRankState, formData: FormDa
   const note = String(formData.get("note") || "").trim();
   if (!scoutId || scoutId.length > 64) return { error: "Scout not found." };
   if (!(rank in RANK_INFO)) return { error: "Choose a rank." };
-  if (note.length > MAX_PRIOR_RANK_NOTE) return { error: `Keep the note under ${MAX_PRIOR_RANK_NOTE} characters.` };
+  if (note.length > MAX_ADVANCEMENT_NOTE) return { error: `Keep the note under ${MAX_ADVANCEMENT_NOTE} characters.` };
   const problem = awardDateProblem(dateRaw, todayDateOnlyString());
   if (problem) return { error: problem };
   const awardedOn = parseDateOnlyString(dateRaw) as Date;
@@ -1114,4 +1104,183 @@ export async function removePriorRankAction(formData: FormData) {
     details: [{ label: badge, from: describeRankAward(award.awardedDate), to: EMPTY }],
   });
   revalidateAdvancement([{ id: award.scout.id, denId: award.scout.denId }]);
+}
+
+/**
+ * The special awards a batch names, read under the scout locks: each has to
+ * exist, belong to the scout it was sent with, and be one this session may
+ * edit (the scout's current den). Anything else fails the whole batch.
+ */
+async function loadSpecialsFor(
+  tx: Prisma.TransactionClient,
+  scouts: Map<string, LockedScout>,
+  items: readonly AwardItemInput[],
+) {
+  if (items.length === 0) return new Map<string, { id: string; scoutId: string; name: string; earnedDate: Date; awardedDate: Date | null }>();
+  const rows = await tx.scoutSpecialAward.findMany({
+    where: { id: { in: items.map((i) => specialFromItemId(i.adventureId)!) } },
+    select: { id: true, scoutId: true, name: true, earnedDate: true, awardedDate: true },
+  });
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  for (const item of items) {
+    const row = byId.get(specialFromItemId(item.adventureId)!);
+    if (!row || row.scoutId !== item.scoutId || !scouts.get(item.scoutId)?.currentDenEditable) {
+      throw new AdvancementInputError("One or more of those special awards couldn't be found. Reload the page and try again.");
+    }
+  }
+  return byId;
+}
+
+// ---- Purchased / In Hand (Pending Awards) ----
+
+export type SetPurchasedResult =
+  | {
+      ok: true;
+      /** How many items changed, and their pendingAwardKeys. */
+      changed: number;
+      changedKeys: string[];
+      /** YYYY-MM-DD when marking, null when clearing. */
+      purchasedAt: string | null;
+    }
+  | { ok: false; error: string };
+
+/**
+ * Marks pending awards as bought at the Scout Shop (today's date), or clears
+ * that — so the shopping list stops counting patches already in hand. Any
+ * role that awards may do it, for the scouts it may award; the scouts are
+ * locked and checked like a bulk award. Marking only touches items still
+ * waiting to be handed out; clearing touches anything marked. Bookkeeping,
+ * not advancement: the adventure and special-award rows are written with raw
+ * SQL so their updatedAt (which audit marks and award Undo key on) stays put.
+ */
+export async function setPurchasedAction(items: AwardItemInput[], purchased: boolean): Promise<SetPurchasedResult> {
+  const session = await getSession();
+  if (!session) return { ok: false, error: "Not authorized." };
+  if (typeof purchased !== "boolean") return { ok: false, error: "That request couldn't be read. Reload the page and try again." };
+  const read = readItemList(items);
+  if (!read.ok) return read;
+  const { request } = read;
+  const today = todayDateOnlyString();
+  const value = purchased ? today : null;
+
+  const refusal = await precheckScouts(session, request.scoutIds);
+  if (refusal) return { ok: false, error: refusal };
+
+  let saved;
+  try {
+    saved = await prisma.$transaction(
+      async (tx) => {
+        const scouts = await lockScoutsForAdvancement(tx, session, request.scoutIds);
+        const rankItems = request.items.filter((i) => rankFromItemId(i.adventureId));
+        const specialItems = request.items.filter((i) => specialFromItemId(i.adventureId));
+        const adventureItems = request.items.filter((i) => !rankFromItemId(i.adventureId) && !specialFromItemId(i.adventureId));
+        const changed: { scoutId: string; adventureId: string; name: string }[] = [];
+
+        if (adventureItems.length > 0) {
+          const records = await tx.advancementRecord.findMany({
+            where: { OR: adventureItems.map((i) => ({ scoutId: i.scoutId, adventureId: i.adventureId })) },
+            select: {
+              id: true,
+              scoutId: true,
+              adventureId: true,
+              completed: true,
+              awardedDate: true,
+              purchasedAt: true,
+              adventure: { select: { name: true, rank: true } },
+            },
+          });
+          const byKey = new Map(records.map((r) => [pendingAwardKey(r.scoutId, r.adventureId), r]));
+          for (const item of adventureItems) {
+            const record = byKey.get(pendingAwardKey(item.scoutId, item.adventureId));
+            if (record && !scouts.get(item.scoutId)!.ranks.has(record.adventure.rank)) {
+              throw new AdvancementInputError(
+                "One or more of those adventures isn't part of its scout's rank. Reload the page and try again.",
+              );
+            }
+          }
+          const targets = records.filter((r) =>
+            purchased ? r.completed && !r.awardedDate && !r.purchasedAt : !!r.purchasedAt,
+          );
+          if (targets.length > 0) {
+            await tx.$executeRaw`UPDATE "AdvancementRecord" SET "purchasedAt" = ${value}::date WHERE id IN (${Prisma.join(targets.map((r) => r.id))})`;
+          }
+          for (const r of targets) changed.push({ scoutId: r.scoutId, adventureId: r.adventureId, name: r.adventure.name });
+        }
+
+        if (rankItems.length > 0) {
+          const awarded = await tx.scoutRankAward.findMany({
+            where: { OR: rankItems.map((i) => ({ scoutId: i.scoutId, rank: rankFromItemId(i.adventureId)! })) },
+            select: { scoutId: true, rank: true },
+          });
+          const tracking = await tx.rankBadgeTracking.findMany({
+            where: { OR: rankItems.map((i) => ({ scoutId: i.scoutId, rank: rankFromItemId(i.adventureId)! })) },
+            select: { scoutId: true, rank: true, purchasedAt: true },
+          });
+          for (const item of rankItems) {
+            const rank = rankFromItemId(item.adventureId)!;
+            if (!scouts.get(item.scoutId)!.ranks.has(rank)) {
+              throw new AdvancementInputError("One or more of those rank badges isn't its scout's rank. Reload the page and try again.");
+            }
+            const isAwarded = awarded.some((a) => a.scoutId === item.scoutId && a.rank === rank);
+            const current = tracking.find((t) => t.scoutId === item.scoutId && t.rank === rank)?.purchasedAt ?? null;
+            if (purchased ? isAwarded || current : !current) continue;
+            await tx.rankBadgeTracking.upsert({
+              where: { scoutId_rank: { scoutId: item.scoutId, rank } },
+              create: { scoutId: item.scoutId, rank, purchasedAt: value ? parseDateOnlyString(value) : null, updatedByUserId: session.userId },
+              update: { purchasedAt: value ? parseDateOnlyString(value) : null, updatedByUserId: session.userId },
+            });
+            changed.push({ scoutId: item.scoutId, adventureId: item.adventureId, name: rankBadgeName(RANK_INFO[rank].label) });
+          }
+        }
+
+        if (specialItems.length > 0) {
+          const specials = await loadSpecialsFor(tx, scouts, specialItems);
+          const rows = await tx.scoutSpecialAward.findMany({
+            where: { id: { in: [...specials.keys()] } },
+            select: { id: true, scoutId: true, name: true, awardedDate: true, purchasedAt: true },
+          });
+          const targets = rows.filter((r) => (purchased ? !r.awardedDate && !r.purchasedAt : !!r.purchasedAt));
+          if (targets.length > 0) {
+            await tx.$executeRaw`UPDATE "ScoutSpecialAward" SET "purchasedAt" = ${value}::date WHERE id IN (${Prisma.join(targets.map((r) => r.id))})`;
+          }
+          for (const r of targets) changed.push({ scoutId: r.scoutId, adventureId: specialItemId(r.id), name: r.name });
+        }
+        return { scouts, changed };
+      },
+      { timeout: 20_000, maxWait: 10_000 },
+    );
+  } catch (error) {
+    if (error instanceof AdvancementInputError) return { ok: false, error: error.message };
+    throw error;
+  }
+
+  const { scouts, changed } = saved;
+  const byScout = new Map<string, typeof changed>();
+  for (const c of changed) byScout.set(c.scoutId, [...(byScout.get(c.scoutId) ?? []), c]);
+  const on = value ? auditDate(parseDateOnlyString(value)) : null;
+  for (const [scoutId, list] of byScout) {
+    const scout = scouts.get(scoutId)!;
+    const count = list.length === 1 ? `“${list[0].name}”` : `${list.length} awards`;
+    await recordAudit(session, {
+      action: "advancement.purchase",
+      summary: purchased
+        ? `Marked ${count} purchased for ${scout.firstName} ${scout.lastName} (${on})`
+        : `Cleared purchased on ${count} for ${scout.firstName} ${scout.lastName}`,
+      entityType: "Scout",
+      entityId: scoutId,
+      denId: scout.denId,
+      details: list.map((c) => ({
+        label: c.name,
+        from: purchased ? EMPTY : "Purchased",
+        to: purchased ? `Purchased ${on}` : EMPTY,
+      })),
+    });
+  }
+  if (changed.length > 0) revalidateAdvancement(scouts.values());
+  return {
+    ok: true,
+    changed: changed.length,
+    changedKeys: changed.map((c) => pendingAwardKey(c.scoutId, c.adventureId)),
+    purchasedAt: value,
+  };
 }

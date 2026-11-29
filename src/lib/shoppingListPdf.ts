@@ -1,9 +1,8 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
-import { awardTypeLabel } from "@/lib/advancementAuditRules";
 import { formatDateOnly } from "@/lib/dateOnly";
 import { longDate, makeSafe, wrap } from "@/lib/parentsPdf";
 import { RECEIPT_ORG_NAME } from "@/lib/receipts";
-import { groupByScout, type PendingAwardFilters, type PendingAwardItem } from "@/lib/pendingAwardsRules";
+import { groupByScout, pendingItemTypeLabel, type PendingAwardFilters, type PendingAwardItem } from "@/lib/pendingAwardsRules";
 import { buildShoppingList, denSplit } from "@/lib/shoppingList";
 
 /*
@@ -21,6 +20,8 @@ export type ShoppingListScope = {
   filters: PendingAwardFilters;
   denName: string | null;
   heldBack: number;
+  /** Pending awards already marked purchased and left off the shopping list (0 when they're included). */
+  purchasedLeftOut?: number;
 };
 
 const INCH = 72;
@@ -65,7 +66,13 @@ export function shoppingListScopeLine(scope: ShoppingListScope, total: number, n
   return [
     `Season ${scope.year}`,
     scope.denName ?? "Every den",
-    scope.filters.type === "adventures" ? "Adventures only" : scope.filters.type === "ranks" ? "Rank badges only" : null,
+    scope.filters.type === "adventures"
+      ? "Adventures only"
+      : scope.filters.type === "ranks"
+        ? "Rank badges only"
+        : scope.filters.type === "special"
+          ? "Special awards only"
+          : null,
     scope.filters.adventure ? `“${scope.filters.adventure}”` : null,
     scope.filters.before ? `Completed on or before ${formatDateOnly(scope.filters.before)}` : null,
     noun === "to buy" ? `${total} to buy` : `${total} ${noun}${total === 1 ? "" : "s"}`,
@@ -75,10 +82,15 @@ export function shoppingListScopeLine(scope: ShoppingListScope, total: number, n
     .join("  •  ");
 }
 
+/**
+ * `items` are what to buy (the shopping list); `checklistItems` everything to
+ * hand out — purchased patches included, since those are the ones in the bag.
+ */
 export async function buildShoppingListPdf(
   items: readonly PendingAwardItem[],
   scope: ShoppingListScope,
   now: Date = new Date(),
+  checklistItems: readonly PendingAwardItem[] = items,
 ): Promise<Uint8Array> {
   const list = buildShoppingList(items);
   const pdf = await PDFDocument.create();
@@ -127,8 +139,13 @@ export async function buildShoppingListPdf(
       ? `Not counted: ${scope.heldBack} flagged on the advancement audit — fix or resolve those first.`
       : null;
 
+  const purchasedLine =
+    scope.purchasedLeftOut && scope.purchasedLeftOut > 0
+      ? `Not counted: ${scope.purchasedLeftOut} already purchased / in hand.`
+      : null;
+
   // ---- Part 1: shopping list ----
-  titleBlock("Scout Shop Shopping List", [scopeLine, ...(heldBackLine ? [heldBackLine] : [])]);
+  titleBlock("Scout Shop Shopping List", [scopeLine, ...(heldBackLine ? [heldBackLine] : []), ...(purchasedLine ? [purchasedLine] : [])]);
 
   const showDens = list.denCount > 1;
   const rowFor = (line: (typeof list.ranks)[number]["lines"][number]) => {
@@ -183,7 +200,7 @@ export async function buildShoppingListPdf(
       row.dens.forEach((text, n) =>
         draw(text, COL_X[0] + PAD_X, baseline(row.name.length - 1) - (n + 1) * SMALL_LEADING, fonts.regular, SMALL_SIZE, GRAY),
       );
-      draw(awardTypeLabel(row.line.adventureType), COL_X[1] + PAD_X, baseline(0), fonts.regular, TEXT_SIZE, GRAY);
+      draw(row.line.typeLabel, COL_X[1] + PAD_X, baseline(0), fonts.regular, TEXT_SIZE, GRAY);
       drawRight(String(row.line.quantity), COL_X[2] + COLS[2] - PAD_X, baseline(0), fonts.bold, TEXT_SIZE + 1);
       // Have / Buy: wide empty boxes to write a number in.
       for (const col of [3, 4]) {
@@ -214,18 +231,18 @@ export async function buildShoppingListPdf(
   }
 
   // ---- Part 2: hand-out checklist ----
-  const dens = groupByScout(items);
+  const dens = groupByScout(checklistItems);
   if (dens.length > 0) {
     newPage();
     titleBlock("Hand-out Checklist", [
-      `Tick each award as it's handed out.  •  ${shoppingListScopeLine(scope, list.total, now, "award")}`,
+      `Tick each award as it's handed out.  •  ${shoppingListScopeLine(scope, checklistItems.length, now, "award")}`,
       "After the meeting, mark what was handed out as awarded on Pending Awards.",
     ]);
 
     const DEN_HEAD_H = 22;
     const SCOUT_HEAD_H = 18;
     const itemRow = (item: PendingAwardItem) => {
-      const label = item.kind === "rank" ? item.adventureName : `${item.adventureName} (${awardTypeLabel(item.adventureType)})`;
+      const label = item.kind === "rank" ? item.adventureName : `${item.adventureName} (${pendingItemTypeLabel(item)})`;
       const lines = fit(label, CHECK_TEXT_W, fonts.regular, TEXT_SIZE);
       return { item, lines, height: Math.max(lines.length * LEADING, BOX_SIZE) + 6 };
     };

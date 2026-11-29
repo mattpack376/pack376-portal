@@ -98,6 +98,11 @@ model User {
   requirementUpdates       RequirementRecord[]
   advancementAuditMarks    AdvancementAuditMark[]
   rankAwardUpdates         ScoutRankAward[]
+  scoutbookAdventures      AdvancementRecord[]      @relation("AdvancementScoutbookBy")
+  scoutbookRankAwards      ScoutRankAward[]         @relation("RankAwardScoutbookBy")
+  rankBadgeTrackingUpdates RankBadgeTracking[]
+  specialAwardUpdates      ScoutSpecialAward[]      @relation("SpecialAwardUpdatedBy")
+  scoutbookSpecialAwards   ScoutSpecialAward[]      @relation("SpecialAwardScoutbookBy")
   attendanceUpdates        Attendance[]
   leaderAttendanceUpdates  AdultLeaderAttendance[]
   duesPaymentsLogged       DuesPayment[]
@@ -252,6 +257,8 @@ model Scout {
   householdId           String?
   household             Household?           @relation(fields: [householdId], references: [id], onDelete: SetNull)
   rankAwards            ScoutRankAward[]
+  rankBadgeTracking     RankBadgeTracking[]
+  specialAwards         ScoutSpecialAward[]
 
   @@index([householdId])
 }
@@ -363,29 +370,43 @@ model RequirementRecord {
 }
 
 model AdvancementRecord {
-  id                String                @id @default(cuid())
-  scoutId           String
-  scout             Scout                 @relation(fields: [scoutId], references: [id], onDelete: Cascade)
-  adventureId       String
-  adventure         Adventure             @relation(fields: [adventureId], references: [id], onDelete: Cascade)
-  completed         Boolean               @default(false)
+  id                        String                @id @default(cuid())
+  scoutId                   String
+  scout                     Scout                 @relation(fields: [scoutId], references: [id], onDelete: Cascade)
+  adventureId               String
+  adventure                 Adventure             @relation(fields: [adventureId], references: [id], onDelete: Cascade)
+  completed                 Boolean               @default(false)
   // Both are dates a leader types in, not audit stamps (updatedAt covers
   // that). awardedDate stays null until the badge is actually handed out at a
   // pack meeting, which is usually weeks after the adventure is finished.
-  completedDate     DateTime?             @db.Date
-  awardedDate       DateTime?             @db.Date
-  updatedAt         DateTime              @updatedAt
+  completedDate             DateTime?             @db.Date
+  awardedDate               DateTime?             @db.Date
+  updatedAt                 DateTime              @updatedAt
   // Whoever last saved the record, for any reason.
-  updatedByUserId   String?
-  updatedByUser     User?                 @relation("AdvancementUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: SetNull)
+  updatedByUserId           String?
+  updatedByUser             User?                 @relation("AdvancementUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: SetNull)
   // Who checked it off (set when it became complete or its completion date
   // changed) and who recorded the award (set with awardedDate, cleared with
   // it). A bulk award never touches completedByUserId.
-  completedByUserId String?
-  completedByUser   User?                 @relation("AdvancementCompletedBy", fields: [completedByUserId], references: [id], onDelete: SetNull)
-  awardedByUserId   String?
-  awardedByUser     User?                 @relation("AdvancementAwardedBy", fields: [awardedByUserId], references: [id], onDelete: SetNull)
-  auditMark         AdvancementAuditMark?
+  completedByUserId         String?
+  completedByUser           User?                 @relation("AdvancementCompletedBy", fields: [completedByUserId], references: [id], onDelete: SetNull)
+  awardedByUserId           String?
+  awardedByUser             User?                 @relation("AdvancementAwardedBy", fields: [awardedByUserId], references: [id], onDelete: SetNull)
+  auditMark                 AdvancementAuditMark?
+  // Context a leader typed in: "Completed at Camp Conron", "Religious Emblem".
+  note                      String?               @db.VarChar(300)
+  // Bookkeeping, not advancement: the day the patch was bought (Pending
+  // Awards' "Purchased / In Hand"), and the day this record was typed into
+  // Scoutbook Plus. scoutbookAwardRecorded says the award date went in too
+  // (an adventure entered before its badge was handed out comes back on the
+  // Scoutbook Sync list once it's awarded). These are written with raw SQL
+  // so updatedAt doesn't move: an audit mark and a bulk award's Undo both
+  // depend on updatedAt staying put. See src/lib/actions/scoutbook.ts.
+  purchasedAt               DateTime?             @db.Date
+  scoutbookRecordedAt       DateTime?             @db.Date
+  scoutbookRecordedByUserId String?
+  scoutbookRecordedByUser   User?                 @relation("AdvancementScoutbookBy", fields: [scoutbookRecordedByUserId], references: [id], onDelete: SetNull)
+  scoutbookAwardRecorded    Boolean               @default(false)
 
   @@unique([scoutId, adventureId])
 }
@@ -406,21 +427,82 @@ enum RankAwardOrigin {
 }
 
 model ScoutRankAward {
-  id              String                @id @default(cuid())
-  scoutId         String
-  scout           Scout                 @relation(fields: [scoutId], references: [id], onDelete: Cascade)
-  rank            Rank
-  awardedDate     DateTime              @db.Date
-  origin          RankAwardOrigin       @default(PORTAL)
-  // Free text for a prior/transfer rank ("Earned with Pack 12, Queens").
-  note            String?
-  createdAt       DateTime              @default(now())
-  updatedAt       DateTime              @updatedAt
-  updatedByUserId String?
-  updatedByUser   User?                 @relation(fields: [updatedByUserId], references: [id], onDelete: SetNull)
-  auditMark       AdvancementAuditMark?
+  id                        String                @id @default(cuid())
+  scoutId                   String
+  scout                     Scout                 @relation(fields: [scoutId], references: [id], onDelete: Cascade)
+  rank                      Rank
+  awardedDate               DateTime              @db.Date
+  origin                    RankAwardOrigin       @default(PORTAL)
+  // Free text: "Earned with Pack 12, Queens" for a prior/transfer rank, or any
+  // context a leader adds to an earned one.
+  note                      String?               @db.VarChar(300)
+  createdAt                 DateTime              @default(now())
+  updatedAt                 DateTime              @updatedAt
+  updatedByUserId           String?
+  updatedByUser             User?                 @relation(fields: [updatedByUserId], references: [id], onDelete: SetNull)
+  auditMark                 AdvancementAuditMark?
+  // Typed into Scoutbook Plus (award date included — this row only exists
+  // once the badge is handed out). Raw-SQL writes, like AdvancementRecord's.
+  scoutbookRecordedAt       DateTime?             @db.Date
+  scoutbookRecordedByUserId String?
+  scoutbookRecordedByUser   User?                 @relation("RankAwardScoutbookBy", fields: [scoutbookRecordedByUserId], references: [id], onDelete: SetNull)
 
   @@unique([scoutId, rank])
+}
+
+/**
+ * Bookkeeping for a rank badge that may not be awarded yet. ScoutRankAward
+ * only exists once the badge is handed out, so "bought at the Scout Shop,
+ * waiting for the pack meeting" lives here, made on demand by Pending
+ * Awards' Mark Purchased.
+ */
+model RankBadgeTracking {
+  id              String    @id @default(cuid())
+  scoutId         String
+  scout           Scout     @relation(fields: [scoutId], references: [id], onDelete: Cascade)
+  rank            Rank
+  purchasedAt     DateTime? @db.Date
+  updatedAt       DateTime  @updatedAt
+  updatedByUserId String?
+  updatedByUser   User?     @relation(fields: [updatedByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([scoutId, rank])
+}
+
+enum SpecialAwardCategory {
+  RELIGIOUS_EMBLEM
+  RECRUITER
+  PACK_AWARD
+  OTHER
+}
+
+/**
+ * A recognition outside the adventure/rank checklists: a religious emblem,
+ * the Recruiter strip, a pack award. Added from the scout's transcript by
+ * anyone who edits their den's advancement; shown on the transcript, the
+ * den card and the Parent Dashboard, and on Pending Awards while earned but
+ * not yet awarded.
+ */
+model ScoutSpecialAward {
+  id                        String               @id @default(cuid())
+  scoutId                   String
+  scout                     Scout                @relation(fields: [scoutId], references: [id], onDelete: Cascade)
+  name                      String               @db.VarChar(120)
+  category                  SpecialAwardCategory
+  earnedDate                DateTime             @db.Date
+  awardedDate               DateTime?            @db.Date
+  note                      String?              @db.VarChar(300)
+  purchasedAt               DateTime?            @db.Date
+  scoutbookRecordedAt       DateTime?            @db.Date
+  scoutbookRecordedByUserId String?
+  scoutbookRecordedByUser   User?                @relation("SpecialAwardScoutbookBy", fields: [scoutbookRecordedByUserId], references: [id], onDelete: SetNull)
+  scoutbookAwardRecorded    Boolean              @default(false)
+  createdAt                 DateTime             @default(now())
+  updatedAt                 DateTime             @updatedAt
+  updatedByUserId           String?
+  updatedByUser             User?                @relation("SpecialAwardUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([scoutId])
 }
 
 enum AdvancementAuditMarkKind {

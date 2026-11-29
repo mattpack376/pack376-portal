@@ -265,6 +265,7 @@ export async function loadAdvancementAudit(
         auditMark: { include: { markedByUser: { select: { displayName: true } } } },
       },
     },
+    rankBadgeTracking: { select: { rank: true, purchasedAt: true } },
   } as const;
 
   const [denRows, yearRows] = await Promise.all([
@@ -400,6 +401,7 @@ export async function loadAdvancementAudit(
             recordId,
             scoutId: scout.id,
             scoutName,
+            scouterId: scout.scouterId,
             denId: den.id,
             denName,
             rank,
@@ -419,6 +421,8 @@ export async function loadAdvancementAudit(
             mark: mark
               ? { kind: mark.kind, note: mark.note, by: mark.markedByUser?.displayName ?? null, at: mark.createdAt }
               : null,
+            note: award?.note ?? null,
+            purchasedAt: toDateOnlyString(scout.rankBadgeTracking.find((t) => t.rank === rank)?.purchasedAt ?? null),
           });
           sortOrder.set(recordId, -1);
         }
@@ -454,6 +458,7 @@ export async function loadAdvancementAudit(
           recordId: record.id,
           scoutId: scout.id,
           scoutName,
+          scouterId: scout.scouterId,
           denId: den.id,
           denName,
           rank,
@@ -473,6 +478,8 @@ export async function loadAdvancementAudit(
           mark: mark
             ? { kind: mark.kind, note: mark.note, by: mark.markedByUser?.displayName ?? null, at: mark.createdAt }
             : null,
+          note: record.note,
+          purchasedAt: toDateOnlyString(record.purchasedAt),
         });
         sortOrder.set(record.id, record.adventure.sortOrder);
       }

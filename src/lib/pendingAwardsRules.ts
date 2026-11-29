@@ -1,10 +1,12 @@
-import type { AdventureType, Rank } from "@/generated/prisma/enums";
+import type { AdventureType, Rank, SpecialAwardCategory } from "@/generated/prisma/enums";
 import { isDateOnlyString } from "@/lib/dateOnly";
 import { RANK_ORDER } from "@/lib/rankConfig";
-import type {
-  AdvancementAuditRecord,
-  AdvancementAuditStatus,
-  AdvancementDiscrepancyType,
+import { SPECIAL_AWARD_CATEGORY_LABELS } from "@/lib/specialAwardRules";
+import {
+  awardTypeLabel,
+  type AdvancementAuditRecord,
+  type AdvancementAuditStatus,
+  type AdvancementDiscrepancyType,
 } from "@/lib/advancementAuditRules";
 
 /*
@@ -29,8 +31,12 @@ export const MAX_AWARD_BATCH = 500;
 const AWARDABLE: readonly AdvancementAuditStatus[] = ["READY_FOR_AWARD", "RESOLVED"];
 
 export type PendingAwardItem = {
-  /** An adventure, or the scout's rank badge (adventureId "rank:WOLF", see rankItemId). */
-  kind: "adventure" | "rank";
+  /**
+   * An adventure, the scout's rank badge (adventureId "rank:WOLF", see
+   * rankItemId) or a special award (adventureId "special:<id>", see
+   * specialItemId).
+   */
+  kind: "adventure" | "rank" | "special";
   /** scoutId + adventureId — what the checkboxes and the action use. */
   key: string;
   scoutId: string;
@@ -40,14 +46,30 @@ export type PendingAwardItem = {
   rank: Rank;
   adventureId: string;
   adventureName: string;
-  /** Null for a rank badge. */
+  /** Null for a rank badge or special award. */
   adventureType: AdventureType | null;
+  /** Set for a special award only. */
+  specialCategory: SpecialAwardCategory | null;
   sortOrder: number;
-  /** YYYY-MM-DD. For a rank badge, the day it was earned. */
+  /** YYYY-MM-DD. For a rank badge or special award, the day it was earned. */
   completedDate: string;
+  /** YYYY-MM-DD the patch was bought (Mark Purchased), or null. */
+  purchasedAt: string | null;
   auditStatus: AdvancementAuditStatus;
   discrepancies: AdvancementDiscrepancyType[];
 };
+
+/** A special award's id in the item lists, beside adventure ids and "rank:WOLF". */
+export const specialItemId = (specialAwardId: string) => `special:${specialAwardId}`;
+
+export function specialFromItemId(id: string): string | null {
+  return id.startsWith("special:") && id.length > 8 ? id.slice(8) : null;
+}
+
+/** "Required", "Elective", "Rank badge", "Religious emblem"… */
+export function pendingItemTypeLabel(item: Pick<PendingAwardItem, "adventureType" | "specialCategory">): string {
+  return item.specialCategory ? SPECIAL_AWARD_CATEGORY_LABELS[item.specialCategory] : awardTypeLabel(item.adventureType);
+}
 
 export const pendingAwardKey = (scoutId: string, adventureId: string) => `${scoutId}:${adventureId}`;
 
@@ -76,8 +98,10 @@ export function toPendingItems(records: readonly AdvancementAuditRecord[]): {
       adventureId: r.adventureId,
       adventureName: r.adventureName,
       adventureType: r.adventureType,
+      specialCategory: null,
       sortOrder: r.sortOrder,
       completedDate: r.completedDate as string,
+      purchasedAt: r.purchasedAt,
       auditStatus: r.status,
       discrepancies: r.discrepancies,
     };
@@ -89,7 +113,7 @@ export function toPendingItems(records: readonly AdvancementAuditRecord[]): {
 const rankIndex = (rank: Rank) => RANK_ORDER.indexOf(rank);
 
 /** Den (by rank, then name), scout, then the checklist's own order. */
-function sortItems(items: PendingAwardItem[]) {
+export function sortItems(items: PendingAwardItem[]) {
   return items.sort(
     (a, b) =>
       rankIndex(a.rank) - rankIndex(b.rank) ||
@@ -100,7 +124,12 @@ function sortItems(items: PendingAwardItem[]) {
   );
 }
 
-export const AWARD_TYPE_FILTERS = { all: "Adventures and ranks", adventures: "Adventures", ranks: "Rank badges" } as const;
+export const AWARD_TYPE_FILTERS = {
+  all: "Everything pending",
+  adventures: "Adventures",
+  ranks: "Rank badges",
+  special: "Special awards",
+} as const;
 export type AwardTypeFilter = keyof typeof AWARD_TYPE_FILTERS;
 
 export type PendingAwardFilters = {
@@ -142,7 +171,10 @@ export function filterPendingItems<T extends PendingAwardItem>(items: readonly T
   return items.filter(
     (item) =>
       (!filters.denId || item.denId === filters.denId) &&
-      (filters.type === "all" || (filters.type === "ranks") === (item.kind === "rank")) &&
+      (filters.type === "all" ||
+        (filters.type === "adventures" && item.kind === "adventure") ||
+        (filters.type === "ranks" && item.kind === "rank") ||
+        (filters.type === "special" && item.kind === "special")) &&
       (!filters.adventure || item.adventureName === filters.adventure) &&
       (!filters.before || item.completedDate <= filters.before),
   );
@@ -182,15 +214,24 @@ export type PendingAwardGroup = {
   rank: Rank;
   adventureName: string;
   adventureType: AdventureType | null;
+  specialCategory: SpecialAwardCategory | null;
   sortOrder: number;
   items: PendingAwardItem[];
 };
+
+/**
+ * The Scout Shop line an item belongs to: each rank's own patch, while a
+ * special award (the same Recruiter strip for a Wolf and a Bear) is one line
+ * across ranks.
+ */
+export const shopLineKey = (item: Pick<PendingAwardItem, "kind" | "rank" | "adventureName" | "specialCategory">) =>
+  item.kind === "special" ? `special:${item.specialCategory}:${item.adventureName}` : `${item.rank}:${item.adventureName}`;
 
 /** By award: each rank's adventure with the scouts waiting on it — the Scout Shop list. */
 export function groupByAward(items: readonly PendingAwardItem[]): PendingAwardGroup[] {
   const groups = new Map<string, PendingAwardGroup>();
   for (const item of items) {
-    const key = `${item.rank}:${item.adventureName}`;
+    const key = shopLineKey(item);
     let group = groups.get(key);
     if (!group) {
       group = {
@@ -198,6 +239,7 @@ export function groupByAward(items: readonly PendingAwardItem[]): PendingAwardGr
         rank: item.rank,
         adventureName: item.adventureName,
         adventureType: item.adventureType,
+        specialCategory: item.specialCategory,
         sortOrder: item.sortOrder,
         items: [],
       };
@@ -205,8 +247,10 @@ export function groupByAward(items: readonly PendingAwardItem[]): PendingAwardGr
     }
     group.items.push(item);
   }
+  // Special awards last, after every rank.
+  const place = (g: PendingAwardGroup) => (g.specialCategory ? RANK_ORDER.length : rankIndex(g.rank));
   return [...groups.values()].sort(
-    (a, b) => rankIndex(a.rank) - rankIndex(b.rank) || a.sortOrder - b.sortOrder || a.adventureName.localeCompare(b.adventureName),
+    (a, b) => place(a) - place(b) || a.sortOrder - b.sortOrder || a.adventureName.localeCompare(b.adventureName),
   );
 }
 
@@ -221,6 +265,11 @@ export function awardDateProblem(awardedDate: unknown, today: string): string | 
 /** The items an award date would skip: they were completed after it. */
 export function completedAfter<T extends { completedDate: string | null }>(items: readonly T[], awardedDate: string): T[] {
   return items.filter((i) => !!i.completedDate && i.completedDate > awardedDate);
+}
+
+/** What the shopping list counts: still to buy, unless asked to include what's already in hand. */
+export function itemsToBuy<T extends Pick<PendingAwardItem, "purchasedAt">>(items: readonly T[], includePurchased: boolean): T[] {
+  return includePurchased ? [...items] : items.filter((i) => !i.purchasedAt);
 }
 
 export type AwardItemInput = { scoutId: string; adventureId: string };
@@ -242,10 +291,25 @@ export function readAwardRequest(
   awardedDate: unknown,
   today: string,
 ): { ok: true; request: AwardRequest } | { ok: false; error: string } {
+  const list = readItemList(items);
+  if (!list.ok) return list;
+  const dateError = awardDateProblem(awardedDate, today);
+  if (dateError) return { ok: false, error: dateError };
+  return { ok: true, request: { ...list.request, awardedDate: awardedDate as string } };
+}
+
+/**
+ * A list of { scoutId, adventureId } pairs (each once — repeats collapse), at
+ * most MAX_AWARD_BATCH — what Mark as Awarded and Mark Purchased both send.
+ * `scoutIds` comes back sorted, the order the actions lock them in.
+ */
+export function readItemList(
+  items: unknown,
+): { ok: true; request: { items: AwardItemInput[]; scoutIds: string[] } } | { ok: false; error: string } {
   if (!Array.isArray(items)) return { ok: false, error: UNREADABLE };
   if (items.length === 0) return { ok: false, error: "Tick at least one award first." };
   if (items.length > MAX_AWARD_BATCH) {
-    return { ok: false, error: `That's too many at once — ${MAX_AWARD_BATCH} awards at most. Award them a den at a time.` };
+    return { ok: false, error: `That's too many at once — ${MAX_AWARD_BATCH} awards at most. Do them a den at a time.` };
   }
   const byKey = new Map<string, AwardItemInput>();
   for (const raw of items) {
@@ -254,13 +318,8 @@ export function readAwardRequest(
     if (!isId(scoutId) || !isId(adventureId)) return { ok: false, error: UNREADABLE };
     byKey.set(pendingAwardKey(scoutId, adventureId), { scoutId, adventureId });
   }
-  const dateError = awardDateProblem(awardedDate, today);
-  if (dateError) return { ok: false, error: dateError };
   const list = [...byKey.values()];
-  return {
-    ok: true,
-    request: { items: list, awardedDate: awardedDate as string, scoutIds: [...new Set(list.map((i) => i.scoutId))].sort() },
-  };
+  return { ok: true, request: { items: list, scoutIds: [...new Set(list.map((i) => i.scoutId))].sort() } };
 }
 
 /**

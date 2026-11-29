@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { requireTranscriptSession, homeForRole } from "@/lib/authorize";
 import { loadTranscriptFor } from "@/lib/transcript";
 import ScoutTranscriptView from "@/components/ScoutTranscriptView";
+import { canEditDen } from "@/lib/advancementWrite";
 
 /**
  * One scout's permanent advancement record. Who may open it: see
@@ -27,7 +28,11 @@ export default async function ScoutTranscriptPage({ params }: { params: Promise<
         </h2>
         <p>Every rank, adventure and requirement on file with Pack 376, Lion through Arrow of Light.</p>
       </div>
-      <ScoutTranscriptView transcript={transcript} admin={session.role === "ADMIN"} />
+      <ScoutTranscriptView
+        transcript={transcript}
+        admin={session.role === "ADMIN"}
+        canEditSpecialAwards={canEditDen(session, transcript.scout.currentDenId)}
+      />
     </>
   );
 }

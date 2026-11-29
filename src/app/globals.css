@@ -3640,7 +3640,8 @@ html { -webkit-tap-highlight-color: transparent; }
 .pa-skip-preview { margin-top: 8px; color: #7a5200; }
 .pa-view-switch { margin-bottom: 16px; align-items: center; }
 .pa-group-check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; }
-.pa-den { margin-bottom: 24px; }
+/* padding: 0 — the public site's `section { padding: 64px 0 }` left a big gap above each den. */
+.pa-den { margin-bottom: 24px; padding: 0; }
 .pa-den-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 12px; }
 .pa-den-head h3 { margin: 0; margin-right: auto; font-size: 18px; }
 .pa-scout-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
@@ -3735,3 +3736,70 @@ html { -webkit-tap-highlight-color: transparent; }
 .transcript-rank-meta { color: var(--ink-soft); font-size: 14px; }
 .transcript-reqs { margin: 6px 0 0; padding-left: 18px; font-size: 13.5px; color: var(--ink-soft); }
 .moved-on-chip { display: inline-block; margin-left: 8px; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
+
+/* Den Quick Entry: one adventure (or some requirements) for several scouts at once. */
+.quick-entry { margin-bottom: 20px; padding: 16px 20px; }
+.quick-entry-summary { cursor: pointer; font-weight: 700; color: var(--scout-blue-dark); min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
+.quick-entry-body { margin-top: 12px; }
+.quick-entry-step { margin: 14px 0 0; border: 2px solid var(--cream-dark); border-radius: 12px; padding: 10px 14px; }
+.quick-entry-step.form-row { border: 0; padding: 0; }
+.quick-entry-step legend { padding: 0 6px; font-weight: 700; font-size: 14px; color: var(--scout-blue-dark); }
+.quick-entry-choice { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.quick-entry-list { list-style: none; margin: 6px 0 0; padding: 0; max-height: 360px; overflow-y: auto; }
+.quick-entry-list li { border-top: 1px solid var(--cream-dark); }
+.quick-entry-list label { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; cursor: pointer; }
+.quick-entry-list input[type="checkbox"] { margin-top: 3px; }
+.quick-entry-list li.is-skipped .quick-entry-name { color: var(--ink-soft); }
+.quick-entry-list .form-note { display: block; margin-top: 0; }
+.quick-entry-scouts { max-height: none; }
+.quick-entry-name { font-weight: 600; }
+.quick-entry-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 14px; margin-bottom: 6px; }
+.quick-entry-meeting { margin: 0; flex: 1 1 220px; }
+.quick-entry-actions { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 14px; }
+
+/* A leader's note on an adventure, badge or special award. */
+.record-note { display: block; font-size: 12.5px; font-style: italic; color: var(--ink-soft); margin-top: 2px; overflow-wrap: anywhere; }
+
+/* Special awards: read-only line on the den card / Parent Dashboard; editor on the transcript. */
+.special-awards-line { margin: 0 0 12px; padding: 8px 14px; border-radius: 10px; background: var(--cream); font-size: 14px; }
+.special-awards-list { list-style: none; margin: 6px 0 0; padding: 0; }
+.special-awards-list > li { padding: 10px 0; border-top: 1px solid var(--cream-dark); }
+.special-awards-list > li:first-child { border-top: 0; }
+.special-award-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.special-award-head .aa-tag { color: var(--scout-blue-dark); background: var(--cream-dark); cursor: default; }
+.sa-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.sa-actions form { margin: 0; }
+.special-award-add { margin-top: 12px; }
+.special-award-add > form, .special-award-edit { margin-top: 8px; }
+
+/* Pending Awards: Purchased / In Hand. */
+.aa-tag.pa-purchased { color: #1f5c2a; background: #e3f1e5; cursor: default; }
+.pa-include-purchased { font-weight: 500; font-size: 14px; }
+
+/* Awards page switcher. */
+.awards-tabs { margin-bottom: 16px; }
+
+/* Scoutbook Plus Sync. */
+.sb-scout-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
+.sb-id { font-size: 13px; color: var(--ink-soft); display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.sb-id .aa-tag { margin: 0; }
+.sb-readonly-item { padding: 8px 0; }
+.sb-missing-filter .pa-group-check { white-space: nowrap; min-height: 48px; }
+.sb-status { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: help; }
+.sb-status-todo { background: rgba(0, 63, 135, 0.08); color: var(--scout-blue-dark); }
+.sb-status-award { background: #fff1c8; color: #7a5200; }
+.sb-status-warn { background: rgba(228, 0, 43, 0.08); color: var(--carnival-red-dark); }
+.sb-status-done { background: #e3f1e5; color: #1f5c2a; }
+
+/* Phones and touch screens: 48px rows and controls, 22px boxes. */
+@media screen and (max-width: 820px), screen and (pointer: coarse) {
+  .quick-entry { padding: 14px 16px; }
+  .quick-entry-summary { min-height: 48px; }
+  /* label…:has() beats the global 44px checkbox-row rule's specificity. */
+  label.quick-entry-choice:has(> input), .quick-entry-list label:has(> input[type="checkbox"]), .sa-actions .btn, .special-awards form .btn { min-height: 48px; align-items: center; }
+  .quick-entry-choice input, .quick-entry-list input[type="checkbox"] { width: 22px; height: 22px; flex-shrink: 0; margin: 0; accent-color: var(--scout-blue); }
+  .quick-entry-actions .btn, .quick-entry-tools .btn, .sa-actions .btn, .awards-tabs .btn { min-height: var(--control-height); }
+  .quick-entry-actions .btn { flex: 1 1 100%; }
+  .quick-entry-list { max-height: none; }
+  .special-award-add > summary { min-height: 48px; display: flex; align-items: center; }
+}

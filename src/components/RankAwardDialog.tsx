@@ -15,6 +15,7 @@ export default function RankAwardDialog({
   badgeName,
   earnedDate,
   initialDate,
+  initialNote = null,
   pending,
   error,
   onConfirm,
@@ -27,15 +28,18 @@ export default function RankAwardDialog({
   earnedDate: string | null;
   /** The current award date when changing it. */
   initialDate: string | null;
+  /** The badge's note, editable here. */
+  initialNote?: string | null;
   pending: boolean;
   error: string | null;
-  onConfirm: (awardedDate: string) => void;
+  onConfirm: (awardedDate: string, note: string | null) => void;
   onCancel: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const today = todayDateOnlyString();
   const [awardedDate, setAwardedDate] = useState(initialDate ?? today);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [note, setNote] = useState(initialNote ?? "");
 
   useEffect(() => {
     dialogRef.current?.showModal();
@@ -52,7 +56,11 @@ export default function RankAwardDialog({
       setLocalError(problem);
       return;
     }
-    onConfirm(awardedDate);
+    if (note.trim().length > 300) {
+      setLocalError("Keep the note to 300 characters or fewer.");
+      return;
+    }
+    onConfirm(awardedDate, note.trim() || null);
   }
 
   return (
@@ -86,6 +94,20 @@ export default function RankAwardDialog({
           <p className="form-note">The day the badge was handed out. Can&apos;t be in the future.</p>
         </div>
 
+        <div className="form-field">
+          <label htmlFor="rank-award-note">Note (optional)</label>
+          <input
+            id="rank-award-note"
+            type="text"
+            maxLength={300}
+            value={note}
+            onChange={(e) => {
+              setNote(e.target.value);
+              setLocalError(null);
+            }}
+          />
+        </div>
+
         {/* A date the server would refuse says why at once, not just a greyed-out Save. */}
         {(localError || error || problem) && (
           <p className="form-error" role="alert">
@@ -98,7 +120,7 @@ export default function RankAwardDialog({
             Cancel
           </button>
           <button type="submit" className="btn btn-primary btn-small" disabled={pending || !!problem}>
-            {pending ? "Saving…" : "Save award date"}
+            {pending ? "Saving…" : "Save"}
           </button>
         </div>
         <p className="form-note dates-dialog-foot">This saves right away.</p>

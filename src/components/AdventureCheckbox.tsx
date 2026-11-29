@@ -8,6 +8,7 @@ export default function AdventureCheckbox({
   checked,
   completedDate,
   awardedDate,
+  recordNote = null,
   dirty,
   editable,
   disabled,
@@ -20,6 +21,8 @@ export default function AdventureCheckbox({
   /** Draft values — what the row will hold once Apply Changes is pressed. */
   completedDate: string | null;
   awardedDate: string | null;
+  /** The leader's note on this record (draft). */
+  recordNote?: string | null;
   dirty: boolean;
   editable: boolean;
   disabled: boolean;
@@ -78,6 +81,7 @@ export default function AdventureCheckbox({
           <span className={`adventure-date-line${awardedDate ? "" : " pending-award"}`}>
             {awardedDate ? `Awarded ${formatDateOnly(awardedDate)}` : "Not yet awarded"}
           </span>
+          {recordNote && <span className="adventure-date-line record-note">{recordNote}</span>}
           {editable && (
             /*
              * Always "Edit dates", never "Add award date": both dates are

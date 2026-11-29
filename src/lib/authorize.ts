@@ -329,6 +329,15 @@ export function canViewPendingAwards(session: Pick<Session, "role">) {
   );
 }
 
+/**
+ * Scoutbook Plus Sync's Mark Entered / Clear: the pack-wide advancement roles
+ * (Admin, Junior Admin, Committee Member). A Den Leader sees their own den's
+ * list and CSV but doesn't mark — the pack's Scoutbook entry is done centrally.
+ */
+export function canMarkScoutbook(session: Pick<Session, "role">) {
+  return session.role === "ADMIN" || session.role === "JUNIOR_ADMIN" || session.role === "COMMITTEE";
+}
+
 export async function requirePendingAwardsSession(): Promise<SessionPayload> {
   const session = await requireSession();
   if (!canViewPendingAwards(session)) redirect(homeForRole(session.role));

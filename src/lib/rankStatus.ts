@@ -59,6 +59,7 @@ export type RankAwardInfo = {
   /** ISO — the card sends it back so Undo can tell the award hasn't changed since. */
   updatedAt: string;
   enteredBy: string | null;
+  note: string | null;
 };
 
 export type PreviousRank = {
@@ -146,6 +147,7 @@ export async function loadRankStatuses(
             awardedDate: toDateOnlyString(award.awardedDate) as string,
             updatedAt: award.updatedAt.toISOString(),
             enteredBy: award.updatedByUser?.displayName ?? null,
+            note: award.note,
           }
         : null,
       previous,

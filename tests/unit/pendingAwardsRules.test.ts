@@ -19,10 +19,13 @@ let n = 0;
 function record(overrides: Partial<AdvancementAuditRecord> = {}): AdvancementAuditRecord {
   n += 1;
   return {
+    note: null,
+    purchasedAt: null,
     kind: "adventure",
     recordId: `r${n}`,
     scoutId: "s1",
     scoutName: "Avery Adams",
+    scouterId: null,
     denId: "d1",
     denName: "Wolf Den",
     rank: "WOLF",
@@ -263,5 +266,30 @@ describe("pending awards: rank badges", () => {
     const read = readAwardRequest([{ scoutId: "s1", adventureId: "rank:WOLF" }], "2026-10-10", "2026-11-01");
     assert.ok(read.ok);
     assert.deepEqual(read.ok && read.request.items, [{ scoutId: "s1", adventureId: "rank:WOLF" }]);
+  });
+});
+
+describe("pending awards: special awards and purchased", () => {
+  it("builds and reads special award item ids", async () => {
+    const { specialItemId, specialFromItemId, readItemList } = await import("@/lib/pendingAwardsRules");
+    assert.equal(specialItemId("abc"), "special:abc");
+    assert.equal(specialFromItemId("special:abc"), "abc");
+    assert.equal(specialFromItemId("special:"), null);
+    assert.equal(specialFromItemId("rank:WOLF"), null);
+    const r = readItemList([{ scoutId: "s1", adventureId: "special:abc" }]);
+    assert.ok(r.ok);
+  });
+
+  it("labels special awards by their kind and keeps purchased items out of the list to buy", async () => {
+    const { pendingItemTypeLabel, itemsToBuy, shopLineKey } = await import("@/lib/pendingAwardsRules");
+    assert.equal(pendingItemTypeLabel({ adventureType: null, specialCategory: "RECRUITER" }), "Recruiter strip");
+    assert.equal(pendingItemTypeLabel({ adventureType: "REQUIRED", specialCategory: null }), "Required");
+    const items = [{ purchasedAt: null }, { purchasedAt: "2026-11-20" }];
+    assert.equal(itemsToBuy(items, false).length, 1);
+    assert.equal(itemsToBuy(items, true).length, 2);
+    assert.equal(
+      shopLineKey({ kind: "special", rank: "WOLF", adventureName: "Recruiter", specialCategory: "RECRUITER" }),
+      shopLineKey({ kind: "special", rank: "BEAR", adventureName: "Recruiter", specialCategory: "RECRUITER" }),
+    );
   });
 });

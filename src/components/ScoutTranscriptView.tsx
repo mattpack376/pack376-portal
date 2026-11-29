@@ -1,6 +1,7 @@
 import FileExportButton from "@/components/FileExportButton";
 import ConfirmSubmitButton from "@/components/ConfirmSubmitButton";
 import PriorRankForm from "@/components/PriorRankForm";
+import SpecialAwardsEditor from "@/components/SpecialAwardsEditor";
 import { removePriorRankAction } from "@/lib/actions/advancement";
 import { undoGraduationAction } from "@/lib/actions/scouts";
 import { formatDateOnly, todayDateOnlyString } from "@/lib/dateOnly";
@@ -18,7 +19,16 @@ const STATUS_PILL = {
  * completed and awarded it, and its requirement dates. Read-only; `admin`
  * adds logging a prior/transfer rank and undoing a graduation.
  */
-export default function ScoutTranscriptView({ transcript, admin = false }: { transcript: ScoutTranscript; admin?: boolean }) {
+export default function ScoutTranscriptView({
+  transcript,
+  admin = false,
+  canEditSpecialAwards = false,
+}: {
+  transcript: ScoutTranscript;
+  admin?: boolean;
+  /** May add/change special awards (the scout's den's advancement editors). */
+  canEditSpecialAwards?: boolean;
+}) {
   const { scout, ranks } = transcript;
   const pill = STATUS_PILL[scout.status];
   const base = `/portal/scouts/${scout.id}/transcript`;
@@ -57,6 +67,14 @@ export default function ScoutTranscriptView({ transcript, admin = false }: { tra
 
       {admin && <PriorRankForm scoutId={scout.id} currentRank={scout.currentRank} ranksOnRecord={ranks.filter((r) => r.award).map((r) => r.rank)} today={today} />}
 
+      <SpecialAwardsEditor
+        scoutId={scout.id}
+        scoutFirstName={scout.firstName}
+        awards={transcript.specialAwards}
+        canEdit={canEditSpecialAwards && scout.status === "ACTIVE"}
+        today={today}
+      />
+
       {ranks.length === 0 && <div className="info-card">No advancement on record yet.</div>}
       {ranks.map((r) => (
         <details key={r.rank} className="info-card transcript-rank" open>
@@ -72,6 +90,7 @@ export default function ScoutTranscriptView({ transcript, admin = false }: { tra
             </span>
           </summary>
           {r.award?.note && <p className="form-note">{r.award.note}</p>}
+          {r.award?.scoutbookRecordedAt && <p className="form-note">Badge entered in Scoutbook Plus {date(r.award.scoutbookRecordedAt)}</p>}
           {admin && r.award?.priorOrTransfer && (
             <form action={removePriorRankAction} className="no-print" style={{ marginBottom: 12 }}>
               <input type="hidden" name="awardId" value={r.award.id} />
@@ -105,7 +124,9 @@ export default function ScoutTranscriptView({ transcript, admin = false }: { tra
                         <strong>{a.name}</strong>
                         <span className="form-note" style={{ display: "block", marginTop: 0 }}>
                           {a.type === "REQUIRED" ? "Required" : "Elective"}
+                          {a.scoutbookRecordedAt && ` · In Scoutbook Plus ${date(a.scoutbookRecordedAt)}`}
                         </span>
+                        {a.note && <span className="record-note">{a.note}</span>}
                         {a.requirements.length > 0 && (
                           <details>
                             <summary className="form-note" style={{ cursor: "pointer" }}>

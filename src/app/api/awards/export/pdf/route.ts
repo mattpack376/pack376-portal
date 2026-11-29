@@ -8,6 +8,6 @@ import { buildShoppingListPdf } from "@/lib/shoppingListPdf";
 export async function GET(request: NextRequest) {
   const result = await loadPendingAwardsExport(request.nextUrl.searchParams);
   if ("status" in result) return new Response("Not authorized.", { status: result.status, headers: { "Cache-Control": "private, no-store" } });
-  const pdf = await buildShoppingListPdf(result.items, result);
+  const pdf = await buildShoppingListPdf(result.items, result, new Date(), result.checklistItems);
   return parentsPdfResponse(pdf, shoppingListFilename(result.year, result.denName, "pdf"));
 }

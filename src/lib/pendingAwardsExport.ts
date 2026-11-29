@@ -8,7 +8,7 @@ import { toCsv } from "@/lib/csv";
 import { formatDateOnly } from "@/lib/dateOnly";
 import { RANK_INFO } from "@/lib/rankConfig";
 import { loadPendingAwards } from "@/lib/pendingAwardsData";
-import { parsePendingAwardFilters } from "@/lib/pendingAwardsRules";
+import { itemsToBuy, parsePendingAwardFilters } from "@/lib/pendingAwardsRules";
 
 /*
  * The data behind Pending Awards' "Shopping list CSV/PDF" (built in
@@ -22,10 +22,21 @@ export async function loadPendingAwardsExport(searchParams: URLSearchParams) {
   if (!session) return { status: 401 as const };
   if (!canViewPendingAwards(session)) return { status: 403 as const };
   const filters = parsePendingAwardFilters(Object.fromEntries(searchParams.entries()));
+  const includePurchased = searchParams.get("purchased") === "include";
   const data = await loadPendingAwards(session, filters);
   // A den outside the viewer's own (an old link, an edited URL) matches nothing; say so rather than "Every den".
   const denName = filters.denId ? data.dens.find((d) => d.id === filters.denId)?.name ?? "Den not available" : null;
-  return { filters, year: data.year, denName, items: data.items, heldBack: data.heldBack.length };
+  // The shopping list counts what's still to buy (unless asked for everything); the hand-out checklist lists it all.
+  const items = itemsToBuy(data.items, includePurchased);
+  return {
+    filters,
+    year: data.year,
+    denName,
+    items,
+    checklistItems: data.items,
+    heldBack: data.heldBack.length,
+    purchasedLeftOut: data.items.length - items.length,
+  };
 }
 
 /**
@@ -56,6 +67,7 @@ export async function loadRankAwardsExport(searchParams: URLSearchParams) {
         select: {
           firstName: true,
           lastName: true,
+          scouterId: true,
           rankAwards: { select: { rank: true, awardedDate: true, updatedByUser: { select: { displayName: true } } } },
         },
       },
@@ -67,6 +79,7 @@ export async function loadRankAwardsExport(searchParams: URLSearchParams) {
         .filter((a) => a.rank === den.rank)
         .map((a) => ({
           scoutName: `${scout.firstName} ${scout.lastName}`.trim(),
+          scouterId: scout.scouterId ?? "",
           denName: `${RANK_INFO[den.rank].label}${den.label ? ` ${den.label}` : ""} Den`,
           rank: RANK_INFO[a.rank].label,
           awardedDate: toDateOnlyString(a.awardedDate),
@@ -77,9 +90,11 @@ export async function loadRankAwardsExport(searchParams: URLSearchParams) {
   return { year, rows };
 }
 
-export function buildRankAwardsCsv(rows: { scoutName: string; denName: string; rank: string; awardedDate: string; enteredBy: string }[]) {
+export function buildRankAwardsCsv(
+  rows: { scoutName: string; scouterId: string; denName: string; rank: string; awardedDate: string; enteredBy: string }[],
+) {
   return toCsv([
-    ["Scout", "Den", "Rank", "Awarded", "Entered by"],
-    ...rows.map((r) => [r.scoutName, r.denName, r.rank, formatDateOnly(r.awardedDate), r.enteredBy]),
+    ["Scout", "Scouter ID#", "Den", "Rank", "Awarded", "Entered by"],
+    ...rows.map((r) => [r.scoutName, r.scouterId, r.denName, r.rank, formatDateOnly(r.awardedDate), r.enteredBy]),
   ]);
 }

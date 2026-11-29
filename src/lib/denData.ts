@@ -8,6 +8,7 @@ import { loadRankStatuses, type ScoutRankStatus } from "@/lib/rankStatus";
 import { enrolledInDen } from "@/lib/scoutEnrollment";
 import { denDisplayName } from "@/lib/rankConfig";
 import { formatDateOnly } from "@/lib/dateOnly";
+import { SPECIAL_AWARD_CATEGORY_LABELS, type SpecialAwardView } from "@/lib/specialAwardRules";
 
 /** One requirement as the card shows it: the official text plus this scout's check. */
 export type ChecklistRequirement = RequirementRow & {
@@ -31,6 +32,8 @@ export type ChecklistAdventure = {
   /** Display names: who checked it off, and who recorded the award (see AdvancementRecord). */
   completedByName: string | null;
   awardedByName: string | null;
+  /** The leader's note on this record ("Completed at Camp Conron"), or null. */
+  recordNote: string | null;
   /** Another way to earn the adventure (a religious emblem), shown above its requirements. */
   requirementsNote: string | null;
   /** Top-level requirements needed; null means all. */
@@ -58,6 +61,8 @@ export type ChecklistScout = {
   movedOnTo: string | null;
   /** False for a graduated or inactive scout: the card is shown read-only. */
   canEdit: boolean;
+  /** Religious emblems, Recruiter strip, pack awards — read-only on the card (edited from the transcript). */
+  specialAwards: SpecialAwardView[];
 };
 
 type ScoutWithRecords = {
@@ -73,6 +78,7 @@ type ScoutWithRecords = {
     updatedByUser: { username: string } | null;
     completedByUser: { displayName: string } | null;
     awardedByUser: { displayName: string } | null;
+    note: string | null;
   }[];
   requirementRecords: { requirementId: string; completed: boolean; completedDate: Date | null }[];
 };
@@ -112,6 +118,7 @@ function toChecklistScout(
   scout: ScoutWithRecords,
   adventures: AdventureRow[],
   rankStatus: ScoutRankStatus | null,
+  specialAwards: SpecialAwardView[],
   extra: { movedOnTo: string | null; canEdit: boolean } = { movedOnTo: null, canEdit: true },
 ): ChecklistScout {
   const recordByAdventureId = new Map(scout.records.map((r) => [r.adventureId, r]));
@@ -131,6 +138,7 @@ function toChecklistScout(
       updatedByUsername: rec?.updatedByUser?.username ?? null,
       completedByName: rec?.completed ? (rec.completedByUser?.displayName ?? null) : null,
       awardedByName: rec?.awardedDate ? (rec.awardedByUser?.displayName ?? null) : null,
+      recordNote: rec?.note ?? null,
       requirementsNote: adv.requirementsNote,
       requirementsPick: adv.requirementsPick,
       requirements: adv.requirements.map((req) => {
@@ -153,8 +161,36 @@ function toChecklistScout(
     electivesRequired: ELECTIVES_REQUIRED,
     adventures: list,
     rankStatus,
+    specialAwards,
     ...extra,
   };
+}
+
+/** Each scout's special awards, oldest first, keyed by scout id. */
+async function loadSpecialAwards(scoutIds: readonly string[]): Promise<Map<string, SpecialAwardView[]>> {
+  const ids = [...new Set(scoutIds)];
+  const result = new Map<string, SpecialAwardView[]>();
+  if (ids.length === 0) return result;
+  const rows = await prisma.scoutSpecialAward.findMany({
+    where: { scoutId: { in: ids } },
+    orderBy: [{ earnedDate: "asc" }, { name: "asc" }],
+    select: { id: true, scoutId: true, name: true, category: true, earnedDate: true, awardedDate: true, note: true },
+  });
+  for (const r of rows) {
+    result.set(r.scoutId, [
+      ...(result.get(r.scoutId) ?? []),
+      {
+        id: r.id,
+        name: r.name,
+        category: r.category,
+        categoryLabel: SPECIAL_AWARD_CATEGORY_LABELS[r.category],
+        earnedDate: toDateOnlyString(r.earnedDate) as string,
+        awardedDate: toDateOnlyString(r.awardedDate),
+        note: r.note,
+      },
+    ]);
+  }
+  return result;
 }
 
 /** What every checklist loads for a scout's adventure records. */
@@ -211,12 +247,13 @@ export async function getDenChecklist(denId: string) {
     [...current, ...movedOnRows].map((s) => s.id),
     new Map([...current, ...movedOnRows].map((s) => [s.id, den.rank])),
   );
+  const specials = await loadSpecialAwards([...current, ...movedOnRows].map((s) => s.id));
   const scouts: ChecklistScout[] = current
-    .map((scout) => toChecklistScout(scout, adventures, rankStatuses.get(scout.id) ?? null))
+    .map((scout) => toChecklistScout(scout, adventures, rankStatuses.get(scout.id) ?? null, specials.get(scout.id) ?? []))
     .sort(byName);
   const movedOn: ChecklistScout[] = movedOnRows
     .map((scout) =>
-      toChecklistScout(scout, adventures, rankStatuses.get(scout.id) ?? null, {
+      toChecklistScout(scout, adventures, rankStatuses.get(scout.id) ?? null, specials.get(scout.id) ?? [], {
         movedOnTo: scout.graduatedOn
           ? `Graduated ${formatDateOnly(toDateOnlyString(scout.graduatedOn))}${scout.crossedOverTo ? ` · ${scout.crossedOverTo}` : ""}`
           : `Now in ${denDisplayName(scout.den.rank, scout.den.scoutingYear, scout.den.label)}${scout.active ? "" : " (inactive)"}`,
@@ -269,7 +306,33 @@ export async function getScoutsAdvancementByIds(scoutIds: string[]): Promise<Che
   }
 
   const rankStatuses = await loadRankStatuses(withDen.map((s) => s.id));
+  const specials = await loadSpecialAwards(withDen.map((s) => s.id));
   return withDen.map((scout) =>
-    toChecklistScout(scout, adventuresByRank.get(scout.den.rank) ?? [], rankStatuses.get(scout.id) ?? null),
+    toChecklistScout(scout, adventuresByRank.get(scout.den.rank) ?? [], rankStatuses.get(scout.id) ?? null, specials.get(scout.id) ?? []),
   );
+}
+
+/** A recent meeting for Quick Entry's "Pre-fill from a meeting": its date, label and who was there. */
+export type QuickEntryMeeting = { date: string; label: string | null; presentScoutIds: string[] };
+
+/**
+ * The den's last ten meetings (Fridays and Scout Sundays alike) at which any of
+ * these scouts was marked present, newest first. Read only for a den the
+ * viewer already edits — the den pages call it for their own den.
+ */
+export async function loadQuickEntryMeetings(scoutIds: readonly string[]): Promise<QuickEntryMeeting[]> {
+  const ids = [...new Set(scoutIds)];
+  if (ids.length === 0) return [];
+  const rows = await prisma.attendance.findMany({
+    where: { scoutId: { in: ids }, present: true, meetingDate: { date: { lte: new Date() } } },
+    select: { scoutId: true, meetingDate: { select: { date: true, label: true } } },
+  });
+  const byDate = new Map<string, QuickEntryMeeting>();
+  for (const r of rows) {
+    const date = toDateOnlyString(r.meetingDate.date) as string;
+    const meeting = byDate.get(date) ?? { date, label: r.meetingDate.label, presentScoutIds: [] };
+    meeting.presentScoutIds.push(r.scoutId);
+    byDate.set(date, meeting);
+  }
+  return [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
 }

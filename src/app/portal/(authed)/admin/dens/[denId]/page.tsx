@@ -4,11 +4,11 @@ import ConfirmSubmitButton from "@/components/ConfirmSubmitButton";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { canAddScoutsToDens, requireAdvancementSession } from "@/lib/authorize";
-import { getDenChecklist } from "@/lib/denData";
+import { getDenChecklist, loadQuickEntryMeetings } from "@/lib/denData";
 import { denDisplayName, nextRank } from "@/lib/rankConfig";
 import { addScoutAction, removeScoutAction, updateScoutNameAction } from "@/lib/actions/dens";
 import { setScoutActiveAction } from "@/lib/actions/scouts";
-import ScoutChecklist from "@/components/ScoutChecklist";
+import DenAdvancementSection from "@/components/DenAdvancementSection";
 import DenRankSummary from "@/components/DenRankSummary";
 import { paymentSummariesByScout, type PaymentSummary } from "@/lib/scoutDeletion";
 import { paymentDeletionWarning } from "@/lib/paymentRecords";
@@ -32,6 +32,7 @@ export default async function AdminDenDetailPage({
   const canAddScouts = canAddScoutsToDens(session);
 
   const { den, scouts, inactiveScouts, movedOn } = data;
+  const meetings = await loadQuickEntryMeetings(scouts.map((s) => s.id));
   const assignments = await prisma.denAssignment.findMany({
     where: { denId, user: { active: true } },
     include: { user: { select: { id: true, username: true, displayName: true } } },
@@ -238,7 +239,7 @@ export default async function AdminDenDetailPage({
         awarded at once.
       </p>
       <DenRankSummary scouts={scouts} denId={den.id} />
-      <ScoutChecklist scouts={scouts} editable collapsible />
+      <DenAdvancementSection denId={den.id} scouts={scouts} meetings={meetings} collapsible />
       <MovedOnScouts scouts={movedOn} />
     </>
   );

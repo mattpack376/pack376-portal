@@ -37,7 +37,7 @@ export function buildTranscriptCsv(t: ScoutTranscript): string {
     ["Current or last den", t.scout.currentDen],
     ...(t.scout.status === "GRADUATED" ? [["Crossover", crossoverText(t)]] : []),
     [],
-    ["Rank", "Den", "Item", "Type", "Completed", "Awarded", "Completed by", "Awarded by", "Requirements", "Note"],
+    ["Rank", "Den", "Item", "Type", "Completed", "Awarded", "Completed by", "Awarded by", "Requirements", "Note", "In Scoutbook Plus"],
   ];
   for (const r of t.ranks) {
     const dens = r.dens.join("; ");
@@ -52,6 +52,7 @@ export function buildTranscriptCsv(t: ScoutTranscript): string {
       r.award?.by ?? "",
       "",
       r.award?.note ?? "",
+      date(r.award?.scoutbookRecordedAt ?? null),
     ]);
     for (const a of r.adventures) {
       rows.push([
@@ -64,9 +65,13 @@ export function buildTranscriptCsv(t: ScoutTranscript): string {
         a.completedBy ?? "",
         a.awardedBy ?? "",
         a.requirements.map((q) => `${q.code}: ${date(q.completedDate)}`).join("; "),
-        "",
+        a.note ?? "",
+        date(a.scoutbookRecordedAt),
       ]);
     }
+  }
+  for (const s of t.specialAwards) {
+    rows.push(["Special award", "", s.name, s.categoryLabel, date(s.earnedDate), date(s.awardedDate), "", "", "", s.note ?? "", date(s.scoutbookRecordedAt)]);
   }
   return toCsv(rows);
 }
@@ -132,7 +137,7 @@ export async function buildTranscriptPdf(t: ScoutTranscript, now: Date = new Dat
   page.drawLine({ start: { x: MARGIN, y }, end: { x: WIDTH - MARGIN, y }, thickness: 2, color: GOLD });
   y -= 14;
 
-  if (t.ranks.length === 0) {
+  if (t.ranks.length === 0 && t.specialAwards.length === 0) {
     draw("No advancement on record yet.", MARGIN, y - 10, fonts.italic, 10, GRAY);
   }
 
@@ -160,9 +165,11 @@ export async function buildTranscriptPdf(t: ScoutTranscript, now: Date = new Dat
     y -= 13;
     for (const a of r.adventures) {
       const nameLines = wrap(safe(a.name), fonts.bold, 9, COLS[0].width - 6);
-      const reqLines = a.requirements.length
-        ? wrap(safe(`Requirements: ${a.requirements.map((q) => `${q.code} ${date(q.completedDate)}`).join(", ")}`), fonts.regular, 7.5, COLS[0].width + COLS[1].width + COLS[2].width - 6)
-        : [];
+      const reqText = [
+        a.requirements.length ? `Requirements: ${a.requirements.map((q) => `${q.code} ${date(q.completedDate)}`).join(", ")}` : null,
+        a.note ? `Note: ${a.note}` : null,
+      ].filter(Boolean) as string[];
+      const reqLines = reqText.flatMap((t) => wrap(safe(t), fonts.regular, 7.5, COLS[0].width + COLS[1].width + COLS[2].width - 6));
       const byLines = wrap(
         safe([a.completedBy ? `Completed: ${a.completedBy}` : null, a.awardedBy ? `Awarded: ${a.awardedBy}` : null].filter(Boolean).join("; ") || "—"),
         fonts.regular,
@@ -180,6 +187,29 @@ export async function buildTranscriptPdf(t: ScoutTranscript, now: Date = new Dat
       page.drawLine({ start: { x: MARGIN, y }, end: { x: WIDTH - MARGIN, y }, thickness: 0.5, color: LINE });
     }
     y -= 14;
+  }
+
+  if (t.specialAwards.length > 0) {
+    ensure(50);
+    draw("Special Awards", MARGIN, y - 13, fonts.bold, 13, BLUE);
+    y -= 22;
+    for (const s of t.specialAwards) {
+      const head = `${s.name} (${s.categoryLabel})`;
+      const sub = [
+        `Earned ${date(s.earnedDate)}`,
+        s.awardedDate ? `Awarded ${date(s.awardedDate)}` : "Not yet awarded",
+        s.note,
+      ].filter(Boolean).join("  •  ");
+      const headLines = wrap(safe(head), fonts.bold, 9.5, CONTENT);
+      const subLines = wrap(safe(sub), fonts.regular, 8.5, CONTENT);
+      const height = headLines.length * 12 + subLines.length * 11 + 6;
+      ensure(height);
+      headLines.forEach((line, n) => draw(line, MARGIN, y - 10 - n * 12, fonts.bold, 9.5));
+      subLines.forEach((line, n) => draw(line, MARGIN, y - 10 - headLines.length * 12 - n * 11, fonts.regular, 8.5, GRAY));
+      y -= height;
+      page.drawLine({ start: { x: MARGIN, y }, end: { x: WIDTH - MARGIN, y }, thickness: 0.5, color: LINE });
+      y -= 4;
+    }
   }
 
   const pages = pdf.getPages();

@@ -27,6 +27,8 @@ function item(overrides: Partial<PendingAwardItem> = {}): PendingAwardItem {
     adventureId,
     adventureName: "Paws on the Path",
     adventureType: "REQUIRED",
+    specialCategory: null,
+    purchasedAt: null,
     sortOrder: 2,
     completedDate: "2026-10-09",
     auditStatus: "READY_FOR_AWARD",
@@ -128,5 +130,49 @@ describe("shopping list: PDF", () => {
     ).flat();
     const doc = await PDFDocument.load(await buildShoppingListPdf(items, SCOPE));
     assert.ok(doc.getPageCount() >= 6, `only ${doc.getPageCount()} pages`);
+  });
+});
+
+describe("shopping list: special awards and purchased items", () => {
+  const special = (overrides: Partial<PendingAwardItem> = {}) =>
+    item({
+      kind: "special",
+      adventureId: `special:${++n}`,
+      adventureName: "Light of Christ",
+      adventureType: null,
+      specialCategory: "RELIGIOUS_EMBLEM",
+      sortOrder: 10_000,
+      ...overrides,
+    });
+
+  it("puts special awards in their own last section, one line per award across ranks", async () => {
+    const { itemsToBuy } = await import("@/lib/pendingAwardsRules");
+    const list = buildShoppingList(
+      itemsToBuy([item(), special({ rank: "WOLF" }), special({ rank: "BEAR", denId: "bear1", denName: "Bear 1 Den" })], false),
+    );
+    assert.deepEqual(list.ranks.map((r) => r.label), ["Wolf", "Special awards"]);
+    const line = list.ranks[1].lines[0];
+    assert.equal(line.quantity, 2, "Wolf and Bear scouts share the Light of Christ line");
+    assert.equal(line.typeLabel, "Religious emblem");
+    assert.equal(line.rank, null);
+    assert.equal(list.total, 3);
+    assert.ok(csvRows(buildShoppingListCsv(list)).some((r) => r.startsWith("Special awards,Light of Christ,Religious emblem,2,")));
+  });
+
+  it("leaves purchased items out by default and counts them back in when asked", async () => {
+    const { itemsToBuy } = await import("@/lib/pendingAwardsRules");
+    const items = [item(), item({ purchasedAt: "2026-11-20" }), rankBadge({ purchasedAt: "2026-11-21" }), special({ purchasedAt: "2026-11-21" })];
+    assert.equal(buildShoppingList(itemsToBuy(items, false)).total, 1);
+    assert.equal(buildShoppingList(itemsToBuy(items, true)).total, 4);
+  });
+
+  it("says in the PDF how many purchased items were left out, while the hand-out checklist keeps them", async () => {
+    const { itemsToBuy } = await import("@/lib/pendingAwardsRules");
+    const all = [item(), item({ purchasedAt: "2026-11-20", scoutName: "Already Bought" })];
+    const scope = { ...SCOPE, purchasedLeftOut: 1 };
+    assert.match(shoppingListScopeLine(scope, 1, new Date("2026-11-25T15:00:00Z")), /1 to buy/);
+    const bytes = await buildShoppingListPdf(itemsToBuy(all, false), scope, new Date("2026-11-25T15:00:00Z"), all);
+    const pdf = await PDFDocument.load(bytes);
+    assert.ok(pdf.getPageCount() >= 1);
   });
 });

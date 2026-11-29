@@ -1,8 +1,8 @@
 import type { AdventureType, Rank } from "@/generated/prisma/enums";
-import { awardTypeLabel } from "@/lib/advancementAuditRules";
+
 import { toCsv } from "@/lib/csv";
 import { RANK_INFO, RANK_ORDER } from "@/lib/rankConfig";
-import type { PendingAwardItem } from "@/lib/pendingAwardsRules";
+import { pendingItemTypeLabel, shopLineKey, type PendingAwardItem } from "@/lib/pendingAwardsRules";
 
 /*
  * The Scout Shop shopping list behind Pending Awards' "Shopping list CSV/PDF":
@@ -16,17 +16,21 @@ import type { PendingAwardItem } from "@/lib/pendingAwardsRules";
 export type ShoppingDenCount = { denId: string; denName: string; quantity: number };
 
 export type ShoppingLine = {
-  /** rank + item name: each rank has its own patch even when names repeat. */
+  /** rank + item name: each rank has its own patch even when names repeat (a special award is one line across ranks). */
   key: string;
-  rank: Rank;
+  /** Null for a special award, listed after the ranks. */
+  rank: Rank | null;
   itemName: string;
   adventureType: AdventureType | null;
+  /** "Required", "Rank badge", "Religious emblem"… */
+  typeLabel: string;
   quantity: number;
   /** Per-den split, in the page's den order. */
   dens: ShoppingDenCount[];
 };
 
-export type ShoppingRank = { rank: Rank; label: string; lines: ShoppingLine[]; subtotal: number };
+/** One section of the list: a rank, or (rank null) the special awards. */
+export type ShoppingRank = { rank: Rank | null; label: string; lines: ShoppingLine[]; subtotal: number };
 
 export type ShoppingList = { ranks: ShoppingRank[]; total: number; denCount: number };
 
@@ -36,10 +40,18 @@ const typeOrder = (type: AdventureType | null) => (type === null ? 0 : type === 
 export function buildShoppingList(items: readonly PendingAwardItem[]): ShoppingList {
   const lines = new Map<string, ShoppingLine>();
   for (const item of items) {
-    const key = `${item.rank}:${item.adventureName}`;
+    const key = shopLineKey(item);
     let line = lines.get(key);
     if (!line) {
-      line = { key, rank: item.rank, itemName: item.adventureName, adventureType: item.adventureType, quantity: 0, dens: [] };
+      line = {
+        key,
+        rank: item.kind === "special" ? null : item.rank,
+        itemName: item.adventureName,
+        adventureType: item.adventureType,
+        typeLabel: pendingItemTypeLabel(item),
+        quantity: 0,
+        dens: [],
+      };
       lines.set(key, line);
     }
     line.quantity += 1;
@@ -49,18 +61,19 @@ export function buildShoppingList(items: readonly PendingAwardItem[]): ShoppingL
   }
 
   const ranks: ShoppingRank[] = [];
-  for (const rank of RANK_ORDER) {
+  for (const rank of [...RANK_ORDER, null]) {
     const rankLines = [...lines.values()]
       .filter((l) => l.rank === rank)
       .sort(
         (a, b) =>
           typeOrder(a.adventureType) - typeOrder(b.adventureType) ||
+          a.typeLabel.localeCompare(b.typeLabel) ||
           a.itemName.localeCompare(b.itemName, "en", { sensitivity: "base" }),
       );
     if (rankLines.length === 0) continue;
     ranks.push({
       rank,
-      label: RANK_INFO[rank].label,
+      label: rank ? RANK_INFO[rank].label : "Special awards",
       lines: rankLines,
       subtotal: rankLines.reduce((sum, l) => sum + l.quantity, 0),
     });
@@ -80,7 +93,7 @@ export function buildShoppingListCsv(list: ShoppingList): string {
   return toCsv([
     ["Rank", "Item", "Type", "Quantity", "Dens"],
     ...list.ranks.flatMap((r) => [
-      ...r.lines.map((l) => [r.label, l.itemName, awardTypeLabel(l.adventureType), l.quantity, denSplit(l)]),
+      ...r.lines.map((l) => [r.label, l.itemName, l.typeLabel, l.quantity, denSplit(l)]),
       [`${r.label} subtotal`, "", "", r.subtotal, ""],
     ]),
     ["Total", "", "", list.total, ""],

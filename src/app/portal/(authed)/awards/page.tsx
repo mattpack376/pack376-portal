@@ -8,9 +8,10 @@ import {
   type PendingAwardSearchParams,
 } from "@/lib/pendingAwardsRules";
 import PendingAwardsView from "@/components/PendingAwardsView";
+import AwardsTabs from "@/components/AwardsTabs";
 
 /**
- * Pending Awards: every adventure and rank badge this season's scouts have
+ * Pending Awards: every adventure, rank badge and special award scouts have
  * finished but not been handed yet, by scout or by award, with a bulk "Mark as Awarded" for
  * after a pack meeting and a Scout Shop shopping list (CSV/PDF: how many of
  * each to buy, plus a hand-out checklist in the PDF) on both views.
@@ -35,12 +36,15 @@ export default async function PendingAwardsPage({ searchParams }: { searchParams
         <div className="eyebrow">Advancement</div>
         <h2>Pending Awards</h2>
         <p>
-          Adventures and rank badges scouts have earned but haven&apos;t been handed yet — this season&apos;s, and anything still
+          Adventures, rank badges and special awards scouts have earned but haven&apos;t been handed yet — this season&apos;s, and anything still
           waiting from an earlier rank. After a pack meeting, tick what
           was given out and mark it awarded in one go. <strong>Shopping list</strong> downloads what to buy at the Scout Shop; the PDF
-          also has a hand-out checklist for the meeting.
+          also has a hand-out checklist for the meeting. Mark items <strong>Purchased</strong> once bought, and the shopping list
+          stops counting them.
         </p>
       </div>
+
+      <AwardsTabs current="pending" />
 
       <form method="get" className="info-card no-print" style={{ marginBottom: 20, padding: 20 }}>
         <div className="form-row" style={{ marginBottom: 0, alignItems: "flex-end" }}>

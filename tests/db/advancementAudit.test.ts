@@ -120,7 +120,7 @@ describe("advancement audit: what each viewer sees", () => {
     );
     if ("status" in leader) throw new Error(`refused with ${leader.status}`);
     assert.ok(!leader.records.some((r) => r.recordId === bad.id));
-    assert.match(exportsLib.buildAdvancementAuditCsv(leader.records), /^Scout,Den,Rank/);
+    assert.match(exportsLib.buildAdvancementAuditCsv(leader.records), /^Scout,Scouter ID#,Den,Rank,.*,Leader note\r?\n/);
   });
 });
 
