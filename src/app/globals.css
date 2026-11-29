@@ -3816,53 +3816,37 @@ html { -webkit-tap-highlight-color: transparent; }
 }
 
 /*
- * Back tab docked in the screen's bottom-left corner on portal sub-pages
- * (FloatingBackButton): flush with the left and bottom edges, only its
- * top-right corner rounded, small and mostly see-through so it stays out of
- * the way. On an iPhone it runs down under the home bar and in past a sideways
- * notch, with its label kept inside the safe area. It looks 36px tall; an
- * invisible ::after stretches the tap area to 48px above and beside it.
- * Bottom-sheet edit popovers (z 101) and dialogs cover it.
+ * Round Back arrow pinned to the bottom-left of the screen on portal sub-pages
+ * (FloatingBackButton): the mirror image of the public site's back-to-top
+ * button (.back-to-top, bottom-right), with the same size, gold, slab shadow
+ * and safe-area insets, so it sits clear of an iPhone's home bar and a
+ * sideways phone's notch at any screen size. No backdrop-filter or edge-flush
+ * sizing: iPhone Safari redraws those late while scrolling, so the button
+ * looked like it moved with the page. 52px, over the tap-target minimum.
  */
 .floating-back {
   position: fixed;
-  left: 0;
-  bottom: 0;
+  left: calc(16px + env(safe-area-inset-left));
+  bottom: calc(18px + env(safe-area-inset-bottom));
   z-index: 90;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 5px;
-  min-height: calc(36px + env(safe-area-inset-bottom));
-  padding: 0 12px env(safe-area-inset-bottom) calc(10px + env(safe-area-inset-left));
-  border-radius: 0 10px 0 0;
-  background: rgba(0, 63, 135, 0.38);
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
-  color: rgba(255, 255, 255, 0.95);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 13px;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--scout-gold);
+  color: var(--scout-blue-dark);
+  box-shadow: 0 4px 0 var(--scout-gold-dark), 0 10px 20px rgba(26, 26, 46, 0.25);
   text-decoration: none;
-  transition: background-color 0.15s ease;
   -webkit-tap-highlight-color: transparent;
 }
-.floating-back::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: -8px;
-  top: -12px;
-  bottom: 0;
-}
-.floating-back:hover { color: var(--white); text-decoration: none; }
-@media (hover: hover) {
-  .floating-back:hover { background: rgba(0, 63, 135, 0.85); }
-}
-.floating-back:active { background: rgba(0, 63, 135, 0.85); }
-.floating-back:focus-visible { background: rgba(0, 63, 135, 0.85); outline: 3px solid var(--scout-gold); outline-offset: -3px; }
+.floating-back:hover { color: var(--scout-blue-dark); text-decoration: none; }
+.floating-back:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--scout-gold-dark), 0 4px 10px rgba(26, 26, 46, 0.25); }
+.floating-back:focus-visible { outline: 3px solid var(--scout-blue-light); outline-offset: 3px; }
 
 @media screen {
-  .portal-shell:has(> .floating-back) .portal-main { padding-bottom: calc(52px + env(safe-area-inset-bottom)); }
+  .portal-shell:has(> .floating-back) .portal-main { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
 @media print { .floating-back { display: none; } }

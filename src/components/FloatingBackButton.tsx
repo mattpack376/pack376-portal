@@ -43,9 +43,9 @@ function startsFresh(): boolean {
 }
 
 /**
- * A "Back" tab docked in the bottom-left corner of the screen on portal
- * sub-pages (a scout, a den, an event, a transcript…). Small and see-through,
- * so it stays out of the way of the page underneath.
+ * A round Back arrow pinned to the bottom-left of the screen on portal
+ * sub-pages (a scout, a den, an event, a transcript…), styled like the public
+ * site's back-to-top button (BackToTopButton) on the other side.
  *
  * Tapping it goes back a step in the tab's history when the page before was a
  * portal page — so the list comes back with its filters and scroll position —
@@ -82,11 +82,10 @@ export default function FloatingBackButton({ home }: { home: string }) {
   }
 
   return (
-    <Link className="floating-back no-print" href={fallbackBackHref(pathname, home)} onClick={goBack} aria-label="Go back">
-      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <Link className="floating-back no-print" href={fallbackBackHref(pathname, home)} onClick={goBack} aria-label="Go back" title="Go back">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M19 12H5M12 19l-7-7 7-7" />
       </svg>
-      <span>Back</span>
     </Link>
   );
 }
