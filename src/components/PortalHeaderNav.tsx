@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import PortalNav from "@/components/PortalNav";
 import LogoutButton from "@/components/LogoutButton";
-import { setBackButtonHidden, useBackButtonHidden } from "@/lib/backButtonVisibility";
 import { ROLE_LABELS, ROLE_BADGE_CLASSES } from "@/lib/roleLabels";
 import type { Role } from "@/generated/prisma/enums";
 
@@ -26,7 +25,6 @@ export default function PortalHeaderNav({
   isRaffleHelper?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const backHidden = useBackButtonHidden();
   const collapsibleRef = useRef<HTMLDivElement>(null);
 
   // Publish the pinned header's real height as --portal-header-h, so sticky
@@ -71,19 +69,6 @@ export default function PortalHeaderNav({
         <div className="portal-user">
           <span className={`badge-pill ${ROLE_BADGE_CLASSES[role]}`}>{ROLE_LABELS[role]}</span>
           <span>{displayName}</span>
-          {backHidden && (
-            <button
-              type="button"
-              className="btn btn-outline btn-small"
-              style={{ borderColor: "rgba(255,255,255,0.5)" }}
-              onClick={() => {
-                setBackButtonHidden(false);
-                setOpen(false);
-              }}
-            >
-              Show Back button
-            </button>
-          )}
           <LogoutButton />
         </div>
       </div>
