@@ -3816,11 +3816,12 @@ html { -webkit-tap-highlight-color: transparent; }
 }
 
 /*
- * Floating Back pill on portal sub-pages (FloatingBackButton). Bottom-left so
- * it stays clear of the centered save toast and the right-hand thumb zone's
- * row actions; the insets keep it off an iPhone's home bar and a sideways
- * phone's notch. 52px tall, over the 48px tap-target floor. The page gets
- * extra bottom room so the pill never sits over the last row's buttons.
+ * Floating Back pill on portal sub-pages (FloatingBackButton). Starts
+ * bottom-left, clear of the centered save toast; the insets keep it off an
+ * iPhone's home bar and a sideways phone's notch. Translucent at rest so the
+ * page shows through, solid while hovered, focused or dragged. It can be
+ * dragged anywhere (touch-action: none so the drag doesn't scroll the page);
+ * the component remembers where. 48px tall, the tap-target floor.
  * Bottom-sheet edit popovers (z 101) and dialogs cover it.
  */
 .floating-back {
@@ -3830,24 +3831,42 @@ html { -webkit-tap-highlight-color: transparent; }
   z-index: 90;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 52px;
-  min-width: 52px;
-  padding: 0 20px 0 16px;
+  gap: 6px;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 0 16px 0 12px;
   border-radius: 999px;
-  background: var(--scout-blue);
+  background: rgba(0, 63, 135, 0.55);
   color: var(--white);
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 16px;
+  font-size: 15px;
   text-decoration: none;
-  box-shadow: 0 4px 0 var(--scout-blue-dark), 0 10px 20px rgba(26, 26, 46, 0.25);
+  box-shadow: 0 2px 8px rgba(26, 26, 46, 0.18);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  opacity: 0.7;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
-.floating-back:hover { color: var(--white); text-decoration: none; filter: brightness(1.12); }
-.floating-back:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--scout-blue-dark), 0 6px 12px rgba(26, 26, 46, 0.25); }
+.floating-back:hover { color: var(--white); text-decoration: none; }
+.floating-back:focus-visible,
+.floating-back.is-dragging {
+  opacity: 1;
+  background: var(--scout-blue);
+}
+/* Only where there's a real hover: a phone's "sticky" hover after a tap would leave it solid. */
+@media (hover: hover) {
+  .floating-back:hover { opacity: 1; background: var(--scout-blue); }
+}
+.floating-back.is-dragging { cursor: grabbing; box-shadow: 0 10px 24px rgba(26, 26, 46, 0.3); transition: none; }
 .floating-back:focus-visible { outline: 3px solid var(--scout-gold); outline-offset: 3px; }
 @media screen {
-  .portal-shell:has(> .floating-back) .portal-main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .portal-shell:has(> .floating-back) .portal-main { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
 }
 @media print { .floating-back { display: none; } }
