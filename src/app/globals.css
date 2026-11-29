@@ -3814,3 +3814,40 @@ html { -webkit-tap-highlight-color: transparent; }
   .quick-entry-list { max-height: none; }
   .special-award-add > summary { min-height: 48px; display: flex; align-items: center; }
 }
+
+/*
+ * Floating Back pill on portal sub-pages (FloatingBackButton). Bottom-left so
+ * it stays clear of the centered save toast and the right-hand thumb zone's
+ * row actions; the insets keep it off an iPhone's home bar and a sideways
+ * phone's notch. 52px tall, over the 48px tap-target floor. The page gets
+ * extra bottom room so the pill never sits over the last row's buttons.
+ * Bottom-sheet edit popovers (z 101) and dialogs cover it.
+ */
+.floating-back {
+  position: fixed;
+  left: calc(16px + env(safe-area-inset-left));
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  z-index: 90;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  min-width: 52px;
+  padding: 0 20px 0 16px;
+  border-radius: 999px;
+  background: var(--scout-blue);
+  color: var(--white);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 16px;
+  text-decoration: none;
+  box-shadow: 0 4px 0 var(--scout-blue-dark), 0 10px 20px rgba(26, 26, 46, 0.25);
+  -webkit-tap-highlight-color: transparent;
+}
+.floating-back:hover { color: var(--white); text-decoration: none; filter: brightness(1.12); }
+.floating-back:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--scout-blue-dark), 0 6px 12px rgba(26, 26, 46, 0.25); }
+.floating-back:focus-visible { outline: 3px solid var(--scout-gold); outline-offset: 3px; }
+@media screen {
+  .portal-shell:has(> .floating-back) .portal-main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
+@media print { .floating-back { display: none; } }

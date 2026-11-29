@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { requireSession, homeForRole, isLedgerSession, isMasterAdminSession, raffleAccessFor } from "@/lib/authorize";
 import { getActiveSiteBanner } from "@/lib/siteBannerData";
 import PortalHeaderNav from "@/components/PortalHeaderNav";
+import FloatingBackButton from "@/components/FloatingBackButton";
 
 export default async function AuthedPortalLayout({
   children,
@@ -54,6 +55,9 @@ export default async function AuthedPortalLayout({
       <main className="portal-main">
         <div className="portal-container">{children}</div>
       </main>
+      <Suspense fallback={null}>
+        <FloatingBackButton home={homeForRole(session.role)} />
+      </Suspense>
     </div>
   );
 }
