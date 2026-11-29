@@ -20,12 +20,13 @@ export default async function DenSwitcher({
     .filter((d): d is NonNullable<typeof d> => !!d);
 
   return (
-    <div className="attendance-jump-links">
+    <div className="attendance-jump-links den-switcher">
       {ordered.map((den) => (
         <Link
           key={den.id}
           href={`${basePath}?denId=${den.id}`}
           className={den.id === currentDenId ? "active" : undefined}
+          aria-current={den.id === currentDenId ? "page" : undefined}
         >
           {denDisplayName(den.rank, den.scoutingYear, den.label)}
         </Link>

@@ -3786,6 +3786,32 @@ html { -webkit-tap-highlight-color: transparent; }
 .aa-tag.pa-purchased { color: #1f5c2a; background: #e3f1e5; cursor: default; }
 .pa-include-purchased { font-weight: 500; font-size: 14px; }
 
+/* Den picker on phones and touch screens: the same pills as every other portal tab bar
+   (SegmentedNav's .btn-small quiet / gold-for-selected), not the smaller blue jump links.
+   A mouse-driven computer keeps the original look. */
+@media screen and (max-width: 820px), screen and (pointer: coarse) {
+  .attendance-jump-links.den-switcher a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 7px 15px;
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 700;
+    border: 1.5px solid #c9d4e4;
+    border-radius: 8px;
+    box-shadow: none;
+    background: var(--white);
+    color: var(--scout-blue);
+  }
+  .attendance-jump-links.den-switcher a.active {
+    background: var(--scout-gold);
+    border-color: transparent;
+    color: var(--scout-blue-dark);
+  }
+}
+
 /* Awards page switcher: a plain .segmented tab bar (same 44px pills and 20px gap below as every other portal tab bar). */
 
 /* Scoutbook Plus Sync. */
