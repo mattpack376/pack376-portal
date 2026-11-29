@@ -46,9 +46,26 @@ export default function PortalHeaderNav({
     };
   }, []);
 
+  // Close the menu when the header switches to its wide, inline layout (an
+  // iPhone Duo unfolded, a phone or iPad rotated, an iPad window widened),
+  // so it doesn't reappear already open the next time the hamburger shows.
+  // The toggle's own visibility is the test, so this follows the CSS
+  // breakpoints without repeating them here.
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const closeIfInline = () => {
+      const toggle = toggleRef.current;
+      if (toggle && getComputedStyle(toggle).display === "none") setOpen(false);
+    };
+    window.addEventListener("resize", closeIfInline);
+    return () => window.removeEventListener("resize", closeIfInline);
+  }, [open]);
+
   return (
     <>
       <button
+        ref={toggleRef}
         className="portal-nav-toggle"
         aria-label="Toggle menu"
         aria-expanded={open}

@@ -1752,9 +1752,11 @@ details[open] > .event-toggle::before { transform: rotate(90deg); }
  * the two headers behave the same way on mobile instead of the portal one
  * just wrapping every link and the account row in place above the content.
  */
-/* Also hamburger on a touch phone turned sideways (up to 1100px wide but under
-   500px tall), where the wrapped nav + account rows took 225px of 390. */
-@media (max-width: 820px), (pointer: coarse) and (max-height: 500px) and (max-width: 1100px) {
+/* Also the menu button on every touch screen, whatever its width (iPads in both
+   orientations, an unfolded iPhone Duo, Android tablets, a phone turned sideways):
+   the full nav wrapped to a 192-244px pinned header there, up to 40% of the screen.
+   A mouse-driven computer keeps the full nav. */
+@media (max-width: 820px), (pointer: coarse) {
   .portal-nav-toggle { display: block; }
   .portal-collapsible {
     position: absolute;
@@ -3104,7 +3106,7 @@ button.raffle-box:focus-visible { outline: 3px solid var(--scout-blue-light); ou
     box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
   }
 }
-@media screen and (min-width: 641px) and (max-width: 820px), screen and (pointer: coarse) and (max-height: 500px) and (min-width: 821px) and (max-width: 1100px) {
+@media screen and (min-width: 641px) and (max-width: 820px), screen and (pointer: coarse) and (min-width: 821px) {
   .portal-collapsible {
     left: auto;
     right: 16px;
@@ -3210,11 +3212,6 @@ button.raffle-box:focus-visible { outline: 3px solid var(--scout-blue-light); ou
   .footer-grid ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
 }
 
-/* Full nav rows on touch devices wide enough to keep them (iPad landscape): finger-sized items. */
-@media screen and (pointer: coarse) and (min-width: 821px) and (min-height: 501px) {
-  .portal-nav a,
-  .portal-nav-group > button { display: inline-flex; align-items: center; min-height: 44px; }
-}
 @media screen and (pointer: coarse) and (min-width: 1101px) {
   .nav-links a { display: inline-flex; align-items: center; min-height: 44px; }
 }
@@ -3303,13 +3300,6 @@ button.raffle-box:focus-visible { outline: 3px solid var(--scout-blue-light); ou
   .leaders-group-head { position: static; }
 }
 
-/* admin-home-users: on a 320px phone the portal brand + hamburger needed ~297px of 288, so the toggle wrapped onto its own row (144px header). */
-@media (max-width: 360px) {
-  .portal-header-row { gap: 8px; }
-  .portal-header-row .brand { gap: 8px; min-width: 0; }
-  .portal-header-row .brand-badge { width: 48px; height: 48px; }
-  .portal-header-row .brand-text .pack-name { font-size: 20px; }
-}
 
 /* admin-home-users: a long button label (the Start-a-Fresh-Year delete button) ran off a 320px phone because .btn never wraps. */
 @media (max-width: 640px) {
@@ -3361,11 +3351,11 @@ button.raffle-box:focus-visible { outline: 3px solid var(--scout-blue-light); ou
   /* The only way out of a dead reset link: a finger-sized, visibly tappable link. */
   .login-card p.sub a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; color: var(--scout-blue); font-weight: 600; text-decoration: underline; }
 }
-/* Portal header on a 320px phone: logo + "Pack 376 Portal" + 44px menu button + gaps need ~328px, so the
+/* Portal header on a 320-360px phone: logo + "Pack 376 Portal" + 44px menu button + gaps need ~328px, so the
    menu button dropped to its own row (144px header). Slim the brand a little so they share one row. */
-@media screen and (max-width: 359px) {
+@media screen and (max-width: 360px) {
   .portal-header-row { flex-wrap: nowrap; gap: 8px; }
-  .portal-header-row .brand { min-width: 0; gap: 10px; }
+  .portal-header-row .brand { min-width: 0; gap: 8px; }
   .portal-header-row .brand-badge { width: 48px; height: 48px; }
   .portal-header-row .brand-text .pack-name { font-size: 19px; }
   .portal-nav-toggle { flex-shrink: 0; }
