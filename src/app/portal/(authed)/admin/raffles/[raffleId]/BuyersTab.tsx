@@ -252,7 +252,7 @@ export default function BuyersTab({
       )}
 
       {canEdit && !boardLocked && (
-        <div className="info-card" style={{ maxWidth: 560 }}>
+        <div className="info-card card-wide">
           <h3>Add a New Buyer by Box Number</h3>
           <p>
             For someone who isn&apos;t on the list yet, when it&apos;s quicker to type the numbers than to pick them on

@@ -53,7 +53,7 @@ export default async function AdminScoutDuesPage({
         </form>
       )}
 
-      <div className="info-card" style={{ maxWidth: 420, marginBottom: 24 }}>
+      <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
         <h3>Balance</h3>
         {amountCents === null ? (
           <p>The season fee hasn&apos;t been set yet for {scoutingYear}.</p>
@@ -67,7 +67,7 @@ export default async function AdminScoutDuesPage({
         )}
       </div>
 
-      <div className="info-card" style={{ maxWidth: 420, marginBottom: 24 }}>
+      <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
         <h3>Custom Rate (Sibling Discount, etc.)</h3>
         <p>
           Standard fee is {standardAmountCents === null ? "not set" : formatCents(standardAmountCents)}.
@@ -96,7 +96,7 @@ export default async function AdminScoutDuesPage({
       </div>
 
       {canEdit && (
-      <div className="info-card" style={{ maxWidth: 420, marginBottom: 24 }}>
+      <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
         <h3>Record a Payment</h3>
         <form action={addDuesPaymentAction} style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }}>
           <input type="hidden" name="scoutId" value={scout.id} />

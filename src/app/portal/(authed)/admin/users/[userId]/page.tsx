@@ -128,12 +128,12 @@ export default async function ManageUserPage({
       ) : null}
 
       {roleEditable ? (
-        <div className="info-card" style={{ marginBottom: 24, maxWidth: 420 }}>
+        <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
           <h3>Permission Level</h3>
           <ManageUserRoleForm userId={user.id} role={user.role as AssignableRole} allowAdmin={viewerIsMaster} />
         </div>
       ) : !masterAccount ? (
-        <div className="info-card" style={{ marginBottom: 24, maxWidth: 420 }}>
+        <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
           <h3>Permission Level</h3>
           <p>
             {ROLE_LABELS[user.role] ?? user.role}.{" "}
@@ -147,7 +147,7 @@ export default async function ManageUserPage({
       {detailsEditable ? (
       <>
 
-      <div className="info-card" style={{ marginBottom: 24, maxWidth: 420 }}>
+      <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
         <h3>Display Name</h3>
         <form action={updateUserDisplayNameAction} style={{ display: "flex", gap: 10, alignItems: "flex-end" }}>
           <input type="hidden" name="userId" value={user.id} />
@@ -159,7 +159,7 @@ export default async function ManageUserPage({
         </form>
       </div>
 
-      <div className="info-card" style={{ marginBottom: 24, maxWidth: 420 }}>
+      <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
         <h3>Contact Email</h3>
         <p>When set, password resets and new-account credentials are emailed here instead of shown on screen.</p>
         <form action={updateUserEmailAction} style={{ display: "flex", gap: 10, alignItems: "flex-end" }}>
@@ -172,7 +172,7 @@ export default async function ManageUserPage({
         </form>
       </div>
 
-      <div className="info-card" style={{ marginBottom: 24, maxWidth: 420 }}>
+      <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
         <h3>Phone Number</h3>
         <form action={updateUserPhoneAction} style={{ display: "flex", gap: 10, alignItems: "flex-end" }}>
           <input type="hidden" name="userId" value={user.id} />
@@ -185,7 +185,7 @@ export default async function ManageUserPage({
       </div>
       </>
       ) : (
-        <div className="info-card" style={{ marginBottom: 24, maxWidth: 420 }}>
+        <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
           <h3>Contact</h3>
           <p>
             {user.email ?? "No email on file"} · {user.phone ?? "No phone on file"}
@@ -194,7 +194,7 @@ export default async function ManageUserPage({
       )}
 
       {(activeSwitchable || !user.active) && (
-        <div className="info-card" style={{ marginBottom: 24, maxWidth: 420 }}>
+        <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
           <h3>{user.active ? "Active Account" : "Inactive Account"}</h3>
           <p>
             {user.active
@@ -285,7 +285,7 @@ export default async function ManageUserPage({
         </div>
       )}
 
-      <div className="info-card" style={{ marginBottom: 24, maxWidth: 560 }}>
+      <div className="info-card card-wide" style={{ marginBottom: 24 }}>
         <h3>Linked Children</h3>
         <p className="form-note" style={{ marginBottom: 16 }}>
           For staff who are also parents in the pack. Linking a scout here lets this account open My Family and

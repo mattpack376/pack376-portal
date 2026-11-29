@@ -54,7 +54,7 @@ export default async function ManageScoutPage({
       </div>
 
       {graduated ? (
-        <div className="info-card" style={{ marginBottom: 24, maxWidth: 420 }}>
+        <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
           <h3>Graduated</h3>
           <p style={{ marginBottom: 0 }}>
             Crossed over from Arrow of Light{scout.crossedOverTo ? ` to ${scout.crossedOverTo}` : ""}. Their record is kept
@@ -62,7 +62,7 @@ export default async function ManageScoutPage({
           </p>
         </div>
       ) : (
-      <div className="info-card" style={{ marginBottom: 24, maxWidth: 420 }}>
+      <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
         <h3>{scout.active ? "Active Scout" : "Inactive Scout"}</h3>
         <p>
           {scout.active
@@ -89,7 +89,7 @@ export default async function ManageScoutPage({
       </div>
       )}
 
-      <div className="info-card" style={{ marginBottom: 24, maxWidth: 420 }}>
+      <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
         <h3>Scout Info</h3>
         <form action={updateScoutAction}>
           <input type="hidden" name="scoutId" value={scout.id} />
@@ -138,7 +138,7 @@ export default async function ManageScoutPage({
         </form>
       </div>
 
-      <div className="info-card" style={{ marginBottom: 24, maxWidth: 420 }}>
+      <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
         <h3>Household</h3>
         {scout.household ? (
           <p style={{ marginBottom: 0 }}>

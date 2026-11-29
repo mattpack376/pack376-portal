@@ -19,7 +19,7 @@ export default function NewDenPage() {
         <p>Add a den for a rank + scouting year, and optionally set up its shared login right away.</p>
       </div>
 
-      <div className="info-card" style={{ maxWidth: 480 }}>
+      <div className="info-card card-narrow">
         {state?.invite ? (
           <>
             <p>Den created!</p>

@@ -147,7 +147,7 @@ export default async function AdminEventDetailPage({
       </div>
 
       {canEdit && (
-      <div className="info-card" style={{ maxWidth: 460, marginBottom: 24 }}>
+      <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
         <h3>Edit Event Details</h3>
         {/* TripAdminForm, not a bare form: a refused flyer or a mistake in a field
             is shown here, with what was typed put back, instead of on the
@@ -318,7 +318,7 @@ export default async function AdminEventDetailPage({
       )}
 
       {canEdit && (
-      <div className="info-card" style={{ maxWidth: 460, marginBottom: 32 }}>
+      <div className="info-card card-narrow" style={{ marginBottom: 32 }}>
         <h3>Register Scouts</h3>
         {availableDens.length === 0 ? (
           <p style={{ marginBottom: 0 }}>Every scout is already registered for this event.</p>
@@ -431,7 +431,7 @@ export default async function AdminEventDetailPage({
       )}
 
       {canEdit && (
-      <div className="info-card" style={{ maxWidth: 460 }}>
+      <div className="info-card card-narrow">
         <h3>Register a Guest Group</h3>
         <ActionForm action={addGuestGroupAction}>
           <input type="hidden" name="eventId" value={event.id} />

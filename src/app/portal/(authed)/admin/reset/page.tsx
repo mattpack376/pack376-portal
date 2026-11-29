@@ -55,7 +55,7 @@ export default async function AdminResetPage() {
         </p>
       </div>
 
-      <div className="info-card" style={{ maxWidth: 480, borderTop: "6px solid var(--carnival-red)" }}>
+      <div className="info-card card-narrow" style={{ borderTop: "6px solid var(--carnival-red)" }}>
         {scoutingYears.length > 0 && (
           <ul style={{ margin: "0 0 16px", paddingLeft: 20 }}>
             {scoutingYears.map((year) => (

@@ -49,7 +49,7 @@ export default async function AdminEventRegistrationPage({
         </p>
       </div>
 
-      <div className="info-card" style={{ maxWidth: 420, marginBottom: 24 }}>
+      <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
         <h3>Balance</h3>
         <p>
           Paid {formatCents(reg.paidCents)} of {formatCents(reg.amountOwedCents)}
@@ -86,7 +86,7 @@ export default async function AdminEventRegistrationPage({
       </div>
 
       {canEdit && (
-      <div className="info-card" style={{ maxWidth: 420, marginBottom: 24 }}>
+      <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
         <h3>Record a Payment</h3>
         <ActionForm action={addEventPaymentAction}>
           <input type="hidden" name="registrationId" value={reg.id} />

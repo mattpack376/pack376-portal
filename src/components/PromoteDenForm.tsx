@@ -29,7 +29,7 @@ export default function PromoteDenForm({
 
   if (state?.invite) {
     return (
-      <div className="info-card" style={{ maxWidth: 520 }}>
+      <div className="info-card card-narrow">
         <p>
           {fromLabel} promoted to {toLabel}!
         </p>
@@ -42,7 +42,7 @@ export default function PromoteDenForm({
   }
 
   return (
-    <div className="info-card" style={{ maxWidth: 520 }}>
+    <div className="info-card card-narrow">
       <p>
         <strong>{fromLabel}</strong> → <strong>{toLabel}</strong>
       </p>

@@ -28,7 +28,7 @@ export default async function EditCalendarEventPage({ params }: { params: Promis
         </p>
       </div>
 
-      <div className="info-card" style={{ maxWidth: 640 }}>
+      <div className="info-card card-wide">
         {!event.visible && (
           <span className="badge-pill badge-pending" style={{ display: "inline-block", marginBottom: 12 }}>
             Hidden from site

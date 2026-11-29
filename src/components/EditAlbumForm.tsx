@@ -21,7 +21,7 @@ export default function EditAlbumForm({
   const { state, formAction, pending, formRef } = useAlbumFormAction(updateAlbumAction);
 
   return (
-    <div className="info-card" style={{ maxWidth: 480 }}>
+    <div className="info-card card-narrow">
       <form ref={formRef} action={formAction}>
         <input type="hidden" name="albumId" value={album.id} />
         <div className="form-field">

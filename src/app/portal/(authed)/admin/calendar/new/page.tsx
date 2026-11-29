@@ -15,7 +15,7 @@ export default async function NewCalendarEventPage() {
           <Link href="/portal/admin/calendar">← Back to the calendar</Link>
         </p>
       </div>
-      <div className="info-card" style={{ maxWidth: 640 }}>
+      <div className="info-card card-wide">
         <form action={createCalendarEventAction}>
           <CalendarEventForm idPrefix="new" />
           <button type="submit" className="btn btn-primary">

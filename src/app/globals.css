@@ -1225,6 +1225,10 @@ section { padding: 64px 0; }
   box-shadow: var(--shadow-card);
   padding: 28px;
 }
+/* The two form-card widths: a short form (a name, a date, a few fields) and a longer
+   one (a calendar event, an import). Full width on a phone either way. */
+.info-card.card-narrow { max-width: 480px; }
+.info-card.card-wide { max-width: 640px; }
 
 /*
  * Inline "Edit" trigger (a <details>/<summary> pair) used in admin list

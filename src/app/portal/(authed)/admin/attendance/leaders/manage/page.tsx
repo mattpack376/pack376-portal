@@ -206,7 +206,7 @@ export default async function ManageAdultLeadersPage({
         />
       </div>
 
-      <div className="info-card" style={{ maxWidth: 480, marginBottom: 24 }}>
+      <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
         <h3>Add Someone</h3>
         <form action={createAdultLeaderAction}>
           <LeaderFields idPrefix="new" accounts={accounts} />

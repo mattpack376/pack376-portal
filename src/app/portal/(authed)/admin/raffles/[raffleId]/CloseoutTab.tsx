@@ -261,7 +261,7 @@ export default function CloseoutTab({
 
       {canEdit && (
         <CollapsibleGroup label="Raffle Settings" defaultOpen={false}>
-          <div className="info-card" style={{ maxWidth: 460, marginTop: 10, marginBottom: 24 }}>
+          <div className="info-card card-narrow" style={{ marginTop: 10, marginBottom: 24 }}>
             <ActionForm action={updateRaffleAction}>
               <input type="hidden" name="raffleId" value={raffle.id} />
               {/* The settings this form was filled in with, so a save can't put back ones another Admin changed since. */}
@@ -318,7 +318,7 @@ export default function CloseoutTab({
 
       {isMasterAdmin && (
         <CollapsibleGroup label="Delete This Raffle" defaultOpen={false}>
-          <div className="info-card" style={{ maxWidth: 460, marginTop: 10 }}>
+          <div className="info-card card-narrow" style={{ marginTop: 10 }}>
             <p>
               Deletes the raffle with every buyer, box and payment in it. Only for one created by mistake — a finished
               raffle should be closed, not deleted.

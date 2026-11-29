@@ -69,7 +69,7 @@ export default async function AdminGuestGroupPage({
         </p>
       </div>
 
-      <div className="info-card" style={{ maxWidth: 420, marginBottom: 24 }}>
+      <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
         <h3>Details &amp; Balance</h3>
         <p>
           Paid {formatCents(group.paidCents)} of {formatCents(group.amountOwedCents)}
@@ -139,7 +139,7 @@ export default async function AdminGuestGroupPage({
       </div>
 
       {canEdit && (
-      <div className="info-card" style={{ maxWidth: 420, marginBottom: 24 }}>
+      <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
         <h3>Record a Payment</h3>
         <ActionForm action={addGuestGroupPaymentAction}>
           <input type="hidden" name="guestGroupId" value={group.id} />

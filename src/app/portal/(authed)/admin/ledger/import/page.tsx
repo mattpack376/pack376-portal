@@ -134,7 +134,7 @@ export default async function LedgerImportPage() {
         </div>
       )}
 
-      <div className="info-card" style={{ maxWidth: 560 }}>
+      <div className="info-card card-wide">
         <h3>Google Sheet Copy</h3>
         <p>
           The portal keeps a copy of the ledger in its own tab of the pack&apos;s Google Sheet, and never changes any

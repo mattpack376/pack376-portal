@@ -42,7 +42,7 @@ export default async function AdminHouseholdsPage() {
 
       <UsersSubNav active="households" />
 
-      <div className="info-card" style={{ maxWidth: 420, marginBottom: 24 }}>
+      <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
         <h3>New Household</h3>
         <form action={createHouseholdAction} style={{ display: "flex", gap: 10, alignItems: "flex-end" }}>
           <div className="form-field" style={{ marginBottom: 0, flex: 1 }}>

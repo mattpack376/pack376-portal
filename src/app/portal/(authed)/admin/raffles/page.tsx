@@ -144,7 +144,7 @@ export default async function AdminRafflesPage() {
 
       {canEdit && (
         <>
-          <div className="info-card" style={{ maxWidth: 460, marginBottom: 24 }}>
+          <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
             <h3>Start a New Raffle</h3>
             <ActionForm action={createRaffleAction}>
               <div className="form-field">
@@ -181,7 +181,7 @@ export default async function AdminRafflesPage() {
             </ActionForm>
           </div>
 
-          <div className="info-card" style={{ maxWidth: 620, marginBottom: 24 }}>
+          <div className="info-card card-wide" style={{ marginBottom: 24 }}>
             <h3>Raffle Helpers</h3>
             <p>
               People you want working a raffle with you, without making them Admins. A helper can open the raffles,
@@ -269,7 +269,7 @@ export default async function AdminRafflesPage() {
           </div>
 
           <CollapsibleGroup label="Import a Past Raffle" defaultOpen={false}>
-            <div className="info-card" style={{ maxWidth: 460, marginTop: 10 }}>
+            <div className="info-card card-narrow" style={{ marginTop: 10 }}>
               <p>
                 For a raffle that was already run before this page existed. Choose its record file and the whole raffle
                 — buyers, boxes, payments and the winner — is added as one finished record.

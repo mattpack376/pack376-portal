@@ -112,7 +112,7 @@ export default async function AdminParentAccountsPage() {
       </table>
       </div>
 
-      <div className="info-card" style={{ maxWidth: 460, marginTop: 24 }}>
+      <div className="info-card card-narrow" style={{ marginTop: 24 }}>
         <h3>Create a Parent Account</h3>
         <p className="form-note" style={{ marginBottom: 16 }}>
           For a guardian who isn&apos;t on a scout&apos;s roster contacts yet, or who needs a second login. If they

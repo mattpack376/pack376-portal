@@ -95,7 +95,7 @@ export default async function AdminUsersPage() {
       </table>
       </div>
 
-      <div className="info-card" style={{ maxWidth: 420 }}>
+      <div className="info-card card-narrow">
         <h3>Add a Staff Account</h3>
         {!viewerIsMaster && (
           <p className="form-note" style={{ marginTop: 0 }}>
@@ -105,7 +105,7 @@ export default async function AdminUsersPage() {
         <CreateAdminForm canCreateAdmins={viewerIsMaster} />
       </div>
 
-      <div className="info-card" style={{ maxWidth: 420, marginTop: 16 }}>
+      <div className="info-card card-narrow" style={{ marginTop: 16 }}>
         <h3>Committee Members &amp; Leaders Without a Login</h3>
         <p style={{ marginTop: 0 }}>
           Not everyone needs portal access. Add them to the Leaders &amp; Committee list with an email and phone

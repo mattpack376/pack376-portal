@@ -16,7 +16,7 @@ export default function NewAlbumPage() {
         <p>Add the event and a cover photo. Once it&apos;s saved, open it with Edit to upload the event photos.</p>
       </div>
 
-      <div className="info-card" style={{ maxWidth: 480 }}>
+      <div className="info-card card-narrow">
         <form ref={formRef} action={formAction}>
           <div className="form-field">
             <label htmlFor="title">Event Title</label>

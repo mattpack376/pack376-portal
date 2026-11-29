@@ -178,7 +178,7 @@ export default async function LedgerCategoriesPage() {
         </table>
       </div>
 
-      <div className="info-card" style={{ maxWidth: 560 }}>
+      <div className="info-card card-wide">
         <h3>Add a Category</h3>
         <TripAdminForm action={createLedgerCategoryAction}>
           <div className="form-row" style={{ alignItems: "flex-end" }}>

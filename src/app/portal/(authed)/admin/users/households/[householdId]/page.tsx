@@ -63,7 +63,7 @@ export default async function ManageHouseholdPage({
         <h2>{household.name || "Unnamed Household"}</h2>
       </div>
 
-      <div className="info-card" style={{ marginBottom: 24, maxWidth: 420 }}>
+      <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
         <h3>Name</h3>
         <form action={renameHouseholdAction} style={{ display: "flex", gap: 10, alignItems: "flex-end" }}>
           <input type="hidden" name="householdId" value={household.id} />

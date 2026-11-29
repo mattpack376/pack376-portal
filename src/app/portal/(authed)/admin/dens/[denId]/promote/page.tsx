@@ -49,7 +49,7 @@ export default async function PromoteDenPage({
             adventure, requirement, attendance mark and dues payment — stays, read-only, on their transcript.
           </p>
         </div>
-        <div className="info-card" style={{ maxWidth: 520 }}>
+        <div className="info-card card-narrow">
           <GraduateDenForm denId={den.id} denName={denName} scouts={scouts} today={todayDateOnlyString()} />
         </div>
       </>

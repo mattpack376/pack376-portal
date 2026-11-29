@@ -68,7 +68,7 @@ export default async function HomepageEventsAdminPage() {
         </p>
       </div>
 
-      <div className="info-card" style={{ maxWidth: 480, marginBottom: 20 }}>
+      <div className="info-card card-narrow" style={{ marginBottom: 20 }}>
         <h3>Top Banner</h3>
         <p className="form-note" style={{ marginTop: 0, marginBottom: 16 }}>
           A short, urgent notice in a black bar with yellow text, shown just below the header on every page of the
@@ -180,7 +180,7 @@ export default async function HomepageEventsAdminPage() {
         <p>Events drop off on their own once their sort date has passed — no need to delete old ones.</p>
       </div>
 
-      <div className="info-card" style={{ maxWidth: 480, marginBottom: 24 }}>
+      <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
         <h3>Add an Event</h3>
         <form action={createHomepageEventAction}>
           <div className="form-field">

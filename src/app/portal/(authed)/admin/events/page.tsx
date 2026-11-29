@@ -92,7 +92,7 @@ export default async function AdminEventsPage() {
       )}
 
       {canEdit && (
-      <div className="info-card" style={{ maxWidth: 460 }}>
+      <div className="info-card card-narrow">
         <h3>Add an Event</h3>
         <ActionForm action={createEventAction}>
           <div className="form-field">

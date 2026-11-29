@@ -333,7 +333,7 @@ export default function PaymentsTab({
       )}
       {canManage && (
         <CollapsibleGroup label="Record Money You Can't Place Yet" defaultOpen={false}>
-          <div className="info-card" style={{ maxWidth: 560, marginTop: 10 }}>
+          <div className="info-card card-wide" style={{ marginTop: 10 }}>
             <p>
               For a Zelle from a name you don&apos;t recognize. It counts as collected right away, and you match it
               to a buyer once you know whose boxes it&apos;s for.
