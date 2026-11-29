@@ -151,6 +151,8 @@ section { padding: 64px 0; }
 
 /* Android only (FileExportButton): an export button with "Save to phone instead" under it. */
 .export-save-wrap { display: inline-flex; flex-direction: column; align-items: flex-start; }
+/* Its row-mates keep their own height instead of stretching to the button + link (an 88px "Manage List" beside it). */
+:has(> .export-save-wrap) { align-items: flex-start; }
 .export-save-link {
   display: inline-flex;
   align-items: center;
@@ -3628,7 +3630,7 @@ html { -webkit-tap-highlight-color: transparent; }
 .pa-bar { position: sticky; top: calc(var(--portal-header-h, 0px) + 8px); z-index: 5; margin-bottom: 16px; padding: 14px 20px; }
 .pa-bar-tools { margin-top: 10px; gap: 14px; }
 .pa-skip-preview { margin-top: 8px; color: #7a5200; }
-.pa-view-switch { margin-bottom: 16px; align-items: center; }
+.pa-view-switch { align-items: center; }
 .pa-group-check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; }
 /* padding: 0 — the public site's `section { padding: 64px 0 }` left a big gap above each den. */
 .pa-den { margin-bottom: 24px; padding: 0; }
@@ -3677,7 +3679,7 @@ html { -webkit-tap-highlight-color: transparent; }
   .pa-bar { position: static; padding: 14px 16px; }
   /* :has() matches the global 44px checkbox-row rule's specificity so these win. */
   .pa-items label:has(> input[type="checkbox"]), label.pa-group-check:has(> input[type="checkbox"]) { min-height: 48px; align-items: center; }
-  .pa-bar .btn, .pa-view-switch .btn { min-height: var(--control-height); }
+  .pa-bar .btn { min-height: var(--control-height); }
   .pa-bar .form-field { flex: 1 1 100%; }
   .pa-bar .form-field .btn { width: 100%; }
   .pa-items input[type="checkbox"], .pa-group-check input[type="checkbox"], .pa-award .aa-scout input[type="checkbox"] {
@@ -3766,8 +3768,7 @@ html { -webkit-tap-highlight-color: transparent; }
 .aa-tag.pa-purchased { color: #1f5c2a; background: #e3f1e5; cursor: default; }
 .pa-include-purchased { font-weight: 500; font-size: 14px; }
 
-/* Awards page switcher. */
-.awards-tabs { margin-bottom: 16px; }
+/* Awards page switcher: a plain .segmented tab bar (same 44px pills and 20px gap below as every other portal tab bar). */
 
 /* Scoutbook Plus Sync. */
 .sb-scout-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
@@ -3775,6 +3776,8 @@ html { -webkit-tap-highlight-color: transparent; }
 .sb-id .aa-tag { margin: 0; }
 .sb-readonly-item { padding: 8px 0; }
 .sb-missing-filter .pa-group-check { white-space: nowrap; min-height: 48px; }
+/* Size the one-line checkbox field by its label, so on a narrow phone it wraps to its own line instead of running past the screen edge (Safari kept it at the 160px minimum). */
+.form-row > .form-field.sb-missing-filter { flex-basis: auto; }
 .aa-metric .sb-show-missing {
   display: inline-flex;
   align-items: center;
@@ -3799,7 +3802,7 @@ html { -webkit-tap-highlight-color: transparent; }
   /* label…:has() beats the global 44px checkbox-row rule's specificity. */
   label.quick-entry-choice:has(> input), .quick-entry-list label:has(> input[type="checkbox"]), .sa-actions .btn, .special-awards form .btn { min-height: 48px; align-items: center; }
   .quick-entry-choice input, .quick-entry-list input[type="checkbox"] { width: 22px; height: 22px; flex-shrink: 0; margin: 0; accent-color: var(--scout-blue); }
-  .quick-entry-actions .btn, .quick-entry-tools .btn, .sa-actions .btn, .awards-tabs .btn { min-height: var(--control-height); }
+  .quick-entry-actions .btn, .quick-entry-tools .btn, .sa-actions .btn { min-height: var(--control-height); }
   .quick-entry-actions .btn { flex: 1 1 100%; }
   .quick-entry-list { max-height: none; }
   .special-award-add > summary { min-height: 48px; display: flex; align-items: center; }
