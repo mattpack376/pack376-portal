@@ -83,7 +83,7 @@ export default function FloatingBackButton({ home }: { home: string }) {
 
   return (
     <Link className="floating-back no-print" href={fallbackBackHref(pathname, home)} onClick={goBack} aria-label="Go back" title="Go back">
-      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M19 12H5M12 19l-7-7 7-7" />
       </svg>
     </Link>
