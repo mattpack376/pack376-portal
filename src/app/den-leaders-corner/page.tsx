@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import Image from "next/image";
 import Header from "@/components/Header";
 import SiteBanner from "@/components/SiteBanner";
@@ -13,9 +12,8 @@ export const revalidate = 300;
 export const metadata: Metadata = {
   title: "Den Leaders' Corner — Pack 376",
   description:
-    "Meet the pack leadership and den leaders of Pack 376, plus leader resources — rosters, forms, the pack calendar, and links to BSA tools.",
+    "Meet the pack leadership and den leaders of Pack 376.",
 };
-
 
 export default function DenLeadersCornerPage() {
   return (
@@ -183,45 +181,6 @@ export default function DenLeadersCornerPage() {
             </div>
           </div>
 
-        </div>
-      </section>
-
-      <section style={{ paddingTop: 8, background: "var(--white)" }}>
-        <div className="container">
-          <div className="section-head center">
-            <div className="eyebrow">Behind the Booth</div>
-            <h2>Leader Resources</h2>
-            <p>
-              Everything our den leaders, assistant leaders, and committee members need to run
-              a great pack — rosters, forms, and go-to links.
-            </p>
-          </div>
-          <div className="resource-grid">
-            <div className="resource-card">
-              <div className="icon-badge">💻</div>
-              <div>
-                <h3>Den Advancement Portal</h3>
-                <p>Track your den&apos;s adventure progress online — log in with your den&apos;s account.</p>
-                <a className="link" href="https://portal.pack376nyc.org" target="_blank" rel="noopener">Open the portal →</a>
-              </div>
-            </div>
-            <div className="resource-card">
-              <div className="icon-badge">🗓️</div>
-              <div>
-                <h3>Calendar of Events</h3>
-                <p>Every campout, pack night, meeting date, and Scout Sunday for the year — kept up to date as plans change.</p>
-                <Link className="link" href="/calendar">Open Live Calendar →</Link>
-              </div>
-            </div>
-            <div className="resource-card">
-              <div className="icon-badge">🧭</div>
-              <div>
-                <h3>BSA Program Resources</h3>
-                <p>Official Cub Scout program guides, adventure requirements, and leader training.</p>
-                <a className="link" href="https://www.scouting.org/programs/cub-scouts/" target="_blank" rel="noopener">Visit scouting.org →</a>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
