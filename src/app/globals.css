@@ -1208,6 +1208,21 @@ section { padding: 64px 0; }
   margin: 0 auto;
 }
 
+/* Copyright line (SiteCopyright): public footer, portal shell, login-style pages. */
+.site-copyright { margin: 0; color: inherit; font-size: 12.5px; line-height: 1.5; text-align: center; }
+.footer-bottom .site-copyright { margin-top: 6px; color: rgba(255,255,255,0.75); }
+.portal-footer {
+  padding: 16px 24px calc(20px + env(safe-area-inset-bottom));
+  border-top: 1px solid rgba(26, 26, 46, 0.12);
+  color: var(--ink-soft);
+}
+.login-footer { color: var(--white); padding-top: 24px; }
+/* Keep the last line out from under the pinned back-to-top button. */
+@media (max-width: 1240px) {
+  .footer-bottom { padding-bottom: calc(82px + env(safe-area-inset-bottom)); }
+}
+@media print { .portal-footer, .login-footer { display: none; } }
+
 /* ---------- Page hero (interior pages) ---------- */
 .page-hero {
   background: linear-gradient(180deg, var(--scout-blue) 0%, var(--scout-blue-light) 100%);
@@ -1839,12 +1854,13 @@ details[open] > .event-toggle::before { transform: rotate(90deg); }
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
   background: linear-gradient(180deg, var(--scout-blue) 0%, var(--scout-blue-light) 100%);
   padding: 24px;
 }
 .login-card {
+  margin: auto 0;
   background: var(--white);
   border-radius: var(--radius);
   box-shadow: var(--shadow-pop);
@@ -3893,6 +3909,6 @@ html { -webkit-tap-highlight-color: transparent; }
 .floating-back:focus-visible { opacity: 1; outline: 3px solid var(--scout-blue-light); outline-offset: 3px; }
 
 @media screen {
-  .portal-shell:has(> .floating-back) .portal-main { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .portal-shell:has(> .floating-back) .portal-footer { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
 @media print { .floating-back { display: none; } }

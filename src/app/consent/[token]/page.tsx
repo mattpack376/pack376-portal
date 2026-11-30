@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import SiteCopyright from "@/components/SiteCopyright";
 import { prisma } from "@/lib/prisma";
 import PhotoConsentForm from "@/components/PhotoConsentForm";
 import { toDateOnlyString, todayDateOnlyString } from "@/lib/dateOnly";
@@ -45,6 +46,9 @@ export default async function PhotoConsentPage({ params }: { params: Promise<{ t
           <div className="form-error">This link isn&apos;t valid. Ask your den leader for a new one.</div>
         )}
       </div>
+      <footer className="login-footer">
+        <SiteCopyright />
+      </footer>
     </div>
   );
 }

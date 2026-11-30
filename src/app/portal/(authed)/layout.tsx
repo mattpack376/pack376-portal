@@ -5,6 +5,7 @@ import { requireSession, homeForRole, isLedgerSession, isMasterAdminSession, raf
 import { getActiveSiteBanner } from "@/lib/siteBannerData";
 import PortalHeaderNav from "@/components/PortalHeaderNav";
 import FloatingBackButton from "@/components/FloatingBackButton";
+import SiteCopyright from "@/components/SiteCopyright";
 
 export default async function AuthedPortalLayout({
   children,
@@ -55,6 +56,9 @@ export default async function AuthedPortalLayout({
       <main className="portal-main">
         <div className="portal-container">{children}</div>
       </main>
+      <footer className="portal-footer">
+        <SiteCopyright />
+      </footer>
       <Suspense fallback={null}>
         <FloatingBackButton home={homeForRole(session.role)} />
       </Suspense>

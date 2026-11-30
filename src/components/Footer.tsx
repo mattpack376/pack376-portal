@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import BackToTopButton from "@/components/BackToTopButton";
+import SiteCopyright from "@/components/SiteCopyright";
 
 export default function Footer() {
   const year = new Date().getFullYear();
@@ -63,6 +64,7 @@ export default function Footer() {
       </div>
       <div className="footer-bottom">
         © {year} Cub Scout Pack 376 · Brooklyn, NY · Registration fees apply
+        <SiteCopyright />
       </div>
     </footer>
     <BackToTopButton />

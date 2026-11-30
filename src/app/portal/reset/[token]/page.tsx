@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import SiteCopyright from "@/components/SiteCopyright";
 import { resetLinkStatus } from "@/lib/resetTokens";
 import SetPasswordForm, { DeadLinkNotice } from "@/components/SetPasswordForm";
 
@@ -24,6 +25,9 @@ export default async function ResetPasswordPage({ params }: { params: Promise<{ 
             submit finds the link dead, to the same view a dead link gets here. */}
         {status === "usable" ? <SetPasswordForm token={token} /> : <DeadLinkNotice reason={status} />}
       </div>
+      <footer className="login-footer">
+        <SiteCopyright />
+      </footer>
     </div>
   );
 }

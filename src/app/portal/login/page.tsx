@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import Image from "next/image";
+import SiteCopyright from "@/components/SiteCopyright";
 import { loginAction, type LoginState } from "./actions";
 import LoginView from "./LoginView";
 
@@ -24,6 +25,9 @@ export default function LoginPage() {
 
         <LoginView state={state} formAction={formAction} pending={pending} />
       </div>
+      <footer className="login-footer">
+        <SiteCopyright />
+      </footer>
     </div>
   );
 }
