@@ -18,8 +18,8 @@ const PARENT_GUIDES = [
   { grade: "Kindergarten", name: "Lion", icon: "🦁", file: "lion-parent-guide-2026-2027.pdf", blurb: "For our youngest Scouts — a parent or adult partner joins every den meeting and outing." },
   { grade: "1st Grade", name: "Tiger", icon: "🐯", file: "tiger-parent-guide-2026-2027.pdf", blurb: "Teamwork, outdoor basics, healthy habits, and family participation throughout the year." },
   { grade: "2nd Grade", name: "Wolf", icon: "🐺", file: "wolf-parent-guide-2026-2027.pdf", blurb: "More independence, outdoor skills, citizenship, safety, and items completed at home." },
-  { grade: "3rd Grade", name: "Bear", icon: "🐻", file: "bear-parent-guide-2026-2027.pdf", blurb: "Longer walks, increased responsibility, practical skills, citizenship, and optional pocketknife work." },
-  { grade: "4th Grade", name: "Webelos", icon: "🧭", file: "webelos-parent-guide-2026-2027.pdf", blurb: "A more independent year featuring a two-mile walk, first aid, and prep for Arrow of Light." },
+  { grade: "3rd Grade", name: "Bear", icon: "🐻", file: "bear-parent-guide-2026-2027.pdf", blurb: "Longer walks, increased responsibility, practical skills, citizenship, and an optional Whittling elective (required before using a knife)." },
+  { grade: "4th Grade", name: "Webelos", icon: "🧭", file: "webelos-parent-guide-2026-2027.pdf", blurb: "A more independent year featuring a two-mile walk, first aid, and real-world citizenship." },
   { grade: "5th Grade", name: "Arrow of Light", icon: "🏹", file: "arrow-of-light-parent-guide-2026-2027.pdf", blurb: "The final Cub Scout year: an overnight campout, service, first aid, and prep for Scouts BSA." },
 ];
 
