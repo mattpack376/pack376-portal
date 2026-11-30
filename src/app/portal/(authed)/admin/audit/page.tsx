@@ -14,24 +14,14 @@ import {
   parseAuditRoleFilter,
   type AuditTab,
 } from "@/lib/auditLogData";
-import { OWN_ACCOUNT_USERNAMES, parseOwnAccountsView, type OwnAccountsView } from "@/lib/ownAccounts";
 import SegmentedNav from "@/components/SegmentedNav";
 import { ADVANCEMENT_AUDIT_RETENTION_MONTHS, AUDIT_RETENTION_MONTHS } from "@/lib/audit";
-
-/** The own-accounts control, in order. See src/lib/ownAccounts.ts. */
-const MINE_LABELS: Record<OwnAccountsView, string> = {
-  hide: "Hide my accounts",
-  show: "Show everyone",
-  only: "Only my accounts",
-};
 
 /**
  * The full history of changes made through the portal, split into tabs by
  * type — Main, Sign-ins, Failed Sign-ins, Security, Attendance, Dues & Payments,
  * Trips (Camp Conron, Cyclones Overnight), 50/50 Raffles, plus an "All activity" list (see AUDIT_TABS in
- * src/lib/auditLogData.ts). Entries by the master admin's own accounts are
- * hidden on every tab until asked for (`mine`), except failed and blocked
- * sign-ins on them; nothing about what is recorded changes.
+ * src/lib/auditLogData.ts).
  *
  * Master admins only (requireMasterAdminSession), matching the Danger Zone
  * reset page: a log that the people it records can edit their own way out of
@@ -52,7 +42,6 @@ export default async function AuditLogPage({
     ip?: string;
     page?: string;
     per?: string;
-    mine?: string;
   }>;
 }) {
   await requireMasterAdminSession();
@@ -61,27 +50,23 @@ export default async function AuditLogPage({
   const view: AuditTab = isAuditTab(params.view) ? params.view : "main";
   const role = parseAuditRoleFilter(params.role);
   const pageSize = parseAuditPageSize(params.per);
-  const mine = parseOwnAccountsView(params.mine);
   const pageParam = Number(params.page);
   const requestedPage = Number.isInteger(pageParam) && pageParam > 0 ? pageParam : 1;
 
-  const { entries, total, hiddenCount, page, pageCount, actors, categories, dens, roles } = await getAuditLogPage({
+  const { entries, total, page, pageCount, actors, categories, dens, roles } = await getAuditLogPage({
     tab: view,
     role,
     actorUserId: params.actor || undefined,
     category: params.category || undefined,
     denId: params.denId || undefined,
     ipAddress: params.ip || undefined,
-    mine,
     page: requestedPage,
     pageSize,
   });
 
-  /** Page size and whose entries to show are how you like to read the log, not
-   *  filters, so unlike the filters they follow you across tabs, through Clear,
-   *  and onto an address. */
-  const auditHref = (query: URLSearchParams, size: number = pageSize, whose: OwnAccountsView = mine) => {
-    if (whose !== "hide") query.set("mine", whose);
+  /** Page size is how you like to read the log, not a filter, so unlike the
+   *  filters it follows you across tabs, through Clear, and onto an address. */
+  const auditHref = (query: URLSearchParams, size: number = pageSize) => {
     if (size !== DEFAULT_AUDIT_PAGE_SIZE) query.set("per", String(size));
     return `/portal/admin/audit?${query.toString()}`;
   };
@@ -94,11 +79,10 @@ export default async function AuditLogPage({
     label: AUDIT_TABS[key].label,
   }));
 
-  /** The current tab and filters at another page — or, from the Per page and
-   *  own-accounts links, at another page size or showing other people's
-   *  entries (back to page 1, since the old page number means something
-   *  different there). */
-  const pageHref = (targetPage: number, size: number = pageSize, whose: OwnAccountsView = mine) => {
+  /** The current tab and filters at another page — or, from the Per page
+   *  links, at another page size (back to page 1, since the old page number
+   *  means something different at a new size). */
+  const pageHref = (targetPage: number, size: number = pageSize) => {
     const query = new URLSearchParams({ view });
     if (role) query.set("role", role);
     if (params.actor) query.set("actor", params.actor);
@@ -106,28 +90,12 @@ export default async function AuditLogPage({
     if (params.denId) query.set("denId", params.denId);
     if (params.ip) query.set("ip", params.ip);
     if (targetPage > 1) query.set("page", String(targetPage));
-    return auditHref(query, size, whose);
+    return auditHref(query, size);
   };
 
   const firstOnPage = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const lastOnPage = Math.min(page * pageSize, total);
   const hasFilters = !!(role || params.actor || params.category || params.denId || params.ip);
-
-  const nothingButHidden = total === 0 && hiddenCount > 0;
-  let emptyMessage: string;
-  if (nothingButHidden) {
-    emptyMessage = hasFilters
-      ? "Every entry that matches these filters is from your accounts, which are hidden."
-      : "Every entry on this tab is from your accounts, which are hidden.";
-  } else if (mine === "only") {
-    emptyMessage = hasFilters
-      ? "No entries from your accounts match these filters."
-      : "No entries from your accounts on this tab.";
-  } else if (hasFilters) {
-    emptyMessage = "No entries match these filters.";
-  } else {
-    emptyMessage = `Nothing recorded yet. Entries appear here as soon as someone changes something in the portal, and are kept for ${AUDIT_RETENTION_MONTHS} months (advancement changes for ${ADVANCEMENT_AUDIT_RETENTION_MONTHS / 12} years).`;
-  }
 
   /** Filtering by address is reached by clicking one in the table, so the GET
    *  form has to carry it forward as a hidden field or Apply would drop it.
@@ -146,8 +114,7 @@ export default async function AuditLogPage({
           it, what it was, and the values before and after — sorted into tabs by type. Entries are never edited, and no one can delete a
           particular one; they age out on their own after {AUDIT_RETENTION_MONTHS} months ({ADVANCEMENT_AUDIT_RETENTION_MONTHS / 12} years
           for advancement changes, so a scout&apos;s whole Lion-to-Arrow-of-Light history is kept — without the device and location details after {AUDIT_RETENTION_MONTHS} months). Only the master admin
-          accounts can read this page. Entries by your own accounts ({OWN_ACCOUNT_USERNAMES.join(", ")}) start out
-          hidden, apart from failed and blocked sign-ins.
+          accounts can read this page.
         </p>
       </div>
 
@@ -174,7 +141,6 @@ export default async function AuditLogPage({
       <form method="get" className="info-card no-print" style={{ marginBottom: 24, padding: 20 }}>
         <input type="hidden" name="view" value={view} />
         {params.ip && <input type="hidden" name="ip" value={params.ip} />}
-        {mine !== "hide" && <input type="hidden" name="mine" value={mine} />}
         {pageSize !== DEFAULT_AUDIT_PAGE_SIZE && <input type="hidden" name="per" value={pageSize} />}
         <div className="form-row" style={{ marginBottom: 12, alignItems: "flex-end" }}>
           <div className="form-field">
@@ -241,14 +207,6 @@ export default async function AuditLogPage({
             </div>
           )}
         </div>
-        <SegmentedNav
-          active={mine}
-          items={(Object.keys(MINE_LABELS) as OwnAccountsView[]).map((key) => ({
-            key,
-            href: pageHref(1, pageSize, key),
-            label: MINE_LABELS[key],
-          }))}
-        />
         {params.ip && (
           <p className="form-note" style={{ marginTop: 0, marginBottom: 8 }}>
             Showing only activity from <strong style={{ fontWeight: 700 }}>{params.ip}</strong>.
@@ -257,20 +215,8 @@ export default async function AuditLogPage({
         <div className="segmented" style={{ marginBottom: 0, alignItems: "center", justifyContent: "space-between" }}>
           <p className="form-note" style={{ margin: 0 }}>
             {total === 0
-              ? nothingButHidden
-                ? "No entries to show."
-                : "No entries match."
+              ? "No entries match."
               : `Showing ${firstOnPage}–${lastOnPage} of ${total} ${total === 1 ? "entry" : "entries"}.`}
-            {hiddenCount > 0 && (
-              <>
-                {" "}
-                {hiddenCount} {hiddenCount === 1 ? "entry" : "entries"} from your accounts{" "}
-                {hiddenCount === 1 ? "is" : "are"} hidden.{" "}
-                <Link href={pageHref(1, pageSize, "show")} scroll={false}>
-                  Show them
-                </Link>
-              </>
-            )}
           </p>
           {/* Links rather than a select, so a new size applies on click —
               the page has no client JavaScript to submit a select with. */}
@@ -306,7 +252,11 @@ export default async function AuditLogPage({
           <tbody>
             {entries.length === 0 && (
               <tr>
-                <td colSpan={4}>{emptyMessage}</td>
+                <td colSpan={4}>
+                  {hasFilters
+                    ? "No entries match these filters."
+                    : `Nothing recorded yet. Entries appear here as soon as someone changes something in the portal, and are kept for ${AUDIT_RETENTION_MONTHS} months (advancement changes for ${ADVANCEMENT_AUDIT_RETENTION_MONTHS / 12} years).`}
+                </td>
               </tr>
             )}
             {entries.map((entry) => {
