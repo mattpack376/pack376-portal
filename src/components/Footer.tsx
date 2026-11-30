@@ -39,7 +39,6 @@ export default function Footer() {
             <li><Link href="/activities">Activities</Link></li>
             <li><Link href="/calendar">Calendar</Link></li>
             <li><Link href="/parent-resources">Parent Resources</Link></li>
-            <li><Link href="/volunteer">Volunteer</Link></li>
             <li><Link href="/den-leaders-corner">Den Leaders&apos; Corner</Link></li>
             <li><Link href="/rank-requirements">Rank Requirements</Link></li>
             <li><Link href="/gallery">Photo Albums</Link></li>

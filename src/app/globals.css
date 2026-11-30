@@ -1734,7 +1734,7 @@ details[open] > .event-toggle::before { transform: rotate(90deg); }
  * hand-writing `style={{ marginTop: 0 }}` / `{{ marginBottom: 0 }}`.
  *
  * Scoped to .portal-shell deliberately: .info-card is also used on seven
- * public pages (contact, volunteer, activities, rank-requirements, and
+ * public pages (contact, activities, rank-requirements, and
  * others) where the trailing space is part of the existing layout. Lift
  * the scope only after checking those.
  */

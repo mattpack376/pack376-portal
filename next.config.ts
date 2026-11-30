@@ -135,6 +135,9 @@ const nextConfig: NextConfig = {
           "https://docs.google.com/forms/d/e/1FAIpQLSdAwkU9i7Sp7QY33BWRezh4d29tfMfEf4YTZG8xLWoh-8PxZA/viewform",
         permanent: false,
       },
+      // The Volunteer page was taken down; send old links and search results
+      // home. Temporary (307) in case the page comes back.
+      { source: "/volunteer", destination: "/", permanent: false },
       {
         source: "/leader-resources",
         destination: "/den-leaders-corner",

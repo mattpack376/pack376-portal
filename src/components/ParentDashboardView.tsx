@@ -188,15 +188,7 @@ export default async function ParentDashboardView({
           </div>
           {volunteerNeeds.length === 0 ? (
             <div className="info-card">
-              <p style={{ marginBottom: 12 }}>No open volunteer needs posted right now.</p>
-              <a
-                className="btn btn-quiet"
-                href={`${getPublicBaseUrl()}/volunteer`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                See Volunteer Roles
-              </a>
+              <p>No open volunteer needs posted right now.</p>
             </div>
           ) : (
             <div className="resource-grid">
@@ -206,7 +198,7 @@ export default async function ParentDashboardView({
                   <div>
                     <h3>{need.title}</h3>
                     {need.description && <p>{need.description}</p>}
-                    <a href={`${getPublicBaseUrl()}/volunteer`} target="_blank" rel="noopener noreferrer" className="link">Volunteer With Us →</a>
+                    <a href={`${getPublicBaseUrl()}/contact`} target="_blank" rel="noopener noreferrer" className="link">Contact Us to Help →</a>
                   </div>
                 </div>
               ))}

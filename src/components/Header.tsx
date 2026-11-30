@@ -8,7 +8,6 @@ import { useEffect, useRef, useState } from "react";
 const NAV_ITEMS = [
   { href: "/", label: "Home" },
   { href: "/intro-to-scouting", label: "Intro to Scouting" },
-  { href: "/volunteer", label: "Volunteer" },
   { href: "/activities", label: "Activities" },
   { href: "/calendar", label: "Calendar" },
   { href: "/rank-requirements", label: "Rank Requirements" },

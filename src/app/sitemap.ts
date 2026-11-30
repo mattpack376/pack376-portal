@@ -8,7 +8,6 @@ const PUBLIC_ROUTES: { path: string; changeFrequency: NonNullable<MetadataRoute.
   { path: "/contact", changeFrequency: "yearly", priority: 0.7 },
   { path: "/activities", changeFrequency: "monthly", priority: 0.6 },
   { path: "/rank-requirements", changeFrequency: "monthly", priority: 0.6 },
-  { path: "/volunteer", changeFrequency: "monthly", priority: 0.6 },
   { path: "/parent-resources", changeFrequency: "monthly", priority: 0.5 },
   { path: "/den-leaders-corner", changeFrequency: "monthly", priority: 0.5 },
   { path: "/gallery", changeFrequency: "monthly", priority: 0.5 },
