@@ -10,7 +10,7 @@ export default function RevokeParentPortalButton({ parentId }: { parentId: strin
   const router = useRouter();
 
   function handleClick() {
-    if (!window.confirm("Revoke this family's Parent Portal access? This deletes their login (any siblings linked to the same account lose access too).")) return;
+    if (!window.confirm("Revoke this family's login access? This deletes their login (any siblings linked to the same account lose access too).")) return;
     startTransition(async () => {
       const outcome = await revokeParentPortalAction(parentId);
       if (outcome.ok) {

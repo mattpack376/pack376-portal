@@ -31,13 +31,13 @@ export default function InviteParentPortalButton({ parentId, hasEmail }: { paren
         disabled={isPending || !hasEmail}
         title={hasEmail ? undefined : "Add an email to invite this parent"}
       >
-        {isPending ? "Inviting…" : "Invite to Parent Portal"}
+        {isPending ? "Inviting…" : "Invite Parent to Sign In"}
       </button>
       {error && <p className="form-error" style={{ marginTop: 8 }}>{error}</p>}
       {result?.linkedExisting && (
         <div className="info-card" style={{ borderLeft: "6px solid var(--teal)", marginTop: 8 }}>
           <p style={{ fontWeight: 700, color: "var(--scout-blue-dark)" }}>
-            Linked to an existing Parent Portal account for that email.
+            Linked to an existing parent account for that email.
           </p>
         </div>
       )}

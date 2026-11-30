@@ -120,7 +120,7 @@ export default async function FamilyViewPage({
             <p style={{ marginBottom: 0 }}>
               {parentUser
                 ? `What ${parentUser.displayName} (${parentUser.username}) sees when they sign in. Read-only — the buttons that would submit something are hidden.`
-                : `${childName} has no Parent Portal login yet, so this is what one would show. Read-only.`}
+                : `${childName} has no parent login yet, so this is what one would show. Read-only.`}
               {hiddenSiblingCount > 0 &&
                 ` Their family also includes ${hiddenSiblingCount} scout${
                   hiddenSiblingCount === 1 ? "" : "s"

@@ -9,7 +9,7 @@ import { recordAudit, changedFields, auditDate } from "@/lib/audit";
 import type { DeadlineCategory } from "@/generated/prisma/enums";
 import { parseDateOnlyString } from "@/lib/dateOnly";
 
-const PARENT_PORTAL_ADMIN_PATH = "/portal/admin/parent-portal";
+const PARENT_PORTAL_ADMIN_PATH = "/portal/admin/family-updates";
 const PARENT_DASHBOARD_PATH = "/portal/parent";
 
 export async function createAnnouncementAction(formData: FormData) {

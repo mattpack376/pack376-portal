@@ -47,7 +47,7 @@ const CLAIMING_TABS = {
   security: {
     label: "Security",
     description:
-      "Changes to who can get in and what they can do — logins created or deleted, access levels, den assignments, password resets, Parent Portal access, and the season reset.",
+      "Changes to who can get in and what they can do — logins created or deleted, access levels, den assignments, password resets, parent login access, and the season reset.",
     categories: ["user", "reset"],
     actions: [
       "parent.createAccount",

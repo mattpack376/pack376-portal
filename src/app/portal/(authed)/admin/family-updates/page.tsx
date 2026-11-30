@@ -31,7 +31,7 @@ export default async function ParentPortalAdminPage() {
     <>
       <div className="section-head">
         <div className="eyebrow">Admin</div>
-        <h2>Parent Portal Content</h2>
+        <h2>Family Updates</h2>
         <p>Announcements, deadlines, and volunteer needs shown on every family&apos;s Parent Dashboard.</p>
       </div>
 

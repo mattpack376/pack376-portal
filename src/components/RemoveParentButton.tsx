@@ -21,7 +21,7 @@ export default function RemoveParentButton({
   const router = useRouter();
 
   function handleClick() {
-    const portalNote = hasPortalAccess ? ` They'll also lose Parent Portal access to ${scoutName}.` : "";
+    const portalNote = hasPortalAccess ? ` They'll also lose parent login access to ${scoutName}.` : "";
     if (
       !window.confirm(
         `Remove ${parentName} as a contact for ${scoutName}? Their name, email and phone come off the roster — this can't be undone.${portalNote}`

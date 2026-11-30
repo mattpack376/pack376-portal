@@ -51,18 +51,18 @@ export const metadata: Metadata = {
     siteName: "Pack 376",
     images: [
       {
-        url: "/pack-376-recruitment-flyer.jpeg",
-        width: 1536,
-        height: 1086,
+        url: "/cub-scout-emblem.png",
+        width: 700,
+        height: 700,
         alt: "Cub Scout Pack 376 — join us in Gravesend, Brooklyn",
       },
     ],
   },
   twitter: {
-    card: "summary_large_image",
+    card: "summary",
     title: HOMEPAGE_TITLE,
     description: HOMEPAGE_DESCRIPTION,
-    images: ["/pack-376-recruitment-flyer.jpeg"],
+    images: ["/cub-scout-emblem.png"],
   },
 };
 

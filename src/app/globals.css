@@ -3262,7 +3262,7 @@ button.raffle-box:focus-visible { outline: 3px solid var(--scout-blue-light); ou
   .card-grid--duo,
   .corner-grid { grid-template-columns: 1fr; }
 }
-/* public-marketing repair: CTA band buttons and the Parent Portal sign-in button must wrap and fit their container at 320px. */
+/* public-marketing repair: CTA band buttons must wrap and fit their container at 320px. */
 @media (max-width: 640px) {
   .cta-banner .hero-actions { flex-direction: column; align-items: stretch; gap: 12px; }
   .cta-banner .hero-actions .btn,

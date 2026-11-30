@@ -50,7 +50,7 @@ export default async function AdminParentAccountsPage() {
       <div className="section-head">
         <div className="eyebrow">Admin</div>
         <h2>Accounts</h2>
-        <p>Every Parent Portal login and which scouts each one can see. Resetting a password immediately invalidates the old one.</p>
+        <p>Every parent login and which scouts each one can see. Resetting a password immediately invalidates the old one.</p>
       </div>
 
       <UsersSubNav active="parents" />
@@ -70,7 +70,7 @@ export default async function AdminParentAccountsPage() {
         <tbody>
           {parents.length === 0 && (
             <tr>
-              <td colSpan={6}>No Parent Portal accounts yet.</td>
+              <td colSpan={6}>No parent accounts yet.</td>
             </tr>
           )}
           {parents.map((user) => (

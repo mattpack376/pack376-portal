@@ -214,14 +214,6 @@ export default function DenLeadersCornerPage() {
               </div>
             </div>
             <div className="resource-card">
-              <div className="icon-badge">📣</div>
-              <div>
-                <h3>Recruitment Flyer</h3>
-                <p>Share-ready flyer for school events and National Night Out.</p>
-                <a className="link" href="/pack-376-recruitment-flyer.jpeg" target="_blank" rel="noopener">Open Recruitment Flyer →</a>
-              </div>
-            </div>
-            <div className="resource-card">
               <div className="icon-badge">🧭</div>
               <div>
                 <h3>BSA Program Resources</h3>

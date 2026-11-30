@@ -290,7 +290,7 @@ export default async function ManageUserPage({
         <p className="form-note" style={{ marginBottom: 16 }}>
           For staff who are also parents in the pack. Linking a scout here lets this account open My Family and
           see that child&apos;s dashboard — announcements, deadlines, events, balances, advancement — without a
-          separate Parent Portal login. It grants no extra admin access, and unlinking leaves the scout&apos;s
+          separate parent login. It grants no extra admin access, and unlinking leaves the scout&apos;s
           roster contact alone. The link is read at sign-in, so they&apos;ll need to sign in again after a change.
         </p>
         {user.parentContacts.length === 0 ? (

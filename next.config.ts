@@ -138,6 +138,8 @@ const nextConfig: NextConfig = {
       // The Volunteer page was taken down; send old links and search results
       // home. Temporary (307) in case the page comes back.
       { source: "/volunteer", destination: "/", permanent: false },
+      // The admin page's old address, for anyone who bookmarked it.
+      { source: "/portal/admin/parent-portal", destination: "/portal/admin/family-updates", permanent: false },
       {
         source: "/leader-resources",
         destination: "/den-leaders-corner",

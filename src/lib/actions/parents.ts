@@ -84,7 +84,7 @@ export async function addParentAction(formData: FormData) {
   await recordAudit(session, {
     action: "parent.create",
     summary: `Added ${name} as a parent contact for ${scout.name}${
-      userId ? " — linked to their existing Parent Portal login" : ""
+      userId ? " — linked to their existing parent login" : ""
     }`,
     entityType: "Parent",
     entityId: parent.id,
@@ -161,7 +161,7 @@ export async function updateParentAction(formData: FormData) {
   await recordAudit(session, {
     action: "parent.update",
     summary: `Edited the parent contact ${name} for ${scout.name}${
-      parent.userId ? " — their Parent Portal login was updated to match" : ""
+      parent.userId ? " — their parent login was updated to match" : ""
     }`,
     entityType: "Parent",
     entityId: parentId,
@@ -209,7 +209,7 @@ export async function removeParentAction(formData: FormData) {
   await recordAudit(session, {
     action: "parent.delete",
     summary: `Removed the parent contact ${parent?.name ?? parentId} from ${scout.name}${
-      parent?.userId ? " — their Parent Portal session was revoked" : ""
+      parent?.userId ? " — their parent login session was revoked" : ""
     }`,
     entityType: "Parent",
     entityId: parentId,
@@ -270,7 +270,7 @@ export async function inviteParentPortalAction(parentId: string) {
     const scout = await scoutContext(parent.scoutId);
     await recordAudit(session, {
       action: "parent.linkPortal",
-      summary: `Linked ${parent.name} (${scout.name}'s contact) to the existing Parent Portal login “${existing.username}”`,
+      summary: `Linked ${parent.name} (${scout.name}'s contact) to the existing parent login “${existing.username}”`,
       entityType: "Parent",
       entityId: parentId,
       denId: scout.denId,
@@ -297,7 +297,7 @@ export async function inviteParentPortalAction(parentId: string) {
   const invitedScout = await scoutContext(parent.scoutId);
   await recordAudit(session, {
     action: "parent.invitePortal",
-    summary: `Invited ${parent.name} (${invitedScout.name}'s contact) to the Parent Portal as “${cleanEmail}”`,
+    summary: `Invited ${parent.name} (${invitedScout.name}'s contact) to sign in as “${cleanEmail}”`,
     entityType: "User",
     entityId: user.id,
     denId: invitedScout.denId,
@@ -359,7 +359,7 @@ export async function unlinkParentScoutAction(parentId: string) {
   const scout = await scoutContext(parent.scoutId);
   await recordAudit(session, {
     action: "parent.unlinkPortal",
-    summary: `Revoked Parent Portal access to ${scout.name} for ${parent.name} — the contact row and their access to any other scouts are unchanged`,
+    summary: `Revoked parent login access to ${scout.name} for ${parent.name} — the contact row and their access to any other scouts are unchanged`,
     entityType: "Parent",
     entityId: parentId,
     denId: scout.denId,
@@ -411,7 +411,7 @@ export async function attachParentToScoutAction(formData: FormData) {
   const scout = await scoutContext(scoutId);
   await recordAudit(session, {
     action: "parent.attachScout",
-    summary: `Gave the login “${user.username}” (${user.displayName}) Parent Portal access to ${scout.name}`,
+    summary: `Gave the login “${user.username}” (${user.displayName}) parent login access to ${scout.name}`,
     entityType: "User",
     entityId: userId,
     denId: scout.denId,
@@ -462,7 +462,7 @@ export async function revokeParentPortalAction(parentId: string) {
     return {
       ok: false as const,
       error:
-        "That contact is linked to a staff login, not a Parent Portal account. Use “Unlink” to remove its access to this scout, or delete the account from Users.",
+        "That contact is linked to a staff login, not a parent account. Use “Unlink” to remove its access to this scout, or delete the account from Users.",
     };
   }
   // Belt and braces behind the role check above: a protected account is an
@@ -483,7 +483,7 @@ export async function revokeParentPortalAction(parentId: string) {
   const scout = await scoutContext(parent.scoutId);
   await recordAudit(session, {
     action: "parent.revokePortal",
-    summary: `Deleted the Parent Portal login “${account.username}” (${account.displayName}) — revoked for all ${
+    summary: `Deleted the parent login “${account.username}” (${account.displayName}) — revoked for all ${
       account._count.parentContacts
     } scout(s) it covered, including ${scout.name}`,
     entityType: "User",
@@ -585,7 +585,7 @@ export async function createParentAccountAction(
   const attached = scoutId ? await scoutContext(scoutId) : null;
   await recordAudit(session, {
     action: "parent.createAccount",
-    summary: `Created the Parent Portal login “${clean}” for ${name}${
+    summary: `Created the parent login “${clean}” for ${name}${
       attached ? `, attached to ${attached.name}` : " with no scout attached yet"
     }`,
     entityType: "User",
