@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { denDisplayName } from "@/lib/rankConfig";
 import type { AuditDetail } from "@/lib/audit";
+import { isOwnAccountUsername, type OwnAccountsView } from "@/lib/ownAccounts";
 import { Role as RoleEnum } from "@/generated/prisma/enums";
 import type { Role } from "@/generated/prisma/enums";
 import type { Prisma } from "@/generated/prisma/client";
@@ -133,6 +134,13 @@ export function parseAuditRoleFilter(value: string | undefined): AuditRoleFilter
   return value !== undefined && Object.hasOwn(RoleEnum, value) ? (value as Role) : undefined;
 }
 
+/**
+ * Failed and blocked sign-ins on the master admin's own accounts stay listed
+ * when those accounts are hidden: a failed attempt isn't proof of who made it,
+ * and someone guessing at one of those passwords is exactly what to look for.
+ */
+const NEVER_HIDDEN_ACTIONS = [...CLAIMING_TABS.failedSignins.actions];
+
 /** The "Per page" choices. The first is the default. */
 export const AUDIT_PAGE_SIZES = [10, 25, 50, 75, 100] as const;
 export type AuditPageSize = (typeof AUDIT_PAGE_SIZES)[number];
@@ -212,6 +220,8 @@ export type AuditFilters = {
   denId?: string;
   /** Exact client address — reached by clicking one in the table, not a dropdown. */
   ipAddress?: string;
+  /** Entries by the master admin's own accounts (src/lib/ownAccounts.ts). Hidden unless set. */
+  mine?: OwnAccountsView;
   page: number;
   pageSize: AuditPageSize;
 };
@@ -222,19 +232,58 @@ export type AuditFilters = {
  * only ever offer filters that would actually return something — including
  * actors whose login has since been deleted, which is exactly when you most
  * want to look them up.
+ *
+ * Own accounts are matched on the username stored with each entry, so old
+ * entries and ones from a deleted login are covered too. Which of the tab's
+ * usernames are theirs is decided by isOwnAccountUsername alone; the queries
+ * then use that exact list.
  */
 export async function getAuditLogPage(filters: AuditFilters) {
-  const scopeWhere = tabWhere(filters.tab);
-  const where: Prisma.AuditLogWhereInput = {
-    ...scopeWhere,
+  const mine = filters.mine ?? "hide";
+  const tabScope = tabWhere(filters.tab);
+
+  // The Who dropdown lists the whole tab whatever is hidden, so an own account
+  // can still be picked by name.
+  const actorGroups = await prisma.auditLog.groupBy({
+    by: ["actorUserId", "actorUsername", "actorDisplayName"],
+    where: tabScope,
+    _count: { _all: true },
+  });
+  const ownUsernames = [...new Set(actorGroups.map((group) => group.actorUsername))].filter(isOwnAccountUsername);
+
+  const ownWhere: Prisma.AuditLogWhereInput = { actorUsername: { in: ownUsernames } };
+  const notHiddenWhere: Prisma.AuditLogWhereInput = {
+    OR: [
+      { actorUsername: { notIn: ownUsernames } },
+      { action: { in: NEVER_HIDDEN_ACTIONS } },
+      // Picking one of those accounts in the Who filter is asking to see it.
+      ...(filters.actorUserId ? [{ actorUserId: filters.actorUserId }] : []),
+    ],
+  };
+  const hiddenWhere: Prisma.AuditLogWhereInput = {
+    AND: [ownWhere, { action: { notIn: NEVER_HIDDEN_ACTIONS } }],
+  };
+
+  // Combined with AND, never spread together: a tab's own condition is a
+  // top-level NOT or OR, which another NOT or OR would silently replace.
+  const scopeWhere: Prisma.AuditLogWhereInput = {
+    AND: [tabScope, mine === "hide" ? notHiddenWhere : mine === "only" ? ownWhere : {}],
+  };
+  const filterWhere: Prisma.AuditLogWhereInput = {
     ...(filters.role ? { actorRole: filters.role === NO_ACCOUNT_ROLE ? null : filters.role } : {}),
     ...(filters.actorUserId ? { actorUserId: filters.actorUserId } : {}),
     ...(filters.category ? { category: filters.category } : {}),
     ...(filters.denId ? { denId: filters.denId } : {}),
     ...(filters.ipAddress ? { ipAddress: filters.ipAddress } : {}),
   };
+  const where: Prisma.AuditLogWhereInput = { AND: [scopeWhere, filterWhere] };
 
-  const [total, entries] = await Promise.all([
+  /*
+   * Options come from the same tab as the table, so the Sign-ins tab doesn't
+   * offer "Advancement" in the What dropdown. Grouped in the database rather
+   * than derived from `entries`, which is only the current page.
+   */
+  const [total, entries, hiddenCount, categoryGroups, denGroups, roleGroups] = await Promise.all([
     prisma.auditLog.count({ where }),
     prisma.auditLog.findMany({
       where,
@@ -242,21 +291,13 @@ export async function getAuditLogPage(filters: AuditFilters) {
       skip: (filters.page - 1) * filters.pageSize,
       take: filters.pageSize,
     }),
-  ]);
-
-  /*
-   * Options come from the same tab as the table, so the Sign-ins tab doesn't
-   * offer "Advancement" in the What dropdown. Grouped in the database rather
-   * than derived from `entries`, which is only the current page.
-   */
-  const [actorGroups, categoryGroups, denGroups, roleGroups] = await Promise.all([
-    prisma.auditLog.groupBy({
-      by: ["actorUserId", "actorUsername", "actorDisplayName"],
-      where: scopeWhere,
-      _count: { _all: true },
-    }),
+    // How many more this tab and these filters would list with nothing hidden.
+    // None when a person is picked: their entries are never hidden then.
+    mine === "hide" && !filters.actorUserId
+      ? prisma.auditLog.count({ where: { AND: [tabScope, filterWhere, hiddenWhere] } })
+      : 0,
     prisma.auditLog.groupBy({ by: ["category"], where: scopeWhere, _count: { _all: true } }),
-    prisma.auditLog.groupBy({ by: ["denId"], where: { ...scopeWhere, denId: { not: null } } }),
+    prisma.auditLog.groupBy({ by: ["denId"], where: { AND: [scopeWhere, { denId: { not: null } }] } }),
     prisma.auditLog.groupBy({ by: ["actorRole"], where: scopeWhere, _count: { _all: true } }),
   ]);
 
@@ -272,15 +313,27 @@ export async function getAuditLogPage(filters: AuditFilters) {
     .filter((actor): actor is { id: string; username: string; displayName: string; count: number } => actor.id !== null)
     .sort((a, b) => a.displayName.localeCompare(b.displayName));
 
-  const categories = categoryGroups
-    .map((group) => ({ value: group.category, label: auditCategoryLabel(group.category), count: group._count._all }))
+  // Hiding entries can empty out the very option being filtered by. It stays in
+  // its dropdown (counting 0) so the form never reads "Any" while still filtering.
+  const categoryCounts = categoryGroups.map((group) => ({ value: group.category, count: group._count._all }));
+  if (filters.category && !categoryCounts.some((option) => option.value === filters.category)) {
+    categoryCounts.push({ value: filters.category, count: 0 });
+  }
+  const categories = categoryCounts
+    .map(({ value, count }) => ({ value, label: auditCategoryLabel(value), count }))
     .sort((a, b) => a.label.localeCompare(b.label));
 
-  const roles = roleGroups
-    .map((group) => ({ value: (group.actorRole ?? NO_ACCOUNT_ROLE) as AuditRoleFilter, count: group._count._all }))
-    .sort((a, b) => b.count - a.count);
+  const roles = roleGroups.map((group) => ({
+    value: (group.actorRole ?? NO_ACCOUNT_ROLE) as AuditRoleFilter,
+    count: group._count._all,
+  }));
+  if (filters.role && !roles.some((option) => option.value === filters.role)) {
+    roles.push({ value: filters.role, count: 0 });
+  }
+  roles.sort((a, b) => b.count - a.count);
 
   const denIds = denGroups.map((group) => group.denId).filter((id): id is string => id !== null);
+  if (filters.denId && !denIds.includes(filters.denId)) denIds.push(filters.denId);
   const denRows =
     denIds.length > 0
       ? await prisma.den.findMany({
@@ -295,6 +348,7 @@ export async function getAuditLogPage(filters: AuditFilters) {
   return {
     entries,
     total,
+    hiddenCount,
     page: filters.page,
     pageCount: Math.max(1, Math.ceil(total / filters.pageSize)),
     actors,
