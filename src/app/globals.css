@@ -1764,6 +1764,9 @@ details[open] > .event-toggle::before { transform: rotate(90deg); }
    A mouse-driven computer keeps the full nav. */
 @media (max-width: 820px), (pointer: coarse) {
   .portal-nav-toggle { display: block; }
+  /* With only the logo and menu button in it, the header lines up with the 960px content
+     column below (plus its own 24px sides) instead of the wide row the full nav needs. */
+  .portal-header-row { max-width: calc(960px + 48px); }
   .portal-collapsible {
     position: absolute;
     top: 100%;
