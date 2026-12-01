@@ -3,9 +3,7 @@ import Header from "@/components/Header";
 import SiteBanner from "@/components/SiteBanner";
 import Footer from "@/components/Footer";
 import AlertSettings from "@/components/AlertSettings";
-import { getSession } from "@/lib/auth";
 import { readVapidKeys } from "@/lib/webPush";
-import { LEADER_ALERT_ROLES } from "@/lib/alertDevices";
 import { requirePublicHost } from "@/lib/publicHost";
 
 export const metadata: Metadata = {
@@ -17,7 +15,6 @@ export const metadata: Metadata = {
 export default async function AlertsPage() {
   await requirePublicHost("/alerts");
   const keys = readVapidKeys();
-  const session = await getSession();
 
   return (
     <>
@@ -31,10 +28,7 @@ export default async function AlertsPage() {
       <section style={{ paddingTop: 32 }}>
         <div className="container alerts-page">
           {keys ? (
-            <AlertSettings
-              publicKey={keys.publicKey}
-              canGetLeaderAlerts={session !== null && LEADER_ALERT_ROLES.includes(session.role)}
-            />
+            <AlertSettings publicKey={keys.publicKey} />
           ) : (
             <div className="info-card">
               <h2>Coming soon</h2>

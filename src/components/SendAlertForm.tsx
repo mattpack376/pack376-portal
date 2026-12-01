@@ -5,43 +5,32 @@ import { sendAlertAction, type SendAlertState } from "@/lib/actions/alerts";
 import { ALERT_BODY_MAX, ALERT_LINKS, ALERT_TITLE_MAX, deviceWord, type AlertLink } from "@/lib/alertRules";
 import { SIGNED_OUT_HINT, keyForPress, orUnreachable, type Press } from "@/lib/requestKey";
 
-type Counts = { all: number; leaders: number; test: number };
-
 /**
- * The Admin's "send an alert" form: write it, see how it will look, choose
- * who gets it, and confirm. Each press carries its own key, and a press that
+ * The Admin's "send an alert" form: write it, see how it will look, and
+ * confirm. It goes to everyone. Each press carries its own key, and a press that
  * got no answer is repeated under the same key, so it can't go out twice.
  */
-export default function SendAlertForm({ counts }: { counts: Counts }) {
+export default function SendAlertForm({ count }: { count: number }) {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [link, setLink] = useState<AlertLink>("app");
-  const [audience, setAudience] = useState("test");
   const [press, setPress] = useState<(Press & { asked: string }) | null>(null);
   const [state, action, pending] = useActionState<SendAlertState, FormData>(
     async (previous, formData) => {
       const result = await orUnreachable<SendAlertState>(sendAlertAction)(previous, formData);
-      // Sent for real: start the next alert from a blank form. A test keeps its words, ready to send on.
-      if (result.sent && formData.get("audience") !== "test") {
+      // Sent: start the next alert from a blank form.
+      if (result.sent) {
         setTitle("");
         setBody("");
-        setAudience("test");
       }
       return result;
     },
     {},
   );
 
-  const choices = [
-    { value: "test", name: "Test: only my own devices", count: counts.test },
-    { value: "all", name: "Everyone", count: counts.all },
-    { value: "leaders", name: "Leaders", count: counts.leaders },
-  ];
-  const chosen = choices.find((c) => c.value === audience) ?? choices[0];
-
   function send(formData: FormData) {
     // A repeat may only resend what it first asked for: changed words are a new alert.
-    const asked = JSON.stringify([title, body, link, audience]);
+    const asked = JSON.stringify([title, body, link]);
     const next = keyForPress(press, state.unreachable === true && press?.asked === asked);
     formData.set("requestKey", next.key);
     setPress({ key: next.key, at: next.at, asked });
@@ -53,9 +42,8 @@ export default function SendAlertForm({ counts }: { counts: Counts }) {
       action={send}
       className="info-card card-wide"
       onSubmit={(event) => {
-        if (audience === "test") return;
         const ok = window.confirm(
-          `Send “${title.trim()}” to ${chosen.name} (${deviceWord(chosen.count)})? It can't be called back once it's sent.`,
+          `Send “${title.trim()}” to everyone (${deviceWord(count)})? It can't be called back once it's sent.`,
         );
         if (!ok) event.preventDefault();
       }}
@@ -89,30 +77,17 @@ export default function SendAlertForm({ counts }: { counts: Counts }) {
             ))}
           </select>
         </div>
-        <div className="form-field">
-          <label htmlFor="alert-audience">Send to</label>
-          <select id="alert-audience" name="audience" value={audience} onChange={(e) => setAudience(e.target.value)}>
-            {choices.map((c) => (
-              <option key={c.value} value={c.value}>{`${c.name} (${deviceWord(c.count)})`}</option>
-            ))}
-          </select>
-          {audience === "all" && <p className="form-note">Also listed on the app&apos;s home page for 30 days, where anyone can read it.</p>}
-          {audience === "test" && (
-            <p className="form-note">
-              Goes to devices where you signed in and turned on leader alerts.
-            </p>
-          )}
-        </div>
+        <p className="form-note">Goes to every device with alerts on. Also listed on the app&apos;s home page for 30 days, where anyone can read it.</p>
 
         <div className="alert-preview" aria-label="Preview">
           <strong>{title.trim() || "Title"}</strong>
           <span>{body.trim() || "Message"}</span>
         </div>
 
-        <button type="submit" className="btn btn-primary" disabled={pending || chosen.count === 0}>
-          {pending ? "Sending…" : audience === "test" ? "Send Test" : `Send to ${chosen.name}`}
+        <button type="submit" className="btn btn-primary" disabled={pending || count === 0}>
+          {pending ? "Sending…" : `Send to Everyone (${deviceWord(count)})`}
         </button>
-        {chosen.count === 0 && <p className="form-note">No devices have signed up for this yet.</p>}
+        {count === 0 && <p className="form-note">No devices have signed up yet.</p>}
       </fieldset>
     </form>
   );

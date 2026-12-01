@@ -9,7 +9,7 @@ import { isRequestKey } from "@/lib/requestKey";
 import { isPushConfigured } from "@/lib/webPush";
 import { isApnsConfigured } from "@/lib/apns";
 import { ALERT_LINKS, deviceWord, readAlertFields } from "@/lib/alertRules";
-import { devicesFor, type AlertAudience } from "@/lib/alertDevices";
+import { alertDevices } from "@/lib/alertDevices";
 import { deliverAlert } from "@/lib/alertSend";
 
 const ALERTS_PATH = "/portal/admin/alerts";
@@ -23,15 +23,6 @@ export type SendAlertState = {
   /** The press this answers. */
   requestKey?: string;
 };
-
-type Destination = { audience: AlertAudience; name: string };
-
-function readDestination(raw: unknown, userId: string): Destination | { error: string } {
-  if (raw === "all") return { audience: { kind: "ALL" }, name: "Everyone" };
-  if (raw === "leaders") return { audience: { kind: "LEADERS" }, name: "Leaders" };
-  if (raw === "test") return { audience: { kind: "TEST", userId }, name: "Test" };
-  return { error: "Choose who gets this alert." };
-}
 
 /**
  * Sends an alert now. The message row and its audit entry are saved first,
@@ -49,23 +40,15 @@ export async function sendAlertAction(_previous: SendAlertState, formData: FormD
 
   const fields = readAlertFields({ title: formData.get("title"), body: formData.get("body"), link: formData.get("link") });
   if ("error" in fields) return { error: fields.error, requestKey };
-  const destination = readDestination(formData.get("audience"), session.userId);
-  if ("error" in destination) return { error: destination.error, requestKey };
+  // A page opened before alerts only ever went to everyone might be asking for a test or for leaders.
+  const asked = formData.get("audience");
+  if (asked !== null && asked !== "all") return { error: "This page is out of date. Reload it and try again.", requestKey };
 
   const already = await alreadySent(requestKey);
   if (already) return already;
 
-  const { audience, name } = destination;
-  const targets = await devicesFor(audience);
-  if (targets.length === 0) {
-    return {
-      error:
-        audience.kind === "TEST"
-          ? "No device of yours has leader alerts on, so there was nowhere to send the test."
-          : `No devices to send to: nobody has turned on alerts for ${name === "Everyone" ? "the pack" : name} yet.`,
-      requestKey,
-    };
-  }
+  const targets = await alertDevices();
+  if (targets.length === 0) return { error: "No devices to send to: nobody has turned on alerts yet.", requestKey };
 
   let messageId: string;
   try {
@@ -74,19 +57,16 @@ export async function sendAlertAction(_previous: SendAlertState, formData: FormD
         data: {
           requestKey,
           ...fields,
-          audience: audience.kind,
-          audienceName: name,
+          audience: "ALL",
+          audienceName: "Everyone",
           deviceCount: targets.length,
           sentByUserId: session.userId,
           sentByName: session.displayName,
         },
       });
       await recordAuditInTransaction(tx, session, {
-        action: audience.kind === "TEST" ? "alert.test" : "alert.send",
-        summary:
-          audience.kind === "TEST"
-            ? `Sent the test alert “${fields.title}” to themselves (${deviceWord(targets.length)})`
-            : `Sent the alert “${fields.title}” to ${name} (${deviceWord(targets.length)})`,
+        action: "alert.send",
+        summary: `Sent the alert “${fields.title}” to Everyone (${deviceWord(targets.length)})`,
         entityType: "PushMessage",
         entityId: message.id,
         details: [

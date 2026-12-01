@@ -1,9 +1,6 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
 import { apnsEndpoint, isApnsToken } from "@/lib/alertRules";
-import { LEADER_ALERT_ROLES, deviceChoices } from "@/lib/alertDevices";
-import { forgetLeaderDeviceCookie, saveAlertDevice } from "@/lib/alertDeviceWrite";
+import { addAlertDevice, isAlertDevice, removeAlertDevice } from "@/lib/alertDevices";
 
 export const dynamic = "force-dynamic";
 
@@ -13,13 +10,10 @@ const MAX_BODY = 4096;
 const answer = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: NO_STORE });
 
 /**
- * The iPhone app's alert settings: read, save or remove this install's
- * choices. Anonymous like the website's (the Apple token is what proves whose
- * row it is); leader alerts need the portal session the app signed in with.
- *
+ * The iPhone app turning its alerts on or off. Anonymous like the website's:
+ * the Apple token is what proves whose row it is, and no cookie is read.
  * Browsers always send Origin on a POST and the app never does, so anything
- * with one is a web page and is refused: no other site can ride on a signed-in
- * leader's cookie.
+ * with one is a web page and is refused.
  */
 export async function POST(request: Request) {
   if (request.headers.get("origin") !== null) return answer({ error: "Not allowed." }, 403);
@@ -40,21 +34,15 @@ export async function POST(request: Request) {
   const endpoint = apnsEndpoint(body.token, body.sandbox);
 
   switch (body.action) {
-    case "read": {
-      const session = await getSession();
-      return answer({
-        choices: await deviceChoices(endpoint),
-        canGetLeaderAlerts: session !== null && LEADER_ALERT_ROLES.includes(session.role),
-      });
-    }
+    case "read":
+      return answer({ on: await isAlertDevice(endpoint) });
     case "save": {
-      const result = await saveAlertDevice({ kind: "IOS", endpoint, p256dh: "", auth: "" }, body.leaderAlerts);
-      return answer(result, "error" in result ? 422 : 200);
+      const error = await addAlertDevice({ kind: "IOS", endpoint, p256dh: "", auth: "" });
+      return error ? answer({ error }, 422) : answer({ on: true });
     }
     case "remove":
-      await prisma.pushDevice.deleteMany({ where: { endpoint } });
-      await forgetLeaderDeviceCookie();
-      return answer({ choices: null });
+      await removeAlertDevice(endpoint);
+      return answer({ on: false });
     default:
       return answer({ error: "Not understood." }, 400);
   }

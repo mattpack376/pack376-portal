@@ -316,11 +316,10 @@ public half is worked out from it; there is nothing else to set.
   pack376nyc.org/alerts and turn alerts on again. Change it only if it leaks.
   Whoever has it **and** the device table could send alerts as the pack.
 - Devices are anonymous rows (`PushDevice`): a push address and its
-  keys. Everyone gets the same alerts; there are no den choices. The address is private to the device; it is never shown or
-  logged, and the server only ever contacts Apple, Google, Mozilla and
+  keys. Everyone gets the same alerts. The address is private to the device; it
+  is never shown or logged, and the server only ever contacts Apple, Google, Mozilla and
   Microsoft push services (`isPushEndpoint` in `src/lib/alertRules.ts`).
-- Leader alerts end when the leader logs out on that device, and at the next
-  send after a password reset, role change or the account going inactive.
+- No sign-in is involved, and nothing ties a device to an account.
 - Turning alerts on is limited by the shared `portal-login` rule, counted as
   `pack-alerts:<ip>`: more than 6 sign-ups a minute from one Wi-Fi are told to
   wait (see 1.2).

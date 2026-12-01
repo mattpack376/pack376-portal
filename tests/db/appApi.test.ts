@@ -1,7 +1,7 @@
 /*
  * The iPhone app's side of the site against the real database: its feeds show
- * only what the public pages do, its alert settings need no login, leader
- * alerts need a leader's session, and a web page can't use the settings call.
+ * only what the public pages do, its alert settings need no login, and a web
+ * page can't use the settings call.
  */
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
@@ -16,7 +16,6 @@ let device: typeof import("@/app/api/app/device/route");
 let home: typeof import("@/app/api/app/home/route");
 let requirements: typeof import("@/app/api/app/requirements/route");
 let alerts: typeof import("@/lib/actions/alerts");
-let deviceLib: typeof import("@/lib/alertDevices");
 let fx: ReturnType<typeof packFixtures>;
 let admin: SessionUser;
 
@@ -26,7 +25,6 @@ before(async () => {
   home = await import("@/app/api/app/home/route");
   requirements = await import("@/app/api/app/requirements/route");
   alerts = await import("@/lib/actions/alerts");
-  deviceLib = await import("@/lib/alertDevices");
   fx = packFixtures(db.prisma);
   admin = await fx.user("ADMIN");
 });
@@ -51,19 +49,19 @@ const anon = async (body: unknown, headers?: Record<string, string>) => (await a
 const save = (token: string, over: Record<string, unknown> = {}) => ({ action: "save", token, sandbox: false, ...over });
 
 describe("the app's alert settings", () => {
-  it("need no login, and can be read, changed and removed", async () => {
+  it("need no login, and can be turned on, read and turned off", async () => {
     const token = newToken();
     const saved = await anon(save(token));
     assert.equal(saved.status, 200);
     assert.match(saved.headers.get("cache-control") ?? "", /no-store/);
-    assert.deepEqual(await saved.json(), { choices: { leaderAlerts: false } });
+    assert.deepEqual(await saved.json(), { on: true });
     const row = await db.prisma.pushDevice.findFirstOrThrow();
     assert.deepEqual([row.kind, row.endpoint, row.userId], ["IOS", `apns:${token}`, null]);
 
     const read = await anon({ action: "read", token, sandbox: false });
-    assert.deepEqual(await read.json(), { choices: { leaderAlerts: false }, canGetLeaderAlerts: false });
+    assert.deepEqual(await read.json(), { on: true });
     // The same token is a different device to Apple's sandbox.
-    assert.equal((await (await anon({ action: "read", token, sandbox: true })).json()).choices, null);
+    assert.equal((await (await anon({ action: "read", token, sandbox: true })).json()).on, false);
 
     await anon(save(token));
     assert.equal(await db.prisma.pushDevice.count(), 1);
@@ -71,9 +69,15 @@ describe("the app's alert settings", () => {
     assert.equal(await db.prisma.pushDevice.count(), 0);
   });
 
+  it("never tie a device to an account, even when someone is signed in", async () => {
+    await runAs(admin, () => call(save(newToken(), { leaderAlerts: true })));
+    const row = await db.prisma.pushDevice.findFirstOrThrow();
+    assert.deepEqual([row.leaderAlerts, row.userId], [false, null]);
+  });
+
   it("refuse a web page, wherever it's from", async () => {
     for (const origin of ["https://evil.example", "https://pack376nyc.org", "null", ""]) {
-      const answer = await runAs(admin, () => call(save(newToken(), { leaderAlerts: true }), { origin }));
+      const answer = await runAs(admin, () => call(save(newToken()), { origin }));
       assert.equal(answer.status, 403, origin);
     }
     assert.equal((await anon(save(newToken()), { "content-type": "text/plain" })).status, 415);
@@ -101,28 +105,6 @@ describe("the app's alert settings", () => {
   });
 });
 
-describe("leader alerts in the app", () => {
-  it("need a leader's session, and end when access does", async () => {
-    const token = newToken();
-    const ask = () => call(save(token, { leaderAlerts: true }));
-    assert.equal((await asAnonymous(ask)).result.status, 422);
-    assert.equal((await runAs(await fx.user("PARENT"), ask)).status, 422);
-    assert.equal(await db.prisma.pushDevice.count(), 0);
-
-    const leader = await fx.user("DEN");
-    assert.deepEqual(await (await runAs(leader, ask)).json(), { choices: { leaderAlerts: true } });
-    const read = await runAs(leader, () => call({ action: "read", token, sandbox: false }));
-    assert.equal((await read.json()).canGetLeaderAlerts, true);
-    assert.equal((await deviceLib.devicesFor({ kind: "LEADERS" })).length, 1);
-    // Re-registering on launch, with no session, keeps them.
-    await anon(save(token));
-    assert.equal((await deviceLib.devicesFor({ kind: "LEADERS" })).length, 1);
-
-    await db.prisma.user.update({ where: { id: leader.id }, data: { sessionVersion: { increment: 1 } } });
-    assert.equal((await deviceLib.devicesFor({ kind: "LEADERS" })).length, 0);
-  });
-});
-
 describe("alerts reach app and web devices together", () => {
   it("counts app devices as failed, and keeps them, until Apple's key is set", async () => {
     process.env.VAPID_PRIVATE_KEY = "yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw";
@@ -137,7 +119,7 @@ describe("alerts reach app and web devices together", () => {
         },
       });
       await runAs(admin, () =>
-        alerts.sendAlertAction({}, form({ title: "Hi", body: "News", link: "calendar", audience: "all", requestKey: newRequestKey() })),
+        alerts.sendAlertAction({}, form({ title: "Hi", body: "News", link: "calendar", requestKey: newRequestKey() })),
       );
       const message = await db.prisma.pushMessage.findFirstOrThrow();
       assert.deepEqual([message.deviceCount, message.deliveredCount, message.failedCount, message.goneCount], [2, 1, 1, 0]);

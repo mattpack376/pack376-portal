@@ -1779,17 +1779,14 @@ model PushDevice {
   kind     PushDeviceKind @default(WEB)
   // WEB: the push service's private address for this device. IOS: Apple's
   // device token, as "apns:<token>" or "apns-sandbox:<token>". Knowing it is
-  // what lets a page or the app read or change the device's choices, so it is
+  // what lets a page or the app turn the device's alerts on or off, so it is
   // never shown.
   endpoint String         @unique
   // WEB only; empty for IOS, where Apple encrypts to the device itself.
   p256dh   String         @default("")
   auth     String         @default("")
 
-  // Leader alerts: only on a device a signed-in leader switched them on from.
-  // Counted only while the account is active, is still staff, and has the same
-  // sessionVersion as then (so a password reset or role change ends it), all
-  // re-checked at every send. Signing out on the device clears it.
+  // Not used: alerts need no sign-in, so a device is never tied to an account.
   leaderAlerts       Boolean @default(false)
   userId             String?
   user               User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
@@ -1822,10 +1819,9 @@ enum PushDeviceKind {
 
 enum PushAudience {
   ALL
-  // Not used for new alerts: they are no longer sent to one den.
+  // The rest are not used for new alerts: they always go to everyone.
   DEN
   LEADERS
-  // The sender's own devices only, to try an alert first.
   TEST
 }
 

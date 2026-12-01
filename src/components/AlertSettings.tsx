@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { getPushDeviceAction, removePushDeviceAction, savePushDeviceAction } from "@/lib/actions/alertDevices";
-import type { DeviceChoices } from "@/lib/alertDeviceWrite";
+import { hasPushDeviceAction, removePushDeviceAction, savePushDeviceAction } from "@/lib/actions/alertDevices";
 
 type Status =
   | "loading"
@@ -48,37 +47,26 @@ function details(subscription: PushSubscription) {
 }
 
 /** Turning Pack Alerts on and off for the device in hand. */
-export default function AlertSettings({
-  publicKey,
-  canGetLeaderAlerts,
-}: {
-  publicKey: string;
-  /** A leader is signed in on this device. */
-  canGetLeaderAlerts: boolean;
-}) {
+export default function AlertSettings({ publicKey }: { publicKey: string }) {
   const [status, setStatus] = useState<Status>("loading");
-  const [choices, setChoices] = useState<DeviceChoices>({ leaderAlerts: false });
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, startBusy] = useTransition();
 
   useEffect(() => {
     let left = false;
-    async function look(): Promise<[Status, DeviceChoices | null]> {
+    async function look(): Promise<Status> {
       if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
-        return [isAppleMobile() ? "needs-home-screen" : "unsupported", null];
+        return isAppleMobile() ? "needs-home-screen" : "unsupported";
       }
-      if (Notification.permission === "denied") return ["blocked", null];
+      if (Notification.permission === "denied") return "blocked";
       const subscription = await currentSubscription(publicKey);
-      const saved = subscription ? await getPushDeviceAction(subscription.endpoint) : null;
-      return saved ? ["on", saved] : ["off", null];
+      return subscription && (await hasPushDeviceAction(subscription.endpoint)) ? "on" : "off";
     }
     look()
-      .catch((): [Status, null] => ["off", null])
-      .then(([found, saved]) => {
-        if (left) return;
-        if (saved) setChoices(saved);
-        setStatus(found);
+      .catch((): Status => "off")
+      .then((found) => {
+        if (!left) setStatus(found);
       });
     return () => {
       left = true;
@@ -115,37 +103,9 @@ export default function AlertSettings({
         return setError("This browser couldn't turn on alerts. Check that notifications are allowed, or try another browser.");
       }
       const result = await savePushDeviceAction(details(subscription));
-      if ("error" in result) return setError(result.error);
-      setChoices(result.choices);
+      if (result.error) return setError(result.error);
       setStatus("on");
       setNote("Alerts are on.");
-    });
-  }
-
-  function save(next: DeviceChoices) {
-    const before = choices;
-    setChoices(next);
-    run(async () => {
-      let failure: string | null = NO_ANSWER;
-      try {
-        const subscription = await currentSubscription(publicKey);
-        if (!subscription) {
-          setChoices(before);
-          return setStatus("off");
-        }
-        const result = await savePushDeviceAction({ ...details(subscription), ...next });
-        if ("error" in result) failure = result.error;
-        else {
-          failure = null;
-          setChoices(result.choices);
-          setNote("Saved ✓");
-        }
-      } finally {
-        if (failure) {
-          setChoices(before);
-          setError(failure);
-        }
-      }
     });
   }
 
@@ -157,7 +117,6 @@ export default function AlertSettings({
         await removePushDeviceAction(subscription.endpoint);
         await subscription.unsubscribe();
       }
-      setChoices({ leaderAlerts: false });
       setStatus("off");
       setNote("Alerts are off on this device.");
     });
@@ -198,21 +157,6 @@ export default function AlertSettings({
       {(status === "off" || status === "on") && (
         <fieldset disabled={busy} className="alert-fields">
           <p>{status === "on" ? "This device gets pack alerts." : "Everyone gets the same pack alerts."}</p>
-
-          {status === "on" && (canGetLeaderAlerts || choices.leaderAlerts) && (
-            <>
-              <p className="alert-legend">For leaders:</p>
-              <label className="alert-choice">
-                <input
-                  type="checkbox"
-                  checked={choices.leaderAlerts}
-                  onChange={(e) => save({ leaderAlerts: e.target.checked })}
-                />
-                Leader alerts
-              </label>
-              <p className="form-note">These stop if you log out here, or if your password or access level changes.</p>
-            </>
-          )}
 
           <div style={{ marginTop: 16 }}>
             {status === "off" ? (
