@@ -11,6 +11,7 @@ const PUBLIC_ROUTES: { path: string; changeFrequency: NonNullable<MetadataRoute.
   { path: "/parent-resources", changeFrequency: "monthly", priority: 0.5 },
   { path: "/den-leaders-corner", changeFrequency: "monthly", priority: 0.5 },
   { path: "/gallery", changeFrequency: "monthly", priority: 0.5 },
+  { path: "/privacy", changeFrequency: "yearly", priority: 0.2 },
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {

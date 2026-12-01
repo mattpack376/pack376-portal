@@ -3915,7 +3915,13 @@ html { -webkit-tap-highlight-color: transparent; }
 
 /* ---------- Pack Alerts (/alerts, /app, /portal/admin/alerts) ---------- */
 .alerts-page { max-width: 680px; display: grid; gap: 20px; }
-.alerts-page .info-card h2 { font-size: 1.35rem; margin-bottom: 10px; }
+.privacy-page { max-width: 760px; display: grid; gap: 20px; }
+.alerts-page .info-card h2,
+.privacy-page .info-card h2 { font-size: 1.35rem; margin-bottom: 10px; }
+.privacy-page p { margin: 0 0 12px; }
+.privacy-page ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.privacy-page .info-card > :last-child { margin-bottom: 0; }
+.privacy-page a { text-decoration: underline; }
 .alert-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
 .alert-preview {
   display: flex;

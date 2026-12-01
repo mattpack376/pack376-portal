@@ -46,6 +46,7 @@ export default function Footer() {
             <li><Link href="/rank-requirements">Rank Requirements</Link></li>
             <li><Link href="/gallery">Photo Albums</Link></li>
             <li><Link href="/contact">Contact Us</Link></li>
+            <li><Link href="/privacy">Privacy Policy</Link></li>
             <li>
               <Link href="/portal/login" target="_blank" rel="noopener">
                 Den Leader Login
