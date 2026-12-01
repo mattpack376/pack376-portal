@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 /**
  * The installable Pack 376 app, for families: it opens on /app. The portal
- * keeps its own (public/portal.webmanifest, linked by src/app/portal/layout.tsx),
+ * keeps its own (public/leader-app.webmanifest, linked by src/app/portal/layout.tsx),
  * so a leader's existing portal icon stays the portal.
  */
 export default function manifest(): MetadataRoute.Manifest {
