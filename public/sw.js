@@ -9,6 +9,9 @@
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
+/** Where a message with no usable address opens. The portal's address has no /app. */
+const HOME = self.location.hostname.startsWith("portal.") ? "/portal/alerts" : "/app";
+
 /** Only the pack's own pages, whatever the message says. */
 function pageToOpen(navigate) {
   try {
@@ -17,7 +20,7 @@ function pageToOpen(navigate) {
   } catch {
     // Not an address; fall through.
   }
-  return new URL("/app", self.location.origin).href;
+  return new URL(HOME, self.location.origin).href;
 }
 
 self.addEventListener("push", (event) => {
@@ -33,14 +36,14 @@ self.addEventListener("push", (event) => {
       tag: alert.tag,
       lang: alert.lang,
       icon: "/icon-192.png",
-      data: { navigate: pageToOpen(alert.navigate || "/app") },
+      data: { navigate: pageToOpen(alert.navigate || HOME) },
     }),
   );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const href = pageToOpen((event.notification.data && event.notification.data.navigate) || "/app");
+  const href = pageToOpen((event.notification.data && event.notification.data.navigate) || HOME);
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
       const open = windows.find((client) => client.url === href);

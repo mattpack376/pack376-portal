@@ -9,6 +9,8 @@ type Status =
   | "on"
   /** iPhone/iPad in a browser tab: Apple allows alerts only once it's on the Home Screen. */
   | "needs-home-screen"
+  /** Opened from a Home Screen icon too old to get alerts; a new icon fixes it. */
+  | "old-icon"
   | "blocked"
   | "unsupported";
 
@@ -47,7 +49,9 @@ function details(subscription: PushSubscription) {
 }
 
 /** Turning Pack Alerts on and off for the device in hand. */
-export default function AlertSettings({ publicKey }: { publicKey: string }) {
+export default function AlertSettings({ publicKey, site = "public" }: { publicKey: string; site?: "public" | "portal" }) {
+  // The Home Screen icon's name, and what to tap inside it to get back here.
+  const app = site === "portal" ? "Pack 376 Portal" : "Pack 376";
   const [status, setStatus] = useState<Status>("loading");
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -57,7 +61,8 @@ export default function AlertSettings({ publicKey }: { publicKey: string }) {
     let left = false;
     async function look(): Promise<Status> {
       if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
-        return isAppleMobile() ? "needs-home-screen" : "unsupported";
+        if (!isAppleMobile()) return "unsupported";
+        return window.matchMedia("(display-mode: standalone)").matches ? "old-icon" : "needs-home-screen";
       }
       if (Notification.permission === "denied") return "blocked";
       const subscription = await currentSubscription(publicKey);
@@ -132,15 +137,22 @@ export default function AlertSettings({ publicKey }: { publicKey: string }) {
 
       {status === "needs-home-screen" && (
         <>
-          <p>On an iPhone or iPad, add Pack 376 to your Home Screen first. It takes about 20 seconds:</p>
+          <p>On an iPhone or iPad, add {app} to your Home Screen first. It takes about 20 seconds:</p>
           <ol style={{ margin: 0, paddingLeft: 20 }}>
             <li>Open this page in <strong>Safari</strong> (not inside Facebook, Instagram or Gmail).</li>
-            <li>Tap <strong>Share</strong> (the square with the arrow). If you don&apos;t see it, tap <strong>•••</strong> first.</li>
-            <li>Tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
-            <li>Open <strong>Pack 376</strong> from your Home Screen, tap <strong>Pack Alerts</strong>, and turn alerts on.</li>
+            <li>Tap <strong>Share</strong> (the square with the arrow). If you don&apos;t see it, first tap <strong>•••</strong> or the <strong>lines</strong> beside the web address.</li>
+            <li>Tap <strong>Add to Home Screen</strong> (it may be under <strong>View More</strong>), then <strong>Add</strong>.</li>
+            <li>Open <strong>{site === "portal" ? "376 Portal" : app}</strong> from your Home Screen, {site === "portal" ? "sign in, open the menu and tap " : "tap "}<strong>{site === "portal" ? "Get Alerts" : "Pack Alerts"}</strong>, and turn alerts on.</li>
           </ol>
           <p className="form-note">Needs iOS 16.4 or newer. If you already added it and still see this, update your iPhone.</p>
         </>
+      )}
+
+      {status === "old-icon" && (
+        <p>
+          This Home Screen icon can&apos;t get alerts. Delete it, open this page in <strong>Safari</strong>, and add it again
+          (<strong>Share</strong>, then <strong>Add to Home Screen</strong>). Needs iOS 16.4 or newer.
+        </p>
       )}
 
       {status === "unsupported" && (
@@ -149,7 +161,7 @@ export default function AlertSettings({ publicKey }: { publicKey: string }) {
 
       {status === "blocked" && (
         <p>
-          Notifications for Pack 376 are blocked on this device. Allow them in your phone&apos;s or browser&apos;s notification
+          Notifications for {app} are blocked on this device. Allow them in your phone&apos;s or browser&apos;s notification
           settings, then reload this page.
         </p>
       )}

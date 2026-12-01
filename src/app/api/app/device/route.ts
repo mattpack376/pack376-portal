@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     case "read":
       return answer({ on: await isAlertDevice(endpoint) });
     case "save": {
-      const error = await addAlertDevice({ kind: "IOS", endpoint, p256dh: "", auth: "" });
+      const error = await addAlertDevice({ kind: "IOS", endpoint, p256dh: "", auth: "", portal: false });
       return error ? answer({ error }, 422) : answer({ on: true });
     }
     case "remove":

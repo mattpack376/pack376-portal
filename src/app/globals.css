@@ -3957,3 +3957,4 @@ html { -webkit-tap-highlight-color: transparent; }
 .app-list li { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--cream-dark); overflow-wrap: anywhere; }
 .app-list li:last-child { border-bottom: 0; }
 .app-list form { margin-top: 6px; }
+.app-list .form-note a { text-decoration: underline; }

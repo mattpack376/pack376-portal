@@ -62,7 +62,7 @@ describe("the signing key", () => {
 
 describe("sending", () => {
   const keys = readVapidKeys(RFC.serverPrivate)!;
-  const device = { id: "d1", kind: "WEB" as const, endpoint: "https://web.push.apple.com/abc", p256dh: RFC.p256dh, auth: RFC.auth };
+  const device = { id: "d1", kind: "WEB" as const, endpoint: "https://web.push.apple.com/abc", p256dh: RFC.p256dh, auth: RFC.auth, portal: false };
   let calls: { url: string; init: RequestInit & { headers: Record<string, string> } }[];
   let answer: () => Response | Promise<Response>;
   let logged: string[];

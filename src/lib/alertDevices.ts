@@ -8,7 +8,7 @@ import type { PushTarget } from "@/lib/webPush";
 
 /** Every signed-up device. Alerts always go to everyone. */
 export async function alertDevices(): Promise<PushTarget[]> {
-  return prisma.pushDevice.findMany({ select: { id: true, kind: true, endpoint: true, p256dh: true, auth: true } });
+  return prisma.pushDevice.findMany({ select: { id: true, kind: true, endpoint: true, p256dh: true, auth: true, portal: true } });
 }
 
 export async function alertDeviceCount(): Promise<number> {
@@ -30,19 +30,20 @@ export async function addAlertDevice(device: {
   endpoint: string;
   p256dh: string;
   auth: string;
+  portal: boolean;
 }): Promise<string | null> {
   if (await isRateLimited("pack-alerts", await headers())) {
     return "Too many tries from this Wi-Fi at once. Wait a minute, then try again.";
   }
-  const { endpoint, kind, p256dh, auth } = device;
+  const { endpoint, kind, p256dh, auth, portal } = device;
   if (!(await isAlertDevice(endpoint)) && (await prisma.pushDevice.count()) >= MAX_DEVICES) {
     console.error("[alerts] device limit reached; a new device was turned away");
     return "Alerts can't be turned on right now. Please tell a pack leader.";
   }
   await prisma.pushDevice.upsert({
     where: { endpoint },
-    create: { kind, endpoint, p256dh, auth },
-    update: { p256dh, auth },
+    create: { kind, endpoint, p256dh, auth, portal },
+    update: { p256dh, auth, portal },
   });
   return null;
 }

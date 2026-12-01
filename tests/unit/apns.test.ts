@@ -17,7 +17,7 @@ const { privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const pem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
 const env = { APNS_KEY_ID: "ABC1234567", APNS_TEAM_ID: "TEAM123456", APNS_PRIVATE_KEY: pem };
 const token = "ab".repeat(32);
-const device = (sandbox = false, t = token) => ({ id: "d", kind: "IOS" as const, endpoint: apnsEndpoint(t, sandbox), p256dh: "", auth: "" });
+const device = (sandbox = false, t = token) => ({ id: "d", kind: "IOS" as const, endpoint: apnsEndpoint(t, sandbox), p256dh: "", auth: "", portal: false });
 
 describe("the Apple push key", () => {
   it("is off unless all three values are there and usable", () => {

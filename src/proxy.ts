@@ -8,12 +8,12 @@ import {
   sessionCookieOptions,
   verifySessionToken,
 } from "@/lib/session";
+import { isPortalHost } from "@/lib/portalHost";
 import { TRIP_SITES, tripSiteByHost } from "@/lib/tripSites";
 
-const PORTAL_HOSTS = ["portal.pack376nyc.org", "portal.localhost:3000"];
 // The event micro-sites (Camp Conron, Cyclones Overnight) have their own
 // hosts — no login involved, each masked onto its public route the same way
-// PORTAL_HOSTS masks /portal below. See TRIP_SITES in src/lib/tripSites.ts.
+// the portal's host masks /portal below. See TRIP_SITES in src/lib/tripSites.ts.
 
 /** Signature and expiry only — revocation needs the database, which the pages check. */
 async function readSession(request: NextRequest) {
@@ -146,7 +146,7 @@ const ROUTE_RULES: { test: (pathname: string) => boolean; roles: Role[] }[] = [
  */
 function resolvePaths(request: NextRequest) {
   const host = request.headers.get("host") || "";
-  const isPortalSubdomain = PORTAL_HOSTS.includes(host);
+  const isPortalSubdomain = isPortalHost(host);
   const tripSite = tripSiteByHost(host);
   const publicPath = request.nextUrl.pathname;
   const isAsset = publicPath.startsWith("/api") || publicPath.startsWith("/_next") || publicPath.includes(".");
@@ -208,6 +208,12 @@ export async function proxy(request: NextRequest) {
 
   if (internalPath.startsWith("/portal")) {
     const session = await readSession(request);
+    // Pack Alerts need no sign-in, on the portal as on the public site: an
+    // alert tapped after the session ran out must still show what it said.
+    // With a session, it carries on below so the visit still counts as activity.
+    if (!session && internalPath === "/portal/alerts") {
+      return internalPath === publicPath ? NextResponse.next() : rewriteTo(request, internalPath);
+    }
     if (!session) {
       return NextResponse.redirect(new URL(toPublic("/portal/login"), request.url));
     }

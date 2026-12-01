@@ -1,7 +1,9 @@
 "use server";
 
+import { headers } from "next/headers";
 import { isPushConfigured, isUsablePublicKey } from "@/lib/webPush";
 import { isAuthShape, isP256dhShape, isPushEndpoint } from "@/lib/alertRules";
+import { isPortalHost } from "@/lib/portalHost";
 import { addAlertDevice, isAlertDevice, removeAlertDevice } from "@/lib/alertDevices";
 
 /*
@@ -23,7 +25,8 @@ export async function savePushDeviceAction(input: SaveDeviceInput): Promise<{ er
   if (!isPushEndpoint(endpoint) || !isP256dhShape(p256dh) || !isAuthShape(auth) || !isUsablePublicKey(p256dh)) {
     return { error: CANNOT_USE };
   }
-  const error = await addAlertDevice({ kind: "WEB", endpoint, p256dh, auth });
+  const portal = isPortalHost((await headers()).get("host"));
+  const error = await addAlertDevice({ kind: "WEB", endpoint, p256dh, auth, portal });
   return error ? { error } : {};
 }
 

@@ -108,7 +108,7 @@ async function vapidAuthorization(origin: string, keys: VapidKeys): Promise<stri
   return `vapid t=${token}, k=${keys.publicKey}`;
 }
 
-export type PushTarget = { id: string; kind: PushDeviceKind; endpoint: string; p256dh: string; auth: string };
+export type PushTarget = { id: string; kind: PushDeviceKind; endpoint: string; p256dh: string; auth: string; portal: boolean };
 
 /**
  * delivered: the push service took it. gone: the device turned alerts off or

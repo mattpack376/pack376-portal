@@ -94,6 +94,8 @@ export default function PortalNav({
               { href: "/portal/admin/calendar", label: "Calendar" },
               { href: "/portal/admin/family-updates", label: "Family Updates" },
               { href: "/portal/admin/alerts", label: "Pack Alerts" },
+              // Turning them on for this device; everyone else has it at the end of their menu.
+              { href: "/portal/alerts", label: "Get Alerts" },
               { href: "/portal/admin/albums", label: "Photo Albums" },
             ],
           },
@@ -205,6 +207,10 @@ export default function PortalNav({
   if (isRaffleHelper && role !== "ADMIN" && role !== "JUNIOR_ADMIN") {
     items.push({ href: "/portal/admin/raffles", label: "50/50 Raffles" });
   }
+
+  // Turning alerts on for this device: the same for every level, but not the
+  // shared troop logins. An Admin's is under Content, beside sending them.
+  if (role !== "TRIP_VIEWER" && role !== "ADMIN") items.push({ href: "/portal/alerts", label: "Get Alerts" });
 
   // Longest matching href wins, so nested routes (e.g. /portal/den/attendance/xyz)
   // highlight "Attendance" and not the shorter "/portal/den" prefix. Compared

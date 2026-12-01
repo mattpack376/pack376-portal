@@ -3,11 +3,11 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import SiteBanner from "@/components/SiteBanner";
 import Footer from "@/components/Footer";
+import RecentAlertList from "@/components/RecentAlertList";
 import { getRecentPackAlerts } from "@/lib/alertsData";
-import { ALERT_LINKS, isAlertLink } from "@/lib/alertRules";
 import { getPublicCalendar } from "@/lib/calendarEventsData";
 import { dateRangeLabel, isUpcoming } from "@/lib/calendarData";
-import { PACK_TIME_ZONE, todayDateOnlyString } from "@/lib/dateOnly";
+import { todayDateOnlyString } from "@/lib/dateOnly";
 import { isPushConfigured } from "@/lib/webPush";
 import { requirePublicHost } from "@/lib/publicHost";
 
@@ -16,9 +16,6 @@ export const metadata: Metadata = {
   title: "Pack 376 App",
   robots: { index: false, follow: false },
 };
-
-const sentOn = (date: Date) =>
-  date.toLocaleDateString("en-US", { timeZone: PACK_TIME_ZONE, weekday: "short", month: "short", day: "numeric" });
 
 export default async function AppHomePage() {
   await requirePublicHost("/app");
@@ -72,23 +69,7 @@ export default async function AppHomePage() {
           {alerts.length > 0 && (
             <div className="info-card">
               <h2>Recent Alerts</h2>
-              <ul className="app-list">
-                {alerts.map((alert) => (
-                  <li key={alert.id}>
-                    <strong>{alert.title}</strong>
-                    <span>{alert.body}</span>
-                    <span className="form-note">
-                      {sentOn(alert.createdAt)}
-                      {isAlertLink(alert.link) && alert.link !== "app" && (
-                        <>
-                          {" · "}
-                          <Link href={ALERT_LINKS[alert.link].path}>{ALERT_LINKS[alert.link].label}</Link>
-                        </>
-                      )}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <RecentAlertList alerts={alerts} />
             </div>
           )}
         </div>

@@ -319,7 +319,10 @@ public half is worked out from it; there is nothing else to set.
   keys. Everyone gets the same alerts. The address is private to the device; it
   is never shown or logged, and the server only ever contacts Apple, Google, Mozilla and
   Microsoft push services (`isPushEndpoint` in `src/lib/alertRules.ts`).
-- No sign-in is involved, and nothing ties a device to an account.
+- No sign-in is involved, and nothing ties a device to an account. The portal
+  added to a Home Screen signs up separately, at portal.pack376nyc.org/alerts,
+  which is open like the public page; `PushDevice.portal` only says which address
+  a tapped alert opens.
 - Turning alerts on is limited by the shared `portal-login` rule, counted as
   `pack-alerts:<ip>`: more than 6 sign-ups a minute from one Wi-Fi are told to
   wait (see 1.2).

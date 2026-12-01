@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { getPublicBaseUrl } from "@/lib/appUrl";
+import { getAppBaseUrl, getPublicBaseUrl } from "@/lib/appUrl";
 import { ALERT_LINKS, type AlertFields } from "@/lib/alertRules";
 import { createPushSender, readVapidKeys, type PushOutcome, type PushTarget } from "@/lib/webPush";
 import { createApnsSender, readApnsKeys } from "@/lib/apns";
@@ -13,8 +13,11 @@ const BATCH_DEADLINE_MS = 45_000;
  * What the device receives. Apple shows this shape by itself (Declarative Web
  * Push, where web_push is always 8030); public/sw.js reads the same fields
  * everywhere else.
+ *
+ * `portal` is a device signed up on the portal's own address, which can only
+ * open pages there: its alerts open the portal's list, with the real link in it.
  */
-export function webPayload(fields: AlertFields, messageId: string): Buffer {
+export function webPayload(fields: AlertFields, messageId: string, portal = false): Buffer {
   return Buffer.from(
     JSON.stringify({
       web_push: 8030,
@@ -23,7 +26,9 @@ export function webPayload(fields: AlertFields, messageId: string): Buffer {
         body: fields.body,
         lang: "en-US",
         tag: messageId,
-        navigate: `${getPublicBaseUrl()}${ALERT_LINKS[fields.link].path}`,
+        navigate: portal
+          ? `${getAppBaseUrl()}${fields.link === "portal" ? "/portal" : "/portal/alerts"}`
+          : `${getPublicBaseUrl()}${ALERT_LINKS[fields.link].path}`,
       },
     }),
   );
@@ -54,6 +59,7 @@ export async function deliverAlert(
   const sendWeb = vapid && createPushSender(vapid);
   const apns = apnsKeys && createApnsSender(apnsKeys);
   const web = webPayload(fields, messageId);
+  const portalWeb = webPayload(fields, messageId, true);
   const ios = iosPayload(fields, messageId);
   const deadline = AbortSignal.timeout(deadlineMs);
   const outcomes: PushOutcome[] = [];
@@ -63,7 +69,7 @@ export async function deliverAlert(
   /** A kind whose key isn't set counts as failed: its devices stay for when it is. */
   async function send(target: PushTarget): Promise<PushOutcome> {
     if (target.kind === "IOS") return apns ? apns.send(target, ios, messageId, deadline) : "failed";
-    return sendWeb ? sendWeb(target, web, deadline) : "failed";
+    return sendWeb ? sendWeb(target, target.portal ? portalWeb : web, deadline) : "failed";
   }
 
   async function worker() {

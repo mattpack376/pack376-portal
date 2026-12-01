@@ -1768,7 +1768,8 @@ model LedgerSettings {
 }
 
 /**
- * One phone or computer that turned on Pack Alerts at pack376nyc.org/alerts.
+ * One phone or computer that turned on Pack Alerts at pack376nyc.org/alerts or
+ * in the portal.
  * Anonymous: a family needs no login, and nothing here says whose device it
  * is. Every device gets pack-wide alerts; PushDeviceDen adds the den(s) chosen
  * on that device. Deleted when its owner turns alerts off, or when the push
@@ -1785,6 +1786,9 @@ model PushDevice {
   // WEB only; empty for IOS, where Apple encrypts to the device itself.
   p256dh   String         @default("")
   auth     String         @default("")
+  // WEB only: signed up on the portal's own address, so a tapped alert has to
+  // open a page there (a browser ties both to the exact host).
+  portal   Boolean        @default(false)
 
   // Not used: alerts need no sign-in, so a device is never tied to an account.
   leaderAlerts       Boolean @default(false)

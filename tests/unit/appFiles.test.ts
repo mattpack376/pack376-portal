@@ -29,6 +29,24 @@ describe("app files need no sign-in", () => {
     }
   }
 
+  for (const [url, host] of [
+    ["https://portal.pack376nyc.org/alerts", "portal.pack376nyc.org"],
+    ["https://portal.pack376nyc.org/portal/alerts", "portal.pack376nyc.org"],
+    ["https://pack376nyc.org/portal/alerts", "pack376nyc.org"],
+  ]) {
+    it(`${url}, where a tapped alert lands`, async () => {
+      const response = await proxy(new NextRequest(url, { headers: { host } }));
+      assert.equal(response.headers.get("location"), null);
+    });
+  }
+
+  it("but nothing under or beside it", async () => {
+    for (const path of ["/portal/alerts/x", "/portal/alertsx", "/portal/admin/alerts"]) {
+      const response = await proxy(new NextRequest(`https://pack376nyc.org${path}`, { headers: { host: "pack376nyc.org" } }));
+      assert.match(response.headers.get("location") ?? "", /\/portal\/login$/, path);
+    }
+  });
+
   it("a portal page still does (so the checks above mean something)", async () => {
     const response = await proxy(new NextRequest("https://portal.pack376nyc.org/admin/alerts", { headers: { host: "portal.pack376nyc.org" } }));
     assert.match(response.headers.get("location") ?? "", /\/login$/);

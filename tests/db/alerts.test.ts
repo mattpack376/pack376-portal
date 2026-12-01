@@ -14,6 +14,7 @@ const db = withTestDatabase("alerts");
 let devices: typeof import("@/lib/actions/alertDevices");
 let alerts: typeof import("@/lib/actions/alerts");
 let deviceLib: typeof import("@/lib/alertDevices");
+let sender: typeof import("@/lib/alertSend");
 let data: typeof import("@/lib/alertsData");
 let fx: ReturnType<typeof packFixtures>;
 let admin: SessionUser;
@@ -29,6 +30,7 @@ before(async () => {
   devices = await import("@/lib/actions/alertDevices");
   alerts = await import("@/lib/actions/alerts");
   deviceLib = await import("@/lib/alertDevices");
+  sender = await import("@/lib/alertSend");
   data = await import("@/lib/alertsData");
   fx = packFixtures(db.prisma);
   admin = await fx.user("ADMIN");
@@ -112,6 +114,32 @@ describe("signing a device up", () => {
       await asAnonymous(() => devices.removePushDeviceAction(guess));
     }
     assert.equal(await db.prisma.pushDevice.count(), 1);
+  });
+});
+
+describe("a device signed up in the portal", () => {
+  const portalHost = { host: "portal.pack376nyc.org" };
+  const isPortal = async (d: Device) => (await db.prisma.pushDevice.findUniqueOrThrow({ where: { endpoint: d.endpoint } })).portal;
+  const opens = (link: "calendar" | "portal", portal: boolean) =>
+    JSON.parse(sender.webPayload({ title: "t", body: "b", link }, "m", portal).toString()).notification.navigate as string;
+
+  it("is known by the address it signed up on, and gets every alert too", async () => {
+    const [site, portal, phoneApp] = [await signUp(), newDevice(), newDevice()];
+    assert.ok(!(await asAnonymous(() => devices.savePushDeviceAction(portal), portalHost)).result.error);
+    // Looks like the portal's address but isn't.
+    await asAnonymous(() => devices.savePushDeviceAction(phoneApp), { host: "portal.pack376nyc.org.evil.example" });
+    assert.deepEqual([await isPortal(site), await isPortal(portal), await isPortal(phoneApp)], [false, true, false]);
+    assert.ok((await send(admin)).sent);
+    reached(site, portal, phoneApp);
+  });
+
+  it("opens the portal's own pages; every other device opens the site's", () => {
+    const portalPages = [opens("calendar", true), opens("portal", true)].map((url) => new URL(url));
+    assert.deepEqual(portalPages.map((url) => url.pathname), ["/portal/alerts", "/portal"]);
+    for (const url of portalPages) assert.match(url.hostname, /^portal\./);
+    const sitePage = new URL(opens("calendar", false));
+    assert.equal(sitePage.pathname, "/calendar");
+    assert.doesNotMatch(sitePage.hostname, /^portal\./);
   });
 });
 
