@@ -10,7 +10,7 @@ export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Privacy Policy — Pack 376",
-  description: "What information the Cub Scout Pack 376 website and app keep, why, and how to have it corrected or removed.",
+  description: "What information the Pack 376 website and app keep, why, and how to have it corrected or removed.",
   alternates: { canonical: "/privacy" },
 };
 
@@ -30,8 +30,8 @@ export default function PrivacyPage() {
         <div className="container privacy-page">
           <p>
             <strong>Effective November 30, 2026.</strong> This policy covers pack376nyc.org, our event pages and portal,
-            and the Cub Scouts Pack 376 NYC app for iPhone and iPad. The app is published on the App Store by Bouncer
-            Promos LLC for Cub Scout Pack 376 in Brooklyn, NY.
+            and the Pack 376 NYC app for iPhone and iPad. The app is published on the App Store by Bouncer
+            Promos LLC for Pack 376 in Brooklyn, NY.
           </p>
 
           <div className="info-card">
@@ -71,8 +71,8 @@ export default function PrivacyPage() {
           <div className="info-card">
             <h2>With a portal account</h2>
             <p>
-              Accounts are made by pack leaders for parents and adult volunteers. They can&apos;t be created in the app, and
-              children don&apos;t have accounts. Depending on your role, the portal keeps:
+              The portal is part of our website, not the app. Accounts are made by pack leaders for parents and adult
+              volunteers; children don&apos;t have accounts. Depending on your role, the portal keeps:
             </p>
             <ul>
               <li>Parents&apos; and leaders&apos; names, email addresses, phone numbers and sign-in details. Passwords are stored in scrambled form.</li>
@@ -90,9 +90,9 @@ export default function PrivacyPage() {
           <div className="info-card">
             <h2>What the app can use on your device</h2>
             <p>
-              The app asks before sending notifications, and before using the camera or saving a picture to your photos.
-              The camera is only for leaders adding a photo in the portal. The app doesn&apos;t ask for your location or
-              contacts, and contains no advertising or tracking code.
+              The app has no sign-in. It asks before sending notifications, and adds an event to your calendar only when
+              you choose to. It doesn&apos;t use your location, contacts, camera or photos, and contains no advertising or
+              tracking code. Links to our website open in your browser.
             </p>
           </div>
 
@@ -156,7 +156,7 @@ export default function PrivacyPage() {
             <p>
               Questions: <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
               <br />
-              Cub Scout Pack 376, Veltri Hall, Our Lady of Grace, 430 Avenue W, Brooklyn, NY 11223
+              Pack 376, Veltri Hall, Our Lady of Grace, 430 Avenue W, Brooklyn, NY 11223
             </p>
           </div>
         </div>

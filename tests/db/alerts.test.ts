@@ -228,8 +228,10 @@ describe("sending", () => {
     await signUp();
     await send(admin);
     const message = await db.prisma.pushMessage.findFirstOrThrow();
+    testState.revalidated.length = 0;
     await runAs(admin, () => alerts.deleteAlertAction(form({ id: message.id })));
     assert.equal((await data.getRecentPackAlerts()).length, 0);
     assert.equal(await db.prisma.auditLog.count({ where: { action: "alert.delete" } }), 1);
+    assert.ok(testState.revalidated.includes("/api/app/home"), "the iPhone app's feed catches up right away");
   });
 });

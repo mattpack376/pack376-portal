@@ -13,6 +13,8 @@ import { alertDevices } from "@/lib/alertDevices";
 import { deliverAlert } from "@/lib/alertSend";
 
 const ALERTS_PATH = "/portal/admin/alerts";
+/** The app's feed, cached for 5 minutes; without this it would keep showing an alert that was removed. */
+const APP_FEED_PATH = "/api/app/home";
 
 export type SendAlertState = {
   error?: string;
@@ -95,6 +97,7 @@ export async function sendAlertAction(_previous: SendAlertState, formData: FormD
     console.error(`[alerts] sent, but couldn't save the result: ${error instanceof Error ? error.name : "error"}`);
   }
   revalidatePath(ALERTS_PATH);
+  revalidatePath(APP_FEED_PATH);
 
   const problems = [
     counts.gone > 0 ? `${deviceWord(counts.gone)} had turned alerts off and ${counts.gone === 1 ? "was" : "were"} removed` : "",
@@ -117,7 +120,10 @@ async function alreadySent(requestKey: string): Promise<SendAlertState | null> {
   };
 }
 
-/** Takes an alert off this list and the app's home page. It can't be pulled back from phones that have it. */
+/**
+ * Takes an alert off this list, the site's app page and the iPhone app. The app also clears its
+ * notification the next time it's opened; one in a browser or on a lock screen can't be pulled back.
+ */
 export async function deleteAlertAction(formData: FormData) {
   const session = await getSession();
   if (!session) throw new Error("Not authorized.");
@@ -141,4 +147,5 @@ export async function deleteAlertAction(formData: FormData) {
     ],
   });
   revalidatePath(ALERTS_PATH);
+  revalidatePath(APP_FEED_PATH);
 }

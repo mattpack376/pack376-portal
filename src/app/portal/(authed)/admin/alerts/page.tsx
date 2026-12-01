@@ -62,7 +62,7 @@ export default async function AlertsAdminPage() {
                   <ConfirmSubmitButton
                     className="btn btn-danger btn-small"
                     pendingLabel="Removing…"
-                    message={`Remove the alert “${alert.title}” from this list and the app's home page? Phones that already got it keep it.`}
+                    message={`Remove the alert “${alert.title}” from this list and from the app? Phones already showing its notification keep it until the app is next opened.`}
                   >
                     Remove
                   </ConfirmSubmitButton>
