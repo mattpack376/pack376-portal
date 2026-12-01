@@ -3,33 +3,25 @@ import { cookies, headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { isRateLimited } from "@/lib/rateLimit";
-import { MAX_DENS_PER_DEVICE, MAX_DEVICES } from "@/lib/alertRules";
-import { LEADER_ALERT_ROLES, LEADER_DEVICE_COOKIE, currentAlertDens, deviceChoices } from "@/lib/alertDevices";
+import { MAX_DEVICES } from "@/lib/alertRules";
+import { LEADER_ALERT_ROLES, LEADER_DEVICE_COOKIE, deviceChoices } from "@/lib/alertDevices";
 import type { PushDeviceKind } from "@/generated/prisma/enums";
 
-export type DeviceChoices = { denIds: string[]; leaderAlerts: boolean };
+export type DeviceChoices = { leaderAlerts: boolean };
 export type SaveDeviceResult = { choices: DeviceChoices } | { error: string };
 
 /**
  * Saves one device's alert choices, for the website and the iPhone app alike.
- * The caller has already checked the device's own details; the choices come
- * straight from the request and are checked here.
+ * The caller has already checked the device's own details; `leaderAlerts`
+ * comes straight from the request and is checked here.
  */
 export async function saveAlertDevice(
   device: { kind: PushDeviceKind; endpoint: string; p256dh: string; auth: string },
-  denIds: unknown,
   leaderAlerts: unknown,
 ): Promise<SaveDeviceResult> {
-  if (!Array.isArray(denIds) || denIds.length > MAX_DENS_PER_DEVICE || !denIds.every((id) => typeof id === "string")) {
-    return { error: `Choose up to ${MAX_DENS_PER_DEVICE} dens.` };
-  }
   if (await isRateLimited("pack-alerts", await headers())) {
     return { error: "Too many tries from this Wi-Fi at once. Wait a minute, then try again." };
   }
-
-  // Dens from this season only; anything else in the list is dropped.
-  const offered = new Set((await currentAlertDens()).map((den) => den.id));
-  const chosen = [...new Set(denIds as string[])].filter((id) => offered.has(id));
 
   // Off needs no login; on needs a leader signed in on this device.
   let leader: { leaderAlerts: boolean; userId: string | null; userSessionVersion: number | null } | undefined;
@@ -50,8 +42,8 @@ export async function saveAlertDevice(
 
   const saved = await prisma.pushDevice.upsert({
     where: { endpoint },
-    create: { kind, endpoint, p256dh, auth, ...leader, dens: { create: chosen.map((denId) => ({ denId })) } },
-    update: { p256dh, auth, ...leader, dens: { deleteMany: {}, create: chosen.map((denId) => ({ denId })) } },
+    create: { kind, endpoint, p256dh, auth, ...leader },
+    update: { p256dh, auth, ...leader },
     select: { id: true },
   });
 
@@ -69,7 +61,7 @@ export async function saveAlertDevice(
   }
 
   const choices = await deviceChoices(endpoint);
-  return { choices: choices ?? { denIds: chosen, leaderAlerts: false } };
+  return { choices: choices ?? { leaderAlerts: false } };
 }
 
 export async function forgetLeaderDeviceCookie() {

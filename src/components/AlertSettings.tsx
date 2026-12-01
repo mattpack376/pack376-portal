@@ -47,19 +47,17 @@ function details(subscription: PushSubscription) {
   return { endpoint: endpoint ?? "", p256dh: keys?.p256dh ?? "", auth: keys?.auth ?? "" };
 }
 
-/** Turning Pack Alerts on and off for the device in hand, and choosing its dens. */
+/** Turning Pack Alerts on and off for the device in hand. */
 export default function AlertSettings({
   publicKey,
-  dens,
   canGetLeaderAlerts,
 }: {
   publicKey: string;
-  dens: { id: string; name: string }[];
   /** A leader is signed in on this device. */
   canGetLeaderAlerts: boolean;
 }) {
   const [status, setStatus] = useState<Status>("loading");
-  const [choices, setChoices] = useState<DeviceChoices>({ denIds: [], leaderAlerts: false });
+  const [choices, setChoices] = useState<DeviceChoices>({ leaderAlerts: false });
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, startBusy] = useTransition();
@@ -116,7 +114,7 @@ export default function AlertSettings({
       } catch {
         return setError("This browser couldn't turn on alerts. Check that notifications are allowed, or try another browser.");
       }
-      const result = await savePushDeviceAction({ ...details(subscription), denIds: choices.denIds });
+      const result = await savePushDeviceAction(details(subscription));
       if ("error" in result) return setError(result.error);
       setChoices(result.choices);
       setStatus("on");
@@ -124,9 +122,9 @@ export default function AlertSettings({
     });
   }
 
-  function save(next: Partial<DeviceChoices>) {
+  function save(next: DeviceChoices) {
     const before = choices;
-    setChoices({ ...choices, ...next });
+    setChoices(next);
     run(async () => {
       let failure: string | null = NO_ANSWER;
       try {
@@ -135,11 +133,7 @@ export default function AlertSettings({
           setChoices(before);
           return setStatus("off");
         }
-        const result = await savePushDeviceAction({
-          ...details(subscription),
-          denIds: next.denIds ?? before.denIds,
-          leaderAlerts: next.leaderAlerts,
-        });
+        const result = await savePushDeviceAction({ ...details(subscription), ...next });
         if ("error" in result) failure = result.error;
         else {
           failure = null;
@@ -163,13 +157,11 @@ export default function AlertSettings({
         await removePushDeviceAction(subscription.endpoint);
         await subscription.unsubscribe();
       }
-      setChoices({ denIds: [], leaderAlerts: false });
+      setChoices({ leaderAlerts: false });
       setStatus("off");
       setNote("Alerts are off on this device.");
     });
   }
-
-  const chosenDens = choices.denIds.filter((id) => dens.some((den) => den.id === id));
 
   return (
     <div className="info-card" aria-busy={busy || status === "loading"}>
@@ -205,29 +197,7 @@ export default function AlertSettings({
 
       {(status === "off" || status === "on") && (
         <fieldset disabled={busy} className="alert-fields">
-          <legend className="alert-legend">
-            Everyone gets pack-wide alerts. Pick your den{dens.length > 1 ? "(s)" : ""} for den news too:
-          </legend>
-          {dens.length === 0 && <p className="form-note">This season&apos;s dens aren&apos;t set up yet.</p>}
-          <div className="alert-choices">
-            {dens.map((den) => (
-              <label key={den.id} className="alert-choice">
-                <input
-                  type="checkbox"
-                  checked={choices.denIds.includes(den.id)}
-                  onChange={(e) => {
-                    const denIds = e.target.checked ? [...chosenDens, den.id] : chosenDens.filter((id) => id !== den.id);
-                    if (status === "on") save({ denIds });
-                    else setChoices({ ...choices, denIds });
-                  }}
-                />
-                {den.name}
-              </label>
-            ))}
-          </div>
-          {status === "on" && dens.length > 0 && chosenDens.length === 0 && (
-            <p className="form-note">No den chosen for this season, so you&apos;ll get pack-wide alerts only.</p>
-          )}
+          <p>{status === "on" ? "This device gets pack alerts." : "Everyone gets the same pack alerts."}</p>
 
           {status === "on" && (canGetLeaderAlerts || choices.leaderAlerts) && (
             <>

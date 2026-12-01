@@ -1,5 +1,5 @@
 import { requireAdminSession } from "@/lib/authorize";
-import { alertAudienceCounts, currentAlertDens } from "@/lib/alertDevices";
+import { alertAudienceCounts } from "@/lib/alertDevices";
 import { getSentAlerts } from "@/lib/alertsData";
 import { deviceWord } from "@/lib/alertRules";
 import { deleteAlertAction } from "@/lib/actions/alerts";
@@ -18,8 +18,7 @@ const sentAt = (date: Date) =>
 
 export default async function AlertsAdminPage() {
   const session = await requireAdminSession();
-  const dens = await currentAlertDens();
-  const [counts, sent] = await Promise.all([alertAudienceCounts(session.userId, dens), getSentAlerts()]);
+  const [counts, sent] = await Promise.all([alertAudienceCounts(session.userId), getSentAlerts()]);
   const signUpUrl = `${getPublicBaseUrl()}/alerts`;
 
   return (
@@ -34,7 +33,7 @@ export default async function AlertsAdminPage() {
       </div>
 
       {isPushConfigured() || isApnsConfigured() ? (
-        <SendAlertForm dens={dens} counts={counts} />
+        <SendAlertForm counts={counts} />
       ) : (
         <div className="info-card card-wide">
           <h3>Not switched on yet</h3>

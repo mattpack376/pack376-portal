@@ -3918,7 +3918,6 @@ html { -webkit-tap-highlight-color: transparent; }
 .alerts-page .info-card h2 { font-size: 1.35rem; margin-bottom: 10px; }
 .alert-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
 .alert-legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
-.alert-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); column-gap: 16px; }
 .alert-choice { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
 .alert-choice input { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--scout-blue); }
 .alert-preview {

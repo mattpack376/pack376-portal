@@ -5,14 +5,14 @@ import { sendAlertAction, type SendAlertState } from "@/lib/actions/alerts";
 import { ALERT_BODY_MAX, ALERT_LINKS, ALERT_TITLE_MAX, deviceWord, type AlertLink } from "@/lib/alertRules";
 import { SIGNED_OUT_HINT, keyForPress, orUnreachable, type Press } from "@/lib/requestKey";
 
-type Counts = { all: number; leaders: number; test: number; dens: Record<string, number> };
+type Counts = { all: number; leaders: number; test: number };
 
 /**
  * The Admin's "send an alert" form: write it, see how it will look, choose
  * who gets it, and confirm. Each press carries its own key, and a press that
  * got no answer is repeated under the same key, so it can't go out twice.
  */
-export default function SendAlertForm({ dens, counts }: { dens: { id: string; name: string }[]; counts: Counts }) {
+export default function SendAlertForm({ counts }: { counts: Counts }) {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [link, setLink] = useState<AlertLink>("app");
@@ -35,7 +35,6 @@ export default function SendAlertForm({ dens, counts }: { dens: { id: string; na
   const choices = [
     { value: "test", name: "Test: only my own devices", count: counts.test },
     { value: "all", name: "Everyone", count: counts.all },
-    ...dens.map((den) => ({ value: `den:${den.id}`, name: den.name, count: counts.dens[den.id] ?? 0 })),
     { value: "leaders", name: "Leaders", count: counts.leaders },
   ];
   const chosen = choices.find((c) => c.value === audience) ?? choices[0];

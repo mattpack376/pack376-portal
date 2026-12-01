@@ -1802,6 +1802,7 @@ model PushDevice {
   @@index([userId])
 }
 
+// Not used: alerts go to everyone, so devices no longer choose dens.
 model PushDeviceDen {
   deviceId String
   device   PushDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
@@ -1821,6 +1822,7 @@ enum PushDeviceKind {
 
 enum PushAudience {
   ALL
+  // Not used for new alerts: they are no longer sent to one den.
   DEN
   LEADERS
   // The sender's own devices only, to try an alert first.

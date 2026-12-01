@@ -315,8 +315,8 @@ public half is worked out from it; there is nothing else to set.
 - Changing it disconnects every device: each family has to open
   pack376nyc.org/alerts and turn alerts on again. Change it only if it leaks.
   Whoever has it **and** the device table could send alerts as the pack.
-- Devices are anonymous rows (`PushDevice`): a push address, its keys, and the
-  dens chosen. The address is private to the device; it is never shown or
+- Devices are anonymous rows (`PushDevice`): a push address and its
+  keys. Everyone gets the same alerts; there are no den choices. The address is private to the device; it is never shown or
   logged, and the server only ever contacts Apple, Google, Mozilla and
   Microsoft push services (`isPushEndpoint` in `src/lib/alertRules.ts`).
 - Leader alerts end when the leader logs out on that device, and at the next

@@ -9,7 +9,7 @@ import { isRequestKey } from "@/lib/requestKey";
 import { isPushConfigured } from "@/lib/webPush";
 import { isApnsConfigured } from "@/lib/apns";
 import { ALERT_LINKS, deviceWord, readAlertFields } from "@/lib/alertRules";
-import { currentAlertDens, devicesFor, type AlertAudience } from "@/lib/alertDevices";
+import { devicesFor, type AlertAudience } from "@/lib/alertDevices";
 import { deliverAlert } from "@/lib/alertSend";
 
 const ALERTS_PATH = "/portal/admin/alerts";
@@ -26,14 +26,11 @@ export type SendAlertState = {
 
 type Destination = { audience: AlertAudience; name: string };
 
-async function readDestination(raw: unknown, userId: string): Promise<Destination | { error: string }> {
+function readDestination(raw: unknown, userId: string): Destination | { error: string } {
   if (raw === "all") return { audience: { kind: "ALL" }, name: "Everyone" };
   if (raw === "leaders") return { audience: { kind: "LEADERS" }, name: "Leaders" };
   if (raw === "test") return { audience: { kind: "TEST", userId }, name: "Test" };
-  const denId = typeof raw === "string" && raw.startsWith("den:") ? raw.slice(4) : null;
-  const den = denId ? (await currentAlertDens()).find((d) => d.id === denId) : undefined;
-  if (!den) return { error: "Choose who gets this alert." };
-  return { audience: { kind: "DEN", denId: den.id }, name: den.name };
+  return { error: "Choose who gets this alert." };
 }
 
 /**
@@ -52,7 +49,7 @@ export async function sendAlertAction(_previous: SendAlertState, formData: FormD
 
   const fields = readAlertFields({ title: formData.get("title"), body: formData.get("body"), link: formData.get("link") });
   if ("error" in fields) return { error: fields.error, requestKey };
-  const destination = await readDestination(formData.get("audience"), session.userId);
+  const destination = readDestination(formData.get("audience"), session.userId);
   if ("error" in destination) return { error: destination.error, requestKey };
 
   const already = await alreadySent(requestKey);
@@ -78,7 +75,6 @@ export async function sendAlertAction(_previous: SendAlertState, formData: FormD
           requestKey,
           ...fields,
           audience: audience.kind,
-          denId: audience.kind === "DEN" ? audience.denId : null,
           audienceName: name,
           deviceCount: targets.length,
           sentByUserId: session.userId,
@@ -93,7 +89,6 @@ export async function sendAlertAction(_previous: SendAlertState, formData: FormD
             : `Sent the alert “${fields.title}” to ${name} (${deviceWord(targets.length)})`,
         entityType: "PushMessage",
         entityId: message.id,
-        denId: audience.kind === "DEN" ? audience.denId : null,
         details: [
           { label: "Title", from: "—", to: fields.title },
           { label: "Message", from: "—", to: fields.body },

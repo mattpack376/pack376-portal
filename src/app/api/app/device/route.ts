@@ -48,7 +48,7 @@ export async function POST(request: Request) {
       });
     }
     case "save": {
-      const result = await saveAlertDevice({ kind: "IOS", endpoint, p256dh: "", auth: "" }, body.denIds, body.leaderAlerts);
+      const result = await saveAlertDevice({ kind: "IOS", endpoint, p256dh: "", auth: "" }, body.leaderAlerts);
       return answer(result, "error" in result ? 422 : 200);
     }
     case "remove":

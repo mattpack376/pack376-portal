@@ -28,9 +28,6 @@ export function isAlertLink(value: unknown): value is AlertLink {
 /** How long a pack-wide alert stays listed on the app's home page. */
 export const RECENT_ALERT_DAYS = 30;
 
-/** Most dens one device may follow. Generous for a family; keeps a made-up request small. */
-export const MAX_DENS_PER_DEVICE = 12;
-
 /** A ceiling on stored devices, far above what the pack could have, so a script can't fill the table. */
 export const MAX_DEVICES = 3000;
 

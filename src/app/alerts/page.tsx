@@ -5,19 +5,19 @@ import Footer from "@/components/Footer";
 import AlertSettings from "@/components/AlertSettings";
 import { getSession } from "@/lib/auth";
 import { readVapidKeys } from "@/lib/webPush";
-import { LEADER_ALERT_ROLES, currentAlertDens } from "@/lib/alertDevices";
+import { LEADER_ALERT_ROLES } from "@/lib/alertDevices";
 import { requirePublicHost } from "@/lib/publicHost";
 
 export const metadata: Metadata = {
   title: "Pack Alerts — Pack 376",
-  description: "Get Pack 376 news on your phone: schedule changes, reminders and den alerts.",
+  description: "Get Pack 376 news on your phone: schedule changes, reminders and other pack news.",
   alternates: { canonical: "/alerts" },
 };
 
 export default async function AlertsPage() {
   await requirePublicHost("/alerts");
   const keys = readVapidKeys();
-  const [session, dens] = await Promise.all([getSession(), currentAlertDens()]);
+  const session = await getSession();
 
   return (
     <>
@@ -25,7 +25,7 @@ export default async function AlertsPage() {
       <SiteBanner />
       <section className="page-hero">
         <h1>Pack Alerts</h1>
-        <p>Schedule changes, reminders and den news, sent to your phone. No account needed.</p>
+        <p>Schedule changes, reminders and pack news, sent to your phone. No account needed.</p>
       </section>
 
       <section style={{ paddingTop: 32 }}>
@@ -33,7 +33,6 @@ export default async function AlertsPage() {
           {keys ? (
             <AlertSettings
               publicKey={keys.publicKey}
-              dens={dens}
               canGetLeaderAlerts={session !== null && LEADER_ALERT_ROLES.includes(session.role)}
             />
           ) : (
@@ -47,8 +46,8 @@ export default async function AlertsPage() {
             <h2>What to expect</h2>
             <ul style={{ margin: 0, paddingLeft: 20 }}>
               <li>Only pack news. No advertising, and your details aren&apos;t shared.</li>
-              <li>We don&apos;t ask for your name, email or phone number. We keep only what your phone needs to receive alerts and the dens you pick.</li>
-              <li>Change dens or turn alerts off on this page at any time.</li>
+              <li>We don&apos;t ask for your name, email or phone number. We keep only what your phone needs to receive alerts.</li>
+              <li>Turn alerts off on this page at any time.</li>
               <li>Alerts can arrive late or not at all. For anything urgent, check the calendar or ask your den leader.</li>
             </ul>
           </div>

@@ -9,7 +9,6 @@ import { afterEach, before, beforeEach, describe, it, mock } from "node:test";
 import { withTestDatabase } from "../support/db";
 import { asAnonymous, form, gate, resetTestState, runAs, settle, testState, type SessionUser } from "../support/context";
 import { packFixtures } from "./fixtures/pack";
-import { todayDateOnly } from "@/lib/dateOnly";
 import { newRequestKey } from "@/lib/requestKey";
 
 const db = withTestDatabase("alerts");
@@ -18,12 +17,9 @@ let alerts: typeof import("@/lib/actions/alerts");
 let deviceLib: typeof import("@/lib/alertDevices");
 let data: typeof import("@/lib/alertsData");
 let portal: typeof import("@/app/portal/actions");
-let scoutingYearForDate: typeof import("@/lib/attendanceSchedule").scoutingYearForDate;
 let fx: ReturnType<typeof packFixtures>;
 let admin: SessionUser;
 let den: { id: string };
-let otherDen: { id: string };
-let oldDen: { id: string };
 
 process.env.VAPID_PRIVATE_KEY = "yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw";
 
@@ -38,13 +34,9 @@ before(async () => {
   deviceLib = await import("@/lib/alertDevices");
   data = await import("@/lib/alertsData");
   portal = await import("@/app/portal/actions");
-  ({ scoutingYearForDate } = await import("@/lib/attendanceSchedule"));
   fx = packFixtures(db.prisma);
   admin = await fx.user("ADMIN");
-  const scoutingYear = scoutingYearForDate(todayDateOnly());
-  den = await db.prisma.den.create({ data: { rank: "WOLF", scoutingYear } });
-  otherDen = await db.prisma.den.create({ data: { rank: "BEAR", scoutingYear } });
-  oldDen = await db.prisma.den.create({ data: { rank: "BEAR", scoutingYear: "2019-2020" } });
+  den = await db.prisma.den.create({ data: { rank: "WOLF", scoutingYear: "2026-2027" } });
 });
 
 beforeEach(async () => {
@@ -72,13 +64,13 @@ function newDevice() {
 }
 type Device = ReturnType<typeof newDevice>;
 
-async function signUp(denIds: string[] = [], device = newDevice()): Promise<Device> {
-  const { result } = await asAnonymous(() => devices.savePushDeviceAction({ ...device, denIds }));
+async function signUp(device = newDevice()): Promise<Device> {
+  const { result } = await asAnonymous(() => devices.savePushDeviceAction(device));
   assert.ok("choices" in result, JSON.stringify(result));
   return device;
 }
 async function leaderSignUp(user: SessionUser, device = newDevice()): Promise<Device> {
-  const result = await runAs(user, () => devices.savePushDeviceAction({ ...device, denIds: [], leaderAlerts: true }));
+  const result = await runAs(user, () => devices.savePushDeviceAction({ ...device, leaderAlerts: true }));
   assert.ok("choices" in result && result.choices.leaderAlerts, JSON.stringify(result));
   return device;
 }
@@ -89,18 +81,16 @@ const send = (user: SessionUser, audience: string, over: Record<string, string> 
 const reached = (...wanted: Device[]) => assert.deepEqual([...sentTo].sort(), wanted.map((d) => d.endpoint).sort());
 
 describe("signing a device up", () => {
-  it("needs no login, keeps this season's dens only, and can be changed and removed", async () => {
-    const device = await signUp([den.id, den.id, oldDen.id, "made-up"]);
+  it("needs no login, can be repeated, and can be removed", async () => {
+    const device = await signUp();
     const read = async () => (await asAnonymous(() => devices.getPushDeviceAction(device.endpoint))).result;
-    assert.deepEqual(await read(), { denIds: [den.id], leaderAlerts: false });
+    assert.deepEqual(await read(), { leaderAlerts: false });
 
-    await signUp([den.id, otherDen.id], device);
-    assert.deepEqual((await read())?.denIds.sort(), [den.id, otherDen.id].sort());
+    await signUp(device);
     assert.equal(await db.prisma.pushDevice.count(), 1);
 
     await asAnonymous(() => devices.removePushDeviceAction(device.endpoint));
     assert.equal(await read(), null);
-    assert.equal(await db.prisma.pushDeviceDen.count(), 0);
   });
 
   it("refuses bad details, saving nothing", async () => {
@@ -109,12 +99,9 @@ describe("signing a device up", () => {
       { ...good, endpoint: "https://evil.example/x" },
       { ...good, p256dh: Buffer.concat([Buffer.from([4]), Buffer.alloc(64, 1)]).toString("base64url") },
       { ...good, auth: "short" },
-      { ...good, denIds: "x" },
-      { ...good, denIds: Array(13).fill("x") },
-      { ...good, denIds: [{ contains: "" }] },
       null,
     ]) {
-      const { result } = await asAnonymous(() => devices.savePushDeviceAction((bad && { denIds: [], ...bad }) as never));
+      const { result } = await asAnonymous(() => devices.savePushDeviceAction(bad as never));
       assert.ok("error" in result, JSON.stringify(bad));
     }
     assert.equal(await db.prisma.pushDevice.count(), 0);
@@ -122,7 +109,7 @@ describe("signing a device up", () => {
 
   it("is rate limited under its own count", async () => {
     testState.rateLimited = true;
-    const { result } = await asAnonymous(() => devices.savePushDeviceAction({ ...newDevice(), denIds: [] }));
+    const { result } = await asAnonymous(() => devices.savePushDeviceAction(newDevice()));
     assert.ok("error" in result);
     assert.equal(testState.rateLimitCalls[0].rateLimitKey, "pack-alerts:127.0.0.1");
     assert.equal(await db.prisma.pushDevice.count(), 0);
@@ -142,22 +129,22 @@ describe("leader alerts", () => {
   it("need a signed-in leader", async () => {
     const parent = await fx.user("PARENT");
     const viewer = await fx.user("TRIP_VIEWER");
-    const ask = () => devices.savePushDeviceAction({ ...newDevice(), denIds: [], leaderAlerts: true });
+    const ask = () => devices.savePushDeviceAction({ ...newDevice(), leaderAlerts: true });
     for (const result of [(await asAnonymous(ask)).result, await runAs(parent, ask), await runAs(viewer, ask)]) assert.ok("error" in result);
     assert.equal(await db.prisma.pushDevice.count(), 0);
   });
 
-  it("survive the session running out and a den change made while signed out", async () => {
+  it("survive the session running out and the device saving again while signed out", async () => {
     const leader = await fx.user("DEN");
     const device = await leaderSignUp(leader);
-    await signUp([den.id], device);
+    await signUp(device);
     await send(admin, "leaders");
     reached(device);
   });
 
   it("can be switched off without signing in", async () => {
     const device = await leaderSignUp(await fx.user("DEN"));
-    await asAnonymous(() => devices.savePushDeviceAction({ ...device, denIds: [], leaderAlerts: false }));
+    await asAnonymous(() => devices.savePushDeviceAction({ ...device, leaderAlerts: false }));
     assert.match((await send(admin, "leaders")).error ?? "", /nobody/);
   });
 
@@ -207,8 +194,11 @@ describe("leader alerts", () => {
 });
 
 describe("who an alert reaches", () => {
-  it("everyone, one den, leaders, or only the sender's own devices", async () => {
-    const [plain, wolf, both] = [await signUp(), await signUp([den.id]), await signUp([den.id, otherDen.id])];
+  it("everyone, leaders, or only the sender's own devices", async () => {
+    const [plain, another] = [await signUp(), await signUp()];
+    // A den picked back when that was offered makes no difference.
+    const row = await db.prisma.pushDevice.findUniqueOrThrow({ where: { endpoint: another.endpoint } });
+    await db.prisma.pushDeviceDen.create({ data: { deviceId: row.id, denId: den.id } });
     const mine = await leaderSignUp(admin);
     const theirs = await leaderSignUp(await fx.user("COMMITTEE"));
 
@@ -218,36 +208,32 @@ describe("who an alert reaches", () => {
       assert.ok(result.sent, JSON.stringify(result));
     };
     await run("all");
-    reached(plain, wolf, both, mine, theirs);
-    await run(`den:${den.id}`);
-    reached(wolf, both);
+    reached(plain, another, mine, theirs);
     await run("leaders");
     reached(mine, theirs);
     await run("test");
     reached(mine);
 
-    const counts = await deviceLib.alertAudienceCounts(admin.id, await deviceLib.currentAlertDens());
-    assert.deepEqual(counts, { all: 5, leaders: 2, test: 1, dens: { [den.id]: 2, [otherDen.id]: 1 } });
+    const counts = await deviceLib.alertAudienceCounts(admin.id);
+    assert.deepEqual(counts, { all: 4, leaders: 2, test: 1 });
   });
 
-  it("refuses a past season's den, a made-up one, and nobody at all", async () => {
-    await signUp([den.id]);
-    for (const audience of [`den:${oldDen.id}`, "den:", "den:x", "", "ALL"]) assert.ok((await send(admin, audience)).error, audience);
-    assert.ok((await send(admin, `den:${otherDen.id}`)).error, "nobody signed up");
+  it("refuses a den, anything made up, and nobody at all", async () => {
+    await signUp();
+    for (const audience of [`den:${den.id}`, "den:", "", "ALL"]) assert.ok((await send(admin, audience)).error, audience);
+    assert.ok((await send(admin, "leaders")).error, "nobody signed up");
     assert.ok((await send(admin, "test")).error, "no device of the sender's");
     assert.equal(sentTo.length, 0);
     assert.equal(await db.prisma.pushMessage.count(), 0);
   });
 
   it("only pack-wide alerts appear on the public app page", async () => {
-    await signUp([den.id]);
     await leaderSignUp(admin);
     await send(admin, "all", { title: "Public" });
-    await send(admin, `den:${den.id}`, { title: "Den only" });
     await send(admin, "leaders", { title: "Leaders only" });
     await send(admin, "test", { title: "Trial" });
     assert.deepEqual((await data.getRecentPackAlerts()).map((a) => a.title), ["Public"]);
-    assert.deepEqual((await data.getSentAlerts()).map((a) => a.title).sort(), ["Den only", "Leaders only", "Public"]);
+    assert.deepEqual((await data.getSentAlerts()).map((a) => a.title).sort(), ["Leaders only", "Public"]);
     assert.equal((await data.getRecentPackAlerts(new Date(Date.now() + 31 * 86_400_000))).length, 0);
   });
 });
@@ -315,7 +301,7 @@ describe("sending", () => {
     delete process.env.VAPID_PRIVATE_KEY;
     try {
       assert.match((await send(admin, "all")).error ?? "", /aren't switched on/);
-      assert.ok("error" in (await asAnonymous(() => devices.savePushDeviceAction({ ...device, denIds: [] }))).result);
+      assert.ok("error" in (await asAnonymous(() => devices.savePushDeviceAction(device))).result);
     } finally {
       process.env.VAPID_PRIVATE_KEY = key;
     }
@@ -329,14 +315,5 @@ describe("sending", () => {
     await runAs(admin, () => alerts.deleteAlertAction(form({ id: message.id })));
     assert.equal((await data.getRecentPackAlerts()).length, 0);
     assert.equal(await db.prisma.auditLog.count({ where: { action: "alert.delete" } }), 1);
-  });
-
-  it("a removed den takes its choices with it and keeps the sent alert", async () => {
-    const gone = await db.prisma.den.create({ data: { rank: "TIGER", scoutingYear: scoutingYearForDate(todayDateOnly()), label: "Z" } });
-    await signUp([gone.id]);
-    await send(admin, `den:${gone.id}`);
-    await db.prisma.den.delete({ where: { id: gone.id } });
-    assert.equal(await db.prisma.pushDeviceDen.count(), 0);
-    assert.equal((await db.prisma.pushMessage.findFirstOrThrow()).audienceName, "Tiger Z Den");
   });
 });

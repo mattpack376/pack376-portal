@@ -9,7 +9,6 @@ import { afterEach, before, beforeEach, describe, it, mock } from "node:test";
 import { withTestDatabase } from "../support/db";
 import { asAnonymous, form, resetTestState, runAs, testState, type SessionUser } from "../support/context";
 import { packFixtures } from "./fixtures/pack";
-import { todayDateOnly } from "@/lib/dateOnly";
 import { newRequestKey } from "@/lib/requestKey";
 
 const db = withTestDatabase("app_api");
@@ -20,7 +19,6 @@ let alerts: typeof import("@/lib/actions/alerts");
 let deviceLib: typeof import("@/lib/alertDevices");
 let fx: ReturnType<typeof packFixtures>;
 let admin: SessionUser;
-let den: { id: string };
 
 before(async () => {
   await db.ready;
@@ -29,10 +27,8 @@ before(async () => {
   requirements = await import("@/app/api/app/requirements/route");
   alerts = await import("@/lib/actions/alerts");
   deviceLib = await import("@/lib/alertDevices");
-  const { scoutingYearForDate } = await import("@/lib/attendanceSchedule");
   fx = packFixtures(db.prisma);
   admin = await fx.user("ADMIN");
-  den = await db.prisma.den.create({ data: { rank: "WOLF", scoutingYear: scoutingYearForDate(todayDateOnly()) } });
 });
 beforeEach(async () => {
   resetTestState();
@@ -52,25 +48,24 @@ function request(body: unknown, headers: Record<string, string> = {}) {
 }
 const call = (body: unknown, headers?: Record<string, string>) => device.POST(request(body, headers));
 const anon = async (body: unknown, headers?: Record<string, string>) => (await asAnonymous(() => call(body, headers))).result;
-const save = (token: string, over: Record<string, unknown> = {}) => ({ action: "save", token, sandbox: false, denIds: [], ...over });
+const save = (token: string, over: Record<string, unknown> = {}) => ({ action: "save", token, sandbox: false, ...over });
 
 describe("the app's alert settings", () => {
   it("need no login, and can be read, changed and removed", async () => {
     const token = newToken();
-    const saved = await anon(save(token, { denIds: [den.id, "made-up"] }));
+    const saved = await anon(save(token));
     assert.equal(saved.status, 200);
     assert.match(saved.headers.get("cache-control") ?? "", /no-store/);
-    assert.deepEqual(await saved.json(), { choices: { denIds: [den.id], leaderAlerts: false } });
+    assert.deepEqual(await saved.json(), { choices: { leaderAlerts: false } });
     const row = await db.prisma.pushDevice.findFirstOrThrow();
     assert.deepEqual([row.kind, row.endpoint, row.userId], ["IOS", `apns:${token}`, null]);
 
     const read = await anon({ action: "read", token, sandbox: false });
-    assert.deepEqual(await read.json(), { choices: { denIds: [den.id], leaderAlerts: false }, canGetLeaderAlerts: false });
+    assert.deepEqual(await read.json(), { choices: { leaderAlerts: false }, canGetLeaderAlerts: false });
     // The same token is a different device to Apple's sandbox.
     assert.equal((await (await anon({ action: "read", token, sandbox: true })).json()).choices, null);
 
     await anon(save(token));
-    assert.equal(await db.prisma.pushDeviceDen.count(), 0);
     assert.equal(await db.prisma.pushDevice.count(), 1);
     await anon({ action: "remove", token, sandbox: false });
     assert.equal(await db.prisma.pushDevice.count(), 0);
@@ -93,8 +88,6 @@ describe("the app's alert settings", () => {
       [save("not hex"), 400],
       [save(newToken(), { sandbox: "no" }), 400],
       [save(newToken(), { action: "other" }), 400],
-      [save(newToken(), { denIds: "x" }), 422],
-      [save(newToken(), { denIds: Array(13).fill("x") }), 422],
       [{ pad: "x".repeat(5000) }, 413],
     ] as const) assert.equal((await anon(body)).status, status, JSON.stringify(body).slice(0, 80));
     assert.equal(await db.prisma.pushDevice.count(), 0);
@@ -117,7 +110,7 @@ describe("leader alerts in the app", () => {
     assert.equal(await db.prisma.pushDevice.count(), 0);
 
     const leader = await fx.user("DEN");
-    assert.deepEqual(await (await runAs(leader, ask)).json(), { choices: { denIds: [], leaderAlerts: true } });
+    assert.deepEqual(await (await runAs(leader, ask)).json(), { choices: { leaderAlerts: true } });
     const read = await runAs(leader, () => call({ action: "read", token, sandbox: false }));
     assert.equal((await read.json()).canGetLeaderAlerts, true);
     assert.equal((await deviceLib.devicesFor({ kind: "LEADERS" })).length, 1);
@@ -156,13 +149,12 @@ describe("alerts reach app and web devices together", () => {
 });
 
 describe("the app's public feeds", () => {
-  it("carry the calendar, dens and pack-wide alerts, and nothing private", async () => {
+  it("carry the calendar and pack-wide alerts, and nothing private", async () => {
     const base = { title: "t", link: "calendar", deviceCount: 0, audienceName: "x", sentByName: "Private Name", sentByUserId: admin.id };
     await db.prisma.pushMessage.create({ data: { ...base, requestKey: newRequestKey(), body: "for everyone", audience: "ALL" } });
     await db.prisma.pushMessage.create({ data: { ...base, requestKey: newRequestKey(), body: "leaders only", audience: "LEADERS" } });
     const text = await (await home.GET()).text();
     const data = JSON.parse(text);
-    assert.deepEqual(data.dens.map((d: { id: string }) => d.id), [den.id]);
     assert.deepEqual(data.alerts.map((a: { body: string }) => a.body), ["for everyone"]);
     assert.ok(!text.includes("Private Name") && !text.includes("leaders only"));
     assert.ok(Array.isArray(data.events));

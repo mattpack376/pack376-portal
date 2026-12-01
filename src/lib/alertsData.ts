@@ -4,7 +4,7 @@ import { RECENT_ALERT_DAYS } from "@/lib/alertRules";
 
 /**
  * Pack-wide alerts from the last month, for the app's public home page. Only
- * ones sent to everyone: den and leader alerts are never shown on a page.
+ * ones sent to everyone: leader alerts are never shown on a page.
  */
 export async function getRecentPackAlerts(now = new Date()) {
   const since = new Date(now.getTime() - RECENT_ALERT_DAYS * 24 * 60 * 60 * 1000);

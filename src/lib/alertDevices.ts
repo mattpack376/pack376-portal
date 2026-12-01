@@ -1,9 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
-import { RANK_INFO, RANK_ORDER } from "@/lib/rankConfig";
-import { scoutingYearForDate } from "@/lib/attendanceSchedule";
-import { todayDateOnly } from "@/lib/dateOnly";
 import type { Prisma } from "@/generated/prisma/client";
 import type { Role } from "@/generated/prisma/enums";
 import type { PushTarget } from "@/lib/webPush";
@@ -23,19 +20,6 @@ export const LEADER_ALERT_ROLES: readonly Role[] = [
  * signing out there can end them. Set only when leader alerts are switched on.
  */
 export const LEADER_DEVICE_COOKIE = "pack376_alert_device";
-
-export type AlertDen = { id: string; name: string };
-
-/** This season's dens, youngest rank first. A past season's den stops being offered (and stops getting alerts). */
-export async function currentAlertDens(now = new Date()): Promise<AlertDen[]> {
-  const dens = await prisma.den.findMany({
-    where: { scoutingYear: scoutingYearForDate(todayDateOnly(now)) },
-    select: { id: true, rank: true, label: true },
-  });
-  return dens
-    .sort((a, b) => RANK_ORDER.indexOf(a.rank) - RANK_ORDER.indexOf(b.rank) || a.label.localeCompare(b.label))
-    .map((den) => ({ id: den.id, name: `${RANK_INFO[den.rank].label}${den.label ? ` ${den.label}` : ""} Den` }));
-}
 
 const leaderSelect = {
   leaderAlerts: true,
@@ -57,29 +41,21 @@ export function hasLiveLeaderAlerts(device: LeaderFields): boolean {
 }
 
 /** What a device has chosen, or null when the server doesn't know it. */
-export async function deviceChoices(endpoint: string): Promise<{ denIds: string[]; leaderAlerts: boolean } | null> {
-  const device = await prisma.pushDevice.findUnique({
-    where: { endpoint },
-    select: { ...leaderSelect, dens: { select: { denId: true } } },
-  });
-  if (!device) return null;
-  return { denIds: device.dens.map((d) => d.denId), leaderAlerts: hasLiveLeaderAlerts(device) };
+export async function deviceChoices(endpoint: string): Promise<{ leaderAlerts: boolean } | null> {
+  const device = await prisma.pushDevice.findUnique({ where: { endpoint }, select: leaderSelect });
+  return device && { leaderAlerts: hasLiveLeaderAlerts(device) };
 }
 
 const targetSelect = { id: true, kind: true, endpoint: true, p256dh: true, auth: true } satisfies Prisma.PushDeviceSelect;
 
 export type AlertAudience =
   | { kind: "ALL" }
-  | { kind: "DEN"; denId: string }
   | { kind: "LEADERS" }
   | { kind: "TEST"; userId: string };
 
 /** The devices an alert to this audience goes to, worked out at the moment of sending. */
 export async function devicesFor(audience: AlertAudience): Promise<PushTarget[]> {
   if (audience.kind === "ALL") return prisma.pushDevice.findMany({ select: targetSelect });
-  if (audience.kind === "DEN") {
-    return prisma.pushDevice.findMany({ where: { dens: { some: { denId: audience.denId } } }, select: targetSelect });
-  }
   const rows = await prisma.pushDevice.findMany({
     where: { leaderAlerts: true, userId: audience.kind === "TEST" ? audience.userId : { not: null } },
     select: { ...targetSelect, ...leaderSelect },
@@ -90,19 +66,13 @@ export async function devicesFor(audience: AlertAudience): Promise<PushTarget[]>
 }
 
 /** How many devices each choice on the Admin form would reach. */
-export async function alertAudienceCounts(userId: string, dens: readonly AlertDen[]) {
-  const [all, perDen, leaders, test] = await Promise.all([
+export async function alertAudienceCounts(userId: string) {
+  const [all, leaders, test] = await Promise.all([
     prisma.pushDevice.count(),
-    prisma.pushDeviceDen.groupBy({ by: ["denId"], where: { denId: { in: dens.map((d) => d.id) } }, _count: true }),
     devicesFor({ kind: "LEADERS" }),
     devicesFor({ kind: "TEST", userId }),
   ]);
-  return {
-    all,
-    leaders: leaders.length,
-    test: test.length,
-    dens: Object.fromEntries(perDen.map((row) => [row.denId, row._count])) as Record<string, number>,
-  };
+  return { all, leaders: leaders.length, test: test.length };
 }
 
 /**
