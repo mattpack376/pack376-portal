@@ -38,7 +38,12 @@ describe("what a device is called", () => {
     assert.equal(app(`apns-sandbox:${"ab".repeat(32)}`), "iPhone or iPad (test copy)");
   });
 
+  it("doesn't guess which kind of Android device an app install is", () => {
+    assert.equal(alertDeviceName({ kind: "ANDROID", endpoint: `fcm:${"aB-_:".repeat(30)}`, deviceLabel: null }), "Android phone or tablet");
+  });
+
   it("goes with where it signed up", () => {
+    assert.equal(alertDeviceSource({ kind: "ANDROID", portal: false }), "Android app");
     assert.equal(alertDeviceSource({ kind: "IOS", portal: false }), "iPhone app");
     assert.equal(alertDeviceSource({ kind: "WEB", portal: true }), "Portal");
     assert.equal(alertDeviceSource({ kind: "WEB", portal: false }), "Website");

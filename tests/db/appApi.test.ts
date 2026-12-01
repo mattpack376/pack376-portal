@@ -1,5 +1,5 @@
 /*
- * The iPhone app's side of the site against the real database: its feeds show
+ * The apps' side of the site against the real database: its feeds show
  * only what the public pages do, its alert settings need no login, and a web
  * page can't use the settings call.
  */
@@ -37,6 +37,7 @@ beforeEach(async () => {
 afterEach(() => mock.restoreAll());
 
 const newToken = () => randomBytes(32).toString("hex");
+const androidToken = () => `${randomBytes(16).toString("base64url")}:APA91b${randomBytes(96).toString("base64url")}`;
 function request(body: unknown, headers: Record<string, string> = {}) {
   return new Request("https://portal.pack376nyc.org/api/app/device", {
     method: "POST",
@@ -69,6 +70,17 @@ describe("the app's alert settings", () => {
     assert.equal(await db.prisma.pushDevice.count(), 0);
   });
 
+  it("work the same for the Android app, with Google's token", async () => {
+    const token = androidToken();
+    const saved = await anon({ platform: "android", action: "save", token });
+    assert.deepEqual([saved.status, await saved.json()], [200, { on: true }]);
+    const row = await db.prisma.pushDevice.findFirstOrThrow();
+    assert.deepEqual([row.kind, row.endpoint, row.deviceLabel, row.userId], ["ANDROID", `fcm:${token}`, null, null]);
+    assert.deepEqual(await (await anon({ platform: "android", action: "read", token })).json(), { on: true });
+    assert.deepEqual(await (await anon({ platform: "android", action: "remove", token })).json(), { on: false });
+    assert.equal(await db.prisma.pushDevice.count(), 0);
+  });
+
   it("never tie a device to an account, even when someone is signed in", async () => {
     await runAs(admin, () => call(save(newToken(), { leaderAlerts: true })));
     const row = await db.prisma.pushDevice.findFirstOrThrow();
@@ -92,6 +104,12 @@ describe("the app's alert settings", () => {
       [save("not hex"), 400],
       [save(newToken(), { sandbox: "no" }), 400],
       [save(newToken(), { action: "other" }), 400],
+      [{ platform: "android", action: "save", token: "short" }, 400],
+      [{ platform: "android", action: "save", token: `${androidToken()}/../x` }, 400],
+      [{ platform: "other", action: "save", token: androidToken() }, 400],
+      [save(newToken(), { platform: "ios" }), 400],
+      // Each kind of token belongs to its own app.
+      [save(androidToken()), 400],
       [{ pad: "x".repeat(5000) }, 413],
     ] as const) assert.equal((await anon(body)).status, status, JSON.stringify(body).slice(0, 80));
     assert.equal(await db.prisma.pushDevice.count(), 0);
@@ -138,14 +156,49 @@ describe("an app device an Admin removes", () => {
 
   it("can be allowed back by an Admin, once, and it's logged", async () => {
     const token = await signedUpThenRemoved();
-    const { id } = await db.prisma.removedAppDevice.findFirstOrThrow();
+    const { id, kind } = await db.prisma.removedAppDevice.findFirstOrThrow();
+    assert.equal(kind, "IOS");
     for (let press = 0; press < 2; press++) await runAs(admin, () => alerts.allowAppDeviceAction(form({ id })));
     assert.equal(await db.prisma.auditLog.count({ where: { action: "alert.deviceAllow", entityId: id } }), 1);
     assert.equal(await openApp(token), 200);
   });
 });
 
+describe("an Android device an Admin removes", () => {
+  it("stays off until it's allowed back, and is named for what it is", async () => {
+    await db.prisma.removedAppDevice.deleteMany();
+    const token = androidToken();
+    const saveAndroid = async () => (await anon({ platform: "android", action: "save", token })).status;
+    await saveAndroid();
+    const { id } = await db.prisma.pushDevice.findFirstOrThrow();
+    await runAs(admin, () => alerts.removeAlertDeviceAction(form({ id })));
+    assert.equal(await saveAndroid(), 422);
+    const removed = await db.prisma.removedAppDevice.findFirstOrThrow();
+    assert.equal(removed.kind, "ANDROID");
+    assert.ok(!JSON.stringify(removed).includes(token));
+    await runAs(admin, () => alerts.allowAppDeviceAction(form({ id: removed.id })));
+    const entry = await db.prisma.auditLog.findFirstOrThrow({ where: { action: "alert.deviceAllow", entityId: removed.id } });
+    assert.match(entry.summary, /Android app/);
+    assert.equal(await saveAndroid(), 200);
+  });
+});
+
 describe("alerts reach app and web devices together", () => {
+  it("counts Android devices as failed, and keeps them, until Google's key is set", async () => {
+    await anon({ platform: "android", action: "save", token: androidToken() });
+    process.env.VAPID_PRIVATE_KEY = "yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw";
+    try {
+      await runAs(admin, () =>
+        alerts.sendAlertAction({}, form({ title: "Hi", body: "News", link: "calendar", requestKey: newRequestKey() })),
+      );
+    } finally {
+      delete process.env.VAPID_PRIVATE_KEY;
+    }
+    const message = await db.prisma.pushMessage.findFirstOrThrow();
+    assert.deepEqual([message.deviceCount, message.failedCount], [1, 1]);
+    assert.equal(await db.prisma.pushDevice.count(), 1);
+  });
+
   it("counts app devices as failed, and keeps them, until Apple's key is set", async () => {
     process.env.VAPID_PRIVATE_KEY = "yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw";
     mock.method(globalThis, "fetch", async () => new Response(null, { status: 201 }));

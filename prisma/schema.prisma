@@ -1778,11 +1778,12 @@ model PushDevice {
   id       String         @id @default(cuid())
   kind     PushDeviceKind @default(WEB)
   // WEB: the push service's private address for this device. IOS: Apple's
-  // device token, as "apns:<token>" or "apns-sandbox:<token>". Knowing it is
+  // device token, as "apns:<token>" or "apns-sandbox:<token>". ANDROID:
+  // Google's, as "fcm:<token>". Knowing it is
   // what lets a page or the app turn the device's alerts on or off, so it is
   // never shown.
   endpoint String         @unique
-  // WEB only; empty for IOS, where Apple encrypts to the device itself.
+  // WEB only; empty for the apps.
   p256dh   String         @default("")
   auth     String         @default("")
   // WEB only: signed up on the portal's own address, so a tapped alert has to
@@ -1810,18 +1811,19 @@ model PushDevice {
 }
 
 /**
- * An iPhone app install an Admin took off the list. The app signs itself up
- * again whenever it's opened, so without this a removal wouldn't last. Holds a
+ * An app install an Admin took off the list. The apps sign themselves up
+ * again whenever they're opened, so without this a removal wouldn't last. Holds a
  * one-way hash of the address, not the address. Deleted when the device's owner
  * turns alerts off in the app (they can then turn them on again), or when an
  * Admin allows it back. A removed browser needs no row: it never signs itself up.
  */
 model RemovedAppDevice {
-  id           String   @id @default(cuid())
-  endpointHash String   @unique
+  id           String         @id @default(cuid())
+  endpointHash String         @unique
+  kind         PushDeviceKind @default(IOS)
   // When the device had signed up, to tell removed ones apart.
   signedUpAt   DateTime
-  removedAt    DateTime @default(now())
+  removedAt    DateTime       @default(now())
 }
 
 // Not used: alerts go to everyone, so devices no longer choose dens.
@@ -1840,6 +1842,8 @@ enum PushDeviceKind {
   WEB
   // The iPhone/iPad app.
   IOS
+  // The Android app.
+  ANDROID
 }
 
 enum PushAudience {

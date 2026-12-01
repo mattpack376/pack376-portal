@@ -15,7 +15,7 @@ function lastAlert({ lastDeliveredAt, lastFailedAt }: AlertDeviceRow): string {
 export default async function AlertDevicesPage() {
   await requireAdminSession();
   const [devices, removed] = await Promise.all([listAlertDevices(), listRemovedAppDevices()]);
-  const counts = (["iPhone app", "Portal", "Website"] as const)
+  const counts = (["iPhone app", "Android app", "Portal", "Website"] as const)
     .map((source) => [source, devices.filter((d) => d.source === source).length] as const)
     .filter(([, count]) => count > 0)
     .map(([source, count]) => `${source} ${count}`);
@@ -50,13 +50,13 @@ export default async function AlertDevicesPage() {
         <div className="info-card" style={{ marginTop: 20 }}>
           <h3>Removed App Devices</h3>
           <p>
-            The iPhone app signs itself up again when it&apos;s opened, so removed ones are held here. Each stays off until its
+            The apps sign themselves up again when they&apos;re opened, so removed ones are held here. Each stays off until its
             owner turns alerts off and back on in the app, or you allow it.
           </p>
           <ul className="app-list">
             {removed.map((device) => (
               <li key={device.id}>
-                <strong>iPhone or iPad</strong>
+                <strong>{device.kind === "ANDROID" ? "Android phone or tablet" : "iPhone or iPad"}</strong>
                 <span className="form-note">
                   Removed {formatPackDateTime(device.removedAt)} · signed up {formatPackDateTime(device.signedUpAt)}
                 </span>

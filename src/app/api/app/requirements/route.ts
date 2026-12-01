@@ -15,7 +15,7 @@ const requirement = (node: RequirementNode): AppRequirement => ({
   children: node.children.map(requirement),
 });
 
-/** Every rank's adventures and official requirements for the iPhone app: what the public Rank Requirements page shows. */
+/** Every rank's adventures and official requirements for the apps: what the public Rank Requirements page shows. */
 export async function GET() {
   const byRank = await getAdventuresByRank();
   return NextResponse.json({

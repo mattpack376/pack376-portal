@@ -23,7 +23,7 @@ export async function isAlertDevice(endpoint: string): Promise<boolean> {
 }
 
 /**
- * Signs one device up, for the website and the iPhone app alike; null when it
+ * Signs one device up, for the website and the apps alike; null when it
  * worked, otherwise what to tell the person. The caller has already checked
  * the device's details. No login, and nothing that says whose device it is.
  */
@@ -39,7 +39,7 @@ export async function addAlertDevice(device: {
     return "Too many tries from this Wi-Fi at once. Wait a minute, then try again.";
   }
   const { endpoint, kind, p256dh, auth, portal } = device;
-  if (kind === "IOS" && (await prisma.removedAppDevice.count({ where: { endpointHash: endpointHash(endpoint) } })) > 0) {
+  if (kind !== "WEB" && (await prisma.removedAppDevice.count({ where: { endpointHash: endpointHash(endpoint) } })) > 0) {
     return "This device was taken off the alerts list. Turn alerts off, then on again. If that doesn't work, tell a pack leader.";
   }
   const deviceLabel = kind === "WEB" ? clientDeviceFromHeaders(headerList) : null;
@@ -98,6 +98,6 @@ export async function listAlertDevices(): Promise<AlertDeviceRow[]> {
 export async function listRemovedAppDevices() {
   return prisma.removedAppDevice.findMany({
     orderBy: { removedAt: "desc" },
-    select: { id: true, signedUpAt: true, removedAt: true },
+    select: { id: true, kind: true, signedUpAt: true, removedAt: true },
   });
 }

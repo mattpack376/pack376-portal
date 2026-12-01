@@ -8,6 +8,7 @@ import { getPublicBaseUrl } from "@/lib/appUrl";
 import { formatPackDateTime } from "@/lib/dateOnly";
 import { isPushConfigured } from "@/lib/webPush";
 import { isApnsConfigured } from "@/lib/apns";
+import { isFcmConfigured } from "@/lib/fcm";
 import ConfirmSubmitButton from "@/components/ConfirmSubmitButton";
 import SendAlertForm from "@/components/SendAlertForm";
 
@@ -33,7 +34,7 @@ export default async function AlertsAdminPage() {
         </p>
       </div>
 
-      {isPushConfigured() || isApnsConfigured() ? (
+      {isPushConfigured() || isApnsConfigured() || isFcmConfigured() ? (
         <SendAlertForm count={count} />
       ) : (
         <div className="info-card card-wide">

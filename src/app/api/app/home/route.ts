@@ -9,7 +9,7 @@ import { getActiveSiteBanner } from "@/lib/siteBannerData";
 // like the pages it mirrors.
 export const revalidate = 300;
 
-/** The iPhone app's calendar, banner and recent pack-wide alerts: only what the public pages already show. */
+/** The apps' calendar, banner and recent pack-wide alerts: only what the public pages already show. */
 export async function GET() {
   const [calendar, alerts, banner] = await Promise.all([
     getPublicCalendar(todayDateOnlyString()),

@@ -4,6 +4,7 @@ import { getAppBaseUrl, getPublicBaseUrl } from "@/lib/appUrl";
 import { ALERT_LINKS, type AlertFields } from "@/lib/alertRules";
 import { createPushSender, readVapidKeys, type PushOutcome, type PushTarget } from "@/lib/webPush";
 import { createApnsSender, readApnsKeys } from "@/lib/apns";
+import { createFcmSender, readFcmKeys } from "@/lib/fcm";
 
 const AT_ONCE = 20;
 /** Stops starting new sends here, inside the page's 60-second limit, so the outcome still gets saved. */
@@ -45,6 +46,11 @@ export function iosPayload(fields: AlertFields, messageId: string): Buffer {
   );
 }
 
+/** And for the Android app, which makes the notification from it. Google takes only text values. */
+export function androidData(fields: AlertFields, messageId: string): Record<string, string> {
+  return { id: messageId, title: fields.title, body: fields.body, link: fields.link };
+}
+
 export type DeliveryCounts = { delivered: number; gone: number; failed: number };
 
 /** Sends one alert to every device, a few at a time, and forgets the devices that are gone. */
@@ -56,11 +62,14 @@ export async function deliverAlert(
 ): Promise<DeliveryCounts> {
   const vapid = readVapidKeys();
   const apnsKeys = readApnsKeys();
+  const fcmKeys = readFcmKeys();
   const sendWeb = vapid && createPushSender(vapid);
   const apns = apnsKeys && createApnsSender(apnsKeys);
+  const sendAndroid = fcmKeys && createFcmSender(fcmKeys);
   const web = webPayload(fields, messageId);
   const portalWeb = webPayload(fields, messageId, true);
   const ios = iosPayload(fields, messageId);
+  const android = androidData(fields, messageId);
   const deadline = AbortSignal.timeout(deadlineMs);
   const byOutcome: Record<PushOutcome, PushTarget[]> = { delivered: [], gone: [], failed: [] };
   let next = 0;
@@ -68,6 +77,7 @@ export async function deliverAlert(
   /** A kind whose key isn't set counts as failed: its devices stay for when it is. */
   async function send(target: PushTarget): Promise<PushOutcome> {
     if (target.kind === "IOS") return apns ? apns.send(target, ios, messageId, deadline) : "failed";
+    if (target.kind === "ANDROID") return sendAndroid ? sendAndroid(target, android, deadline) : "failed";
     return sendWeb ? sendWeb(target, target.portal ? portalWeb : web, deadline) : "failed";
   }
 

@@ -326,9 +326,9 @@ public half is worked out from it; there is nothing else to set.
 - Admins see the list at Pack Alerts → View Devices (Admin only): what kind of
   device (fixed labels, never the raw browser header), where and when it signed
   up, and when an alert last reached it. No names, addresses, IPs or locations.
-  Remove and Allow Again are in the audit log under Pack Alerts. A removed iPhone
-  app device is remembered as a one-way hash (`RemovedAppDevice`), because the app
-  signs itself up again each time it opens; its owner turning alerts off in the
+  Remove and Allow Again are in the audit log under Pack Alerts. A removed
+  app device is remembered as a one-way hash (`RemovedAppDevice`), because the apps
+  sign themselves up again each time they open; its owner turning alerts off in the
   app, or an Admin's Allow Again, clears it.
 - Turning alerts on is limited by the shared `portal-login` rule, counted as
   `pack-alerts:<ip>`: more than 6 sign-ups a minute from one Wi-Fi are told to
@@ -346,8 +346,16 @@ public half is worked out from it; there is nothing else to set.
 Make the key at developer.apple.com → Certificates, Identifiers & Profiles →
 Keys, with Apple Push Notifications service. Apple lets you download it once.
 If it leaks, revoke it there first, then make and set a new one; devices stay
-signed up. The app's settings calls (`/api/app/device`) refuse any request that
+signed up. The apps' settings calls (`/api/app/device`) refuse any request that
 carries an Origin header, which every browser sends.
+
+**The Android app** gets them through Google's Firebase Cloud Messaging, once
+`FCM_SERVICE_ACCOUNT` is set (Production only, Sensitive): the whole text of a
+service-account key file for the pack's Firebase project. Give that account only
+the "Firebase Cloud Messaging API Admin" role, so a leaked key can send alerts
+and nothing else. If it leaks, delete the key in Google Cloud → IAM & Admin →
+Service Accounts first, then make and set a new one; devices stay signed up.
+Moving to a different Firebase project does disconnect every Android device.
 
 ---
 

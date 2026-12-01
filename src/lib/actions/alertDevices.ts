@@ -11,7 +11,7 @@ import { addAlertDevice, isAlertDevice, removeAlertDevice } from "@/lib/alertDev
  * off. No login. A device proves which row is its own by its push address,
  * which only its own browser (and the push service) knows. Not audit-logged,
  * like the other public forms: there is no account behind it, and nothing
- * recorded says whose device it is. The iPhone app does the same through
+ * recorded says whose device it is. The apps do the same through
  * src/app/api/app/device/route.ts.
  */
 

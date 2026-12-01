@@ -8,6 +8,7 @@ import { recordAudit, recordAuditInTransaction } from "@/lib/audit";
 import { isRequestKey } from "@/lib/requestKey";
 import { isPushConfigured } from "@/lib/webPush";
 import { isApnsConfigured } from "@/lib/apns";
+import { isFcmConfigured } from "@/lib/fcm";
 import { ALERT_LINKS, alertDeviceName, alertDeviceSource, deviceWord, isPushEndpoint, readAlertFields } from "@/lib/alertRules";
 import { alertDevices, endpointHash } from "@/lib/alertDevices";
 import { deliverAlert } from "@/lib/alertSend";
@@ -39,7 +40,7 @@ export async function sendAlertAction(_previous: SendAlertState, formData: FormD
 
   const requestKey = formData.get("requestKey");
   if (!isRequestKey(requestKey)) return { error: "This page is out of date. Reload it and try again." };
-  if (!isPushConfigured() && !isApnsConfigured()) return { error: "Alerts aren't switched on yet.", requestKey };
+  if (!isPushConfigured() && !isApnsConfigured() && !isFcmConfigured()) return { error: "Alerts aren't switched on yet.", requestKey };
 
   const fields = readAlertFields({ title: formData.get("title"), body: formData.get("body"), link: formData.get("link") });
   if ("error" in fields) return { error: fields.error, requestKey };
@@ -122,8 +123,8 @@ async function alreadySent(requestKey: string): Promise<SendAlertState | null> {
 }
 
 /**
- * Takes an alert off this list, the site's app page and the iPhone app. The app also clears its
- * notification the next time it's opened; one in a browser or on a lock screen can't be pulled back.
+ * Takes an alert off this list, the site's app page and the apps. The apps also clear its
+ * notification the next time they're opened; one in a browser or on a lock screen can't be pulled back.
  */
 export async function deleteAlertAction(formData: FormData) {
   const session = await getSession();
@@ -165,11 +166,11 @@ export async function removeAlertDeviceAction(formData: FormData) {
     // Only the press that actually removed it goes on to write the entry.
     const { count } = await tx.pushDevice.deleteMany({ where: { id } });
     if (count === 0) return;
-    if (device.kind === "IOS") {
+    if (device.kind !== "WEB") {
       const hash = endpointHash(device.endpoint);
       await tx.removedAppDevice.upsert({
         where: { endpointHash: hash },
-        create: { endpointHash: hash, signedUpAt: device.createdAt },
+        create: { endpointHash: hash, kind: device.kind, signedUpAt: device.createdAt },
         update: {},
       });
     }
@@ -199,11 +200,12 @@ export async function allowAppDeviceAction(formData: FormData) {
   const id = String(formData.get("id") || "");
   if (!id) throw new Error("Missing device id.");
   await prisma.$transaction(async (tx) => {
+    const device = await tx.removedAppDevice.findUnique({ where: { id } });
     const { count } = await tx.removedAppDevice.deleteMany({ where: { id } });
-    if (count === 0) return;
+    if (!device || count === 0) return;
     await recordAuditInTransaction(tx, session, {
       action: "alert.deviceAllow",
-      summary: "Allowed a removed iPhone app device back on Pack Alerts",
+      summary: `Allowed a removed ${alertDeviceSource({ kind: device.kind, portal: false })} device back on Pack Alerts`,
       entityType: "RemovedAppDevice",
       entityId: id,
     });

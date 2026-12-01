@@ -30,8 +30,8 @@ export default function PrivacyPage() {
         <div className="container privacy-page">
           <p>
             <strong>Effective December 1, 2026.</strong> This policy covers pack376nyc.org, our event pages and portal,
-            and the Pack 376 NYC app for iPhone and iPad. The app is published on the App Store by Bouncer
-            Promos LLC for Pack 376 in Brooklyn, NY.
+            and the Pack 376 NYC app for iPhone, iPad and Android. The app is published on the App Store and Google Play by
+            Bouncer Promos LLC for Pack 376 in Brooklyn, NY.
           </p>
 
           <div className="info-card">
@@ -48,12 +48,14 @@ export default function PrivacyPage() {
             <h2>Without signing in</h2>
             <ul>
               <li>
-                <strong>Pack Alerts.</strong> If you turn alerts on, we keep the delivery address that Apple or your
-                browser gives your device, when you turned alerts on and when one last reached it, and, for a browser, the
+                <strong>Pack Alerts.</strong> If you turn alerts on, we keep the delivery address that Apple, Google or
+                your browser gives your device, when you turned alerts on and when one last reached it, and, for a browser, the
                 kind of device and browser. We use this only to send and manage alerts. It isn&apos;t connected to your name
                 or account. It is deleted when you turn alerts off, when a pack leader removes the device, or when we learn
                 the device no longer accepts them. If a leader removes a device that uses the app, we keep a scrambled code
-                for it so it stays off; turning alerts off in the app deletes that too.
+                for it so it stays off; turning alerts off in the app deletes that too. On Android, alerts come through
+                Google&apos;s Firebase Cloud Messaging, which gives each install its own ID and receives basic details such as
+                the device model and app version.
               </li>
               <li>
                 <strong>Visits.</strong> We count page views with Vercel Web Analytics, which records things like the
@@ -113,8 +115,8 @@ export default function PrivacyPage() {
               <li>We share what Scouting America and our local council need for registration, advancement and activities.</li>
               <li>
                 Companies that run our services handle information for us: Vercel (hosting, files and visit counts), our
-                database host, Resend (email), Google (email, the map on our contact page and pack
-                records), and Apple and browser makers (delivering alerts).
+                database host, Resend (email), Google (email, the map on our contact page, pack
+                records and delivering alerts), and Apple and browser makers (delivering alerts).
               </li>
               <li>We may share information when the law requires it, or to protect someone&apos;s safety.</li>
             </ul>

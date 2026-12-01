@@ -100,6 +100,21 @@ export function parseApnsEndpoint(endpoint: string): { token: string; sandbox: b
   return match && isApnsToken(match[2]) ? { token: match[2], sandbox: match[1] === "apns-sandbox" } : null;
 }
 
+/** Google's token for one Android app install: an opaque string, around 150 characters today. */
+export function isFcmToken(value: unknown): value is string {
+  return typeof value === "string" && /^[A-Za-z0-9_:-]{100,1000}$/.test(value);
+}
+
+/** How an Android app install is stored in PushDevice.endpoint. */
+export function fcmEndpoint(token: string): string {
+  return `fcm:${token}`;
+}
+
+export function parseFcmEndpoint(endpoint: string): string | null {
+  const token = endpoint.startsWith("fcm:") ? endpoint.slice("fcm:".length) : "";
+  return isFcmToken(token) ? token : null;
+}
+
 const DEVICE_NAMES: Record<string, string> = {
   "Phone · iOS": "iPhone",
   "Tablet · iPadOS": "iPad",
@@ -112,8 +127,9 @@ const DEVICE_NAMES: Record<string, string> = {
 };
 
 /** What one signed-up device is, in words, for the Admin's list. Never includes its address. */
-export function alertDeviceName(device: { kind: "WEB" | "IOS"; endpoint: string; deviceLabel: string | null }): string {
+export function alertDeviceName(device: { kind: "WEB" | "IOS" | "ANDROID"; endpoint: string; deviceLabel: string | null }): string {
   if (device.kind === "IOS") return parseApnsEndpoint(device.endpoint)?.sandbox ? "iPhone or iPad (test copy)" : "iPhone or iPad";
+  if (device.kind === "ANDROID") return "Android phone or tablet";
   const host = URL.canParse(device.endpoint) ? new URL(device.endpoint).hostname : "";
   const apple = host.endsWith(".push.apple.com");
   if (device.deviceLabel) {
@@ -132,8 +148,12 @@ export function alertDeviceName(device: { kind: "WEB" | "IOS"; endpoint: string;
 }
 
 /** Where a device signed up for alerts. */
-export function alertDeviceSource(device: { kind: "WEB" | "IOS"; portal: boolean }): "iPhone app" | "Portal" | "Website" {
-  return device.kind === "IOS" ? "iPhone app" : device.portal ? "Portal" : "Website";
+export function alertDeviceSource(device: {
+  kind: "WEB" | "IOS" | "ANDROID";
+  portal: boolean;
+}): "iPhone app" | "Android app" | "Portal" | "Website" {
+  if (device.kind === "IOS") return "iPhone app";
+  return device.kind === "ANDROID" ? "Android app" : device.portal ? "Portal" : "Website";
 }
 
 export type AlertFields = { title: string; body: string; link: AlertLink };
