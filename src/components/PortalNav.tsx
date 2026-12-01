@@ -93,6 +93,7 @@ export default function PortalNav({
               { href: "/portal/admin/homepage-events", label: "Homepage Content" },
               { href: "/portal/admin/calendar", label: "Calendar" },
               { href: "/portal/admin/family-updates", label: "Family Updates" },
+              { href: "/portal/admin/alerts", label: "Pack Alerts" },
               { href: "/portal/admin/albums", label: "Photo Albums" },
             ],
           },

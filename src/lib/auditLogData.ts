@@ -160,6 +160,7 @@ export const AUDIT_CATEGORY_LABELS: Record<string, string> = {
   adultLeader: "Leader & Committee List",
   advancement: "Advancement",
   album: "Photo Albums",
+  alert: "Pack Alerts",
   auth: "Sign-ins",
   announcement: "Announcements",
   attendance: "Attendance",

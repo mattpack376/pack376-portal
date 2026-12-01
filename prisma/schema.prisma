@@ -124,6 +124,8 @@ model User {
   receiptsIssued           Receipt[]
   rafflePaymentsLogged     RafflePayment[]
   ledgerEntriesCreated     LedgerEntry[]            @relation("LedgerEntryCreatedBy")
+  pushDevices              PushDevice[]
+  pushMessagesSent         PushMessage[]
   // A per-person permission an Admin switches on from the 50/50 Raffles page:
   // this login can open the raffles, sell and correct boxes, and record a
   // buyer's payment — and nothing else an Admin can do there. See
@@ -193,6 +195,8 @@ model Den {
   // next rank or graduated — what a past season's den pages list.
   enrollments    ScoutDenEnrollment[]
   denAssignments DenAssignment[]
+  pushDevices    PushDeviceDen[]
+  pushMessages   PushMessage[]
   createdAt      DateTime             @default(now())
 
   @@unique([rank, scoutingYear, label])
@@ -1761,4 +1765,85 @@ model LedgerSettings {
   lastSyncError     String?
   lastSyncRowCount  Int?
   updatedAt         DateTime  @updatedAt
+}
+
+/**
+ * One phone or computer that turned on Pack Alerts at pack376nyc.org/alerts.
+ * Anonymous: a family needs no login, and nothing here says whose device it
+ * is. Every device gets pack-wide alerts; PushDeviceDen adds the den(s) chosen
+ * on that device. Deleted when its owner turns alerts off, or when the push
+ * service says the address is gone.
+ */
+model PushDevice {
+  id       String @id @default(cuid())
+  // The push service's private address for this device. Knowing it is what
+  // lets a page read or change the device's choices, so it is never shown.
+  endpoint String @unique
+  p256dh   String
+  auth     String
+
+  // Leader alerts: only on a device a signed-in leader switched them on from.
+  // Counted only while the account is active, is still staff, and has the same
+  // sessionVersion as then (so a password reset or role change ends it), all
+  // re-checked at every send. Signing out on the device clears it.
+  leaderAlerts       Boolean @default(false)
+  userId             String?
+  user               User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userSessionVersion Int?
+
+  dens      PushDeviceDen[]
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  @@index([userId])
+}
+
+model PushDeviceDen {
+  deviceId String
+  device   PushDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  denId    String
+  den      Den        @relation(fields: [denId], references: [id], onDelete: Cascade)
+
+  @@id([deviceId, denId])
+  @@index([denId])
+}
+
+enum PushAudience {
+  ALL
+  DEN
+  LEADERS
+  // The sender's own devices only, to try an alert first.
+  TEST
+}
+
+/**
+ * One alert an Admin sent from /portal/admin/alerts. `requestKey` names the
+ * press of Send, so a repeated or retried press can never send it twice.
+ * `finishedAt` stays null if the server stopped partway; it is never resumed.
+ */
+model PushMessage {
+  id           String       @id @default(cuid())
+  requestKey   String       @unique
+  title        String
+  body         String
+  // Key into ALERT_LINKS (src/lib/alertRules.ts), never a free-form address.
+  link         String
+  audience     PushAudience
+  denId        String?
+  den          Den?         @relation(fields: [denId], references: [id], onDelete: SetNull)
+  // Who it went to, in words, kept even if the den is later removed.
+  audienceName String
+
+  deviceCount    Int       @default(0)
+  deliveredCount Int       @default(0)
+  goneCount      Int       @default(0)
+  failedCount    Int       @default(0)
+  createdAt      DateTime  @default(now())
+  finishedAt     DateTime?
+
+  sentByUserId String?
+  sentByUser   User?   @relation(fields: [sentByUserId], references: [id], onDelete: SetNull)
+  sentByName   String
+
+  @@index([audience, createdAt])
 }

@@ -9,6 +9,7 @@ import { getPublicBaseUrl } from "@/lib/appUrl";
 import { getPublicCalendar } from "@/lib/calendarEventsData";
 import { isUpcoming, noMeetingReason, shortDate } from "@/lib/calendarData";
 import { todayDateOnlyString } from "@/lib/dateOnly";
+import { isPushConfigured } from "@/lib/webPush";
 
 // Edits in the portal revalidate this page straight away. This is for the
 // part nothing edits: "past" dimming, collapsed months and the Next Up card
@@ -122,6 +123,11 @@ export default async function CalendarPage() {
           text={`Pack 376's ${yearLabel} Calendar of Events:`}
           subject={`Pack 376 ${yearLabel} Calendar of Events`}
         />
+        {isPushConfigured() && (
+          <p className="form-note">
+            🔔 <Link href="/alerts">Get schedule changes on your phone</Link>
+          </p>
+        )}
       </div>
 
       {events.length === 0 ? (

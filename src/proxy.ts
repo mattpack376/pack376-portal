@@ -59,6 +59,9 @@ const ROUTE_RULES: { test: (pathname: string) => boolean; roles: Role[] }[] = [
   { test: (p) => p.startsWith("/portal/admin/attendance"), roles: ["ADMIN", "JUNIOR_ADMIN", "COMMITTEE", "ATTENDANCE_ADMIN"] },
   { test: (p) => p.startsWith("/portal/admin/albums"), roles: ["ADMIN", "JUNIOR_ADMIN", "PHOTOGRAPHER"] },
   { test: (p) => p.startsWith("/portal/admin/users"), roles: ["ADMIN"] },
+  // Sending a push alert to families' phones: Admin-only, no Junior Admin.
+  // Mirrors requireAdminSession() on the page.
+  { test: (p) => p.startsWith("/portal/admin/alerts"), roles: ["ADMIN"] },
   { test: (p) => p.startsWith("/portal/admin/family-updates"), roles: ["ADMIN"] },
   // Receipts (donation and payment PDFs, with the pack's EIN) are Admin-only, no Junior Admin.
   // Mirrors requireAdminSession() on the page.

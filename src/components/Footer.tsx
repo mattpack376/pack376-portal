@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import BackToTopButton from "@/components/BackToTopButton";
 import SiteCopyright from "@/components/SiteCopyright";
+import { isPushConfigured } from "@/lib/webPush";
 
 export default function Footer() {
   const year = new Date().getFullYear();
@@ -39,6 +40,7 @@ export default function Footer() {
             <li><Link href="/intro-to-scouting">Intro to Scouting</Link></li>
             <li><Link href="/activities">Activities</Link></li>
             <li><Link href="/calendar">Calendar</Link></li>
+            {isPushConfigured() && <li><Link href="/alerts">Pack Alerts</Link></li>}
             <li><Link href="/parent-resources">Parent Resources</Link></li>
             <li><Link href="/den-leaders-corner">Den Leaders&apos; Corner</Link></li>
             <li><Link href="/rank-requirements">Rank Requirements</Link></li>

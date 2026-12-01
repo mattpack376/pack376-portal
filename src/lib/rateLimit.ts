@@ -4,8 +4,8 @@ import { checkRateLimit } from "@vercel/firewall";
 /**
  * The one Vercel Firewall rate-limit rule every public form checks. The
  * Hobby plan allows a single rate-limit rule, so sign-in, the reset/invite
- * link form, public trip registration and the photo consent form all use
- * this one. Each form still
+ * link form, public trip registration, the photo consent form and turning on
+ * Pack Alerts all use this one. Each form still
  * counts separately, per IP address: sign-in uses the rule's own per-IP
  * count, and the other two pass their own key (see FORM_KEY_PREFIX), so a
  * family that has just registered for a trip can still sign in.
@@ -15,7 +15,7 @@ import { checkRateLimit } from "@vercel/firewall";
  */
 export const RATE_LIMIT_RULE_ID = "portal-login";
 
-export type RateLimitedForm = "login" | "reset" | "trip-registration" | "photo-consent";
+export type RateLimitedForm = "login" | "reset" | "trip-registration" | "photo-consent" | "pack-alerts";
 
 /**
  * Sign-in has no prefix: it keeps the rule's default per-IP count, exactly
@@ -28,6 +28,7 @@ const FORM_KEY_PREFIX: Record<RateLimitedForm, string | null> = {
   reset: "reset",
   "trip-registration": "trip-registration",
   "photo-consent": "photo-consent",
+  "pack-alerts": "pack-alerts",
 };
 
 type HeaderReader = { get(name: string): string | null };

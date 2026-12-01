@@ -3912,3 +3912,46 @@ html { -webkit-tap-highlight-color: transparent; }
   .portal-shell:has(> .floating-back) .portal-footer { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
 @media print { .floating-back { display: none; } }
+
+/* ---------- Pack Alerts (/alerts, /app, /portal/admin/alerts) ---------- */
+.alerts-page { max-width: 680px; display: grid; gap: 20px; }
+.alerts-page .info-card h2 { font-size: 1.35rem; margin-bottom: 10px; }
+.alert-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
+.alert-legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
+.alert-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); column-gap: 16px; }
+.alert-choice { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.alert-choice input { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--scout-blue); }
+.alert-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--cream);
+  border-radius: 14px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+.app-title { font-size: 1.8rem; margin: 0; }
+.app-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 136px), 1fr)); gap: 12px; }
+@media (min-width: 641px) { .app-tiles { grid-template-columns: repeat(3, 1fr); } }
+.app-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 96px;
+  padding: 14px 10px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--scout-blue-dark);
+  background: var(--white);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+}
+.app-tile > span { font-size: 1.7rem; line-height: 1; }
+.app-list { list-style: none; margin: 0 0 16px; padding: 0; }
+.app-list li { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--cream-dark); overflow-wrap: anywhere; }
+.app-list li:last-child { border-bottom: 0; }
+.app-list form { margin-top: 6px; }

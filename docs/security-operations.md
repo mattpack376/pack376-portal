@@ -300,6 +300,31 @@ Checks:
       Sheet is being rearranged, say): Ledger → Import & Settings → Turn the
       Sheet Copy Off.
 
+### 2.8 Pack Alerts (push notifications)
+
+Off until `VAPID_PRIVATE_KEY` is set in Vercel → Settings → Environment
+Variables, **Production only**, marked Sensitive. Make one with
+
+```bash
+node -e 'const e=require("crypto").createECDH("prime256v1");e.generateKeys();const k=e.getPrivateKey();process.stdout.write(Buffer.concat([Buffer.alloc(32-k.length),k]).toString("base64url"))' | pbcopy
+```
+
+(it goes to the clipboard, not the screen), paste it in, and redeploy. The
+public half is worked out from it; there is nothing else to set.
+
+- Changing it disconnects every device: each family has to open
+  pack376nyc.org/alerts and turn alerts on again. Change it only if it leaks.
+  Whoever has it **and** the device table could send alerts as the pack.
+- Devices are anonymous rows (`PushDevice`): a push address, its keys, and the
+  dens chosen. The address is private to the device; it is never shown or
+  logged, and the server only ever contacts Apple, Google, Mozilla and
+  Microsoft push services (`isPushEndpoint` in `src/lib/alertRules.ts`).
+- Leader alerts end when the leader logs out on that device, and at the next
+  send after a password reset, role change or the account going inactive.
+- Turning alerts on is limited by the shared `portal-login` rule, counted as
+  `pack-alerts:<ip>`: more than 6 sign-ups a minute from one Wi-Fi are told to
+  wait (see 1.2).
+
 ---
 
 ## 3. Photos, flyers and external sharing

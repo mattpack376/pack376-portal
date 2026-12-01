@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     "Pack 376 is a Cub Scout pack based in Gravesend, Brooklyn, NY chartered by Our Lady of Grace, serving families from Bath Beach, Bensonhurst, Brighton Beach, Coney Island, Gravesend, Homecrest, Madison, Manhattan Beach, Mapleton, Midwood, Seagate, and Sheepshead Bay. All families welcome — boys and girls, kindergarten through 5th grade.",
   appleWebApp: {
     capable: true,
-    title: "Pack 376 Portal",
+    title: "Pack 376",
     statusBarStyle: "black-translucent",
   },
 };

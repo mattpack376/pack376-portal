@@ -15,6 +15,7 @@
  */
 export const PORTAL_PAGE_PATTERNS = [
   "/portal/admin",
+  "/portal/admin/alerts",
   "/portal/admin/albums",
   "/portal/admin/albums/new",
   "/portal/admin/albums/[albumId]",
@@ -84,6 +85,7 @@ export const PORTAL_PAGE_PATTERNS = [
 export const TOP_LEVEL_PORTAL_PATHS: ReadonlySet<string> = new Set([
   "/portal",
   "/portal/admin",
+  "/portal/admin/alerts",
   "/portal/admin/albums",
   "/portal/admin/attendance",
   "/portal/admin/attendance/leaders/manage",
