@@ -2,7 +2,8 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { getPublicBaseUrl } from "@/lib/appUrl";
 import { ALERT_LINKS, type AlertFields } from "@/lib/alertRules";
-import { createPushSender, type PushOutcome, type PushTarget, type VapidKeys } from "@/lib/webPush";
+import { createPushSender, readVapidKeys, type PushOutcome, type PushTarget } from "@/lib/webPush";
+import { createApnsSender, readApnsKeys } from "@/lib/apns";
 
 const AT_ONCE = 20;
 /** Stops starting new sends here, inside the page's 60-second limit, so the outcome still gets saved. */
@@ -13,7 +14,7 @@ const BATCH_DEADLINE_MS = 45_000;
  * Push, where web_push is always 8030); public/sw.js reads the same fields
  * everywhere else.
  */
-export function alertPayload(fields: AlertFields, messageId: string): Buffer {
+export function webPayload(fields: AlertFields, messageId: string): Buffer {
   return Buffer.from(
     JSON.stringify({
       web_push: 8030,
@@ -28,30 +29,56 @@ export function alertPayload(fields: AlertFields, messageId: string): Buffer {
   );
 }
 
+/** The same alert for the iPhone app. `link` is the ALERT_LINKS key; the app knows which screen each one is. */
+export function iosPayload(fields: AlertFields, messageId: string): Buffer {
+  return Buffer.from(
+    JSON.stringify({
+      aps: { alert: { title: fields.title, body: fields.body }, sound: "default", "thread-id": "pack-alerts" },
+      link: fields.link,
+      id: messageId,
+    }),
+  );
+}
+
 export type DeliveryCounts = { delivered: number; gone: number; failed: number };
 
 /** Sends one alert to every device, a few at a time, and forgets the devices that are gone. */
 export async function deliverAlert(
   targets: readonly PushTarget[],
-  payload: Buffer,
-  keys: VapidKeys,
+  fields: AlertFields,
+  messageId: string,
   deadlineMs = BATCH_DEADLINE_MS,
 ): Promise<DeliveryCounts> {
-  const send = createPushSender(keys);
+  const vapid = readVapidKeys();
+  const apnsKeys = readApnsKeys();
+  const sendWeb = vapid && createPushSender(vapid);
+  const apns = apnsKeys && createApnsSender(apnsKeys);
+  const web = webPayload(fields, messageId);
+  const ios = iosPayload(fields, messageId);
   const deadline = AbortSignal.timeout(deadlineMs);
   const outcomes: PushOutcome[] = [];
   const gone: PushTarget[] = [];
   let next = 0;
 
+  /** A kind whose key isn't set counts as failed: its devices stay for when it is. */
+  async function send(target: PushTarget): Promise<PushOutcome> {
+    if (target.kind === "IOS") return apns ? apns.send(target, ios, messageId, deadline) : "failed";
+    return sendWeb ? sendWeb(target, web, deadline) : "failed";
+  }
+
   async function worker() {
     while (next < targets.length) {
       const target = targets[next++];
-      const outcome = deadline.aborted ? "failed" : await send(target, payload, deadline);
+      const outcome = deadline.aborted ? "failed" : await send(target);
       outcomes.push(outcome);
       if (outcome === "gone") gone.push(target);
     }
   }
-  await Promise.all(Array.from({ length: Math.min(AT_ONCE, targets.length) }, worker));
+  try {
+    await Promise.all(Array.from({ length: Math.min(AT_ONCE, targets.length) }, worker));
+  } finally {
+    apns?.close();
+  }
 
   if (gone.length > 0) {
     // Best effort: a device left behind is simply found gone again next time.

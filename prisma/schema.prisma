@@ -1775,12 +1775,16 @@ model LedgerSettings {
  * service says the address is gone.
  */
 model PushDevice {
-  id       String @id @default(cuid())
-  // The push service's private address for this device. Knowing it is what
-  // lets a page read or change the device's choices, so it is never shown.
-  endpoint String @unique
-  p256dh   String
-  auth     String
+  id       String         @id @default(cuid())
+  kind     PushDeviceKind @default(WEB)
+  // WEB: the push service's private address for this device. IOS: Apple's
+  // device token, as "apns:<token>" or "apns-sandbox:<token>". Knowing it is
+  // what lets a page or the app read or change the device's choices, so it is
+  // never shown.
+  endpoint String         @unique
+  // WEB only; empty for IOS, where Apple encrypts to the device itself.
+  p256dh   String         @default("")
+  auth     String         @default("")
 
   // Leader alerts: only on a device a signed-in leader switched them on from.
   // Counted only while the account is active, is still staff, and has the same
@@ -1806,6 +1810,13 @@ model PushDeviceDen {
 
   @@id([deviceId, denId])
   @@index([denId])
+}
+
+enum PushDeviceKind {
+  // A browser, or the site added to a home screen.
+  WEB
+  // The iPhone/iPad app.
+  IOS
 }
 
 enum PushAudience {

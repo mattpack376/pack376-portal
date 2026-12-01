@@ -84,6 +84,25 @@ export function isAuthShape(value: unknown): value is string {
   return typeof value === "string" && value.length === 22 && BASE64URL.test(value);
 }
 
+/** Apple's token for one app install: hex, 64 characters today, but Apple says not to count on the length. */
+export function isApnsToken(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f]{64,200}$/.test(value) && value.length % 2 === 0;
+}
+
+/**
+ * How an iPhone app install is stored in PushDevice.endpoint. Copies run from
+ * Xcode get tokens that only Apple's sandbox accepts; TestFlight and App Store
+ * copies use the real service.
+ */
+export function apnsEndpoint(token: string, sandbox: boolean): string {
+  return `${sandbox ? "apns-sandbox" : "apns"}:${token}`;
+}
+
+export function parseApnsEndpoint(endpoint: string): { token: string; sandbox: boolean } | null {
+  const match = /^(apns|apns-sandbox):(.+)$/.exec(endpoint);
+  return match && isApnsToken(match[2]) ? { token: match[2], sandbox: match[1] === "apns-sandbox" } : null;
+}
+
 export type AlertFields = { title: string; body: string; link: AlertLink };
 
 /** Reads the Admin form's text; returns what's wrong in words the form can show. */

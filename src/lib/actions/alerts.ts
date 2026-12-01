@@ -6,10 +6,11 @@ import { getSession } from "@/lib/auth";
 import { assertAdmin } from "@/lib/authorize";
 import { recordAudit, recordAuditInTransaction } from "@/lib/audit";
 import { isRequestKey } from "@/lib/requestKey";
-import { readVapidKeys } from "@/lib/webPush";
+import { isPushConfigured } from "@/lib/webPush";
+import { isApnsConfigured } from "@/lib/apns";
 import { ALERT_LINKS, deviceWord, readAlertFields } from "@/lib/alertRules";
 import { currentAlertDens, devicesFor, type AlertAudience } from "@/lib/alertDevices";
-import { alertPayload, deliverAlert } from "@/lib/alertSend";
+import { deliverAlert } from "@/lib/alertSend";
 
 const ALERTS_PATH = "/portal/admin/alerts";
 
@@ -47,8 +48,7 @@ export async function sendAlertAction(_previous: SendAlertState, formData: FormD
 
   const requestKey = formData.get("requestKey");
   if (!isRequestKey(requestKey)) return { error: "This page is out of date. Reload it and try again." };
-  const keys = readVapidKeys();
-  if (!keys) return { error: "Alerts aren't switched on yet.", requestKey };
+  if (!isPushConfigured() && !isApnsConfigured()) return { error: "Alerts aren't switched on yet.", requestKey };
 
   const fields = readAlertFields({ title: formData.get("title"), body: formData.get("body"), link: formData.get("link") });
   if ("error" in fields) return { error: fields.error, requestKey };
@@ -109,7 +109,7 @@ export async function sendAlertAction(_previous: SendAlertState, formData: FormD
     throw error;
   }
 
-  const counts = await deliverAlert(targets, alertPayload(fields, messageId), keys);
+  const counts = await deliverAlert(targets, fields, messageId);
   try {
     await prisma.pushMessage.update({
       where: { id: messageId },

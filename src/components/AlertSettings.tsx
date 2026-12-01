@@ -1,12 +1,8 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import {
-  getPushDeviceAction,
-  removePushDeviceAction,
-  savePushDeviceAction,
-  type DeviceChoices,
-} from "@/lib/actions/alertDevices";
+import { getPushDeviceAction, removePushDeviceAction, savePushDeviceAction } from "@/lib/actions/alertDevices";
+import type { DeviceChoices } from "@/lib/alertDeviceWrite";
 
 type Status =
   | "loading"

@@ -6,6 +6,7 @@ import { deleteAlertAction } from "@/lib/actions/alerts";
 import { getPublicBaseUrl } from "@/lib/appUrl";
 import { PACK_TIME_ZONE } from "@/lib/dateOnly";
 import { isPushConfigured } from "@/lib/webPush";
+import { isApnsConfigured } from "@/lib/apns";
 import ConfirmSubmitButton from "@/components/ConfirmSubmitButton";
 import SendAlertForm from "@/components/SendAlertForm";
 
@@ -32,7 +33,7 @@ export default async function AlertsAdminPage() {
         </p>
       </div>
 
-      {isPushConfigured() ? (
+      {isPushConfigured() || isApnsConfigured() ? (
         <SendAlertForm dens={dens} counts={counts} />
       ) : (
         <div className="info-card card-wide">

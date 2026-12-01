@@ -325,6 +325,21 @@ public half is worked out from it; there is nothing else to set.
   `pack-alerts:<ip>`: more than 6 sign-ups a minute from one Wi-Fi are told to
   wait (see 1.2).
 
+**The iPhone app** gets the same alerts through Apple, once these are set
+(Production, the key marked Sensitive):
+
+| Variable | Value |
+|---|---|
+| `APNS_KEY_ID` | the key's 10-character ID |
+| `APNS_TEAM_ID` | the Apple developer Team ID |
+| `APNS_PRIVATE_KEY` | the text of the downloaded `.p8` file |
+
+Make the key at developer.apple.com → Certificates, Identifiers & Profiles →
+Keys, with Apple Push Notifications service. Apple lets you download it once.
+If it leaks, revoke it there first, then make and set a new one; devices stay
+signed up. The app's settings calls (`/api/app/device`) refuse any request that
+carries an Origin header, which every browser sends.
+
 ---
 
 ## 3. Photos, flyers and external sharing

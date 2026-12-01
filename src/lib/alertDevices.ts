@@ -66,7 +66,7 @@ export async function deviceChoices(endpoint: string): Promise<{ denIds: string[
   return { denIds: device.dens.map((d) => d.denId), leaderAlerts: hasLiveLeaderAlerts(device) };
 }
 
-const targetSelect = { id: true, endpoint: true, p256dh: true, auth: true } satisfies Prisma.PushDeviceSelect;
+const targetSelect = { id: true, kind: true, endpoint: true, p256dh: true, auth: true } satisfies Prisma.PushDeviceSelect;
 
 export type AlertAudience =
   | { kind: "ALL" }
@@ -86,7 +86,7 @@ export async function devicesFor(audience: AlertAudience): Promise<PushTarget[]>
   });
   return rows
     .filter(hasLiveLeaderAlerts)
-    .map(({ id, endpoint, p256dh, auth }) => ({ id, endpoint, p256dh, auth }));
+    .map(({ id, kind, endpoint, p256dh, auth }) => ({ id, kind, endpoint, p256dh, auth }));
 }
 
 /** How many devices each choice on the Admin form would reach. */

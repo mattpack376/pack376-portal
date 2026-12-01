@@ -19,6 +19,9 @@ const APP = join(ROOT, "src", "app");
 const NOT_DOWNLOADS: Record<string, string> = {
   "src/app/portal/logout/route.ts": "clears the session cookie and redirects; no data",
   "src/app/api/cron/ledger-sync/route.ts": "cron trigger: checks the CRON_SECRET bearer, returns only a status JSON, no records",
+  "src/app/api/app/home/route.ts": "the iPhone app's public feed: only what the public calendar and app pages show",
+  "src/app/api/app/requirements/route.ts": "the iPhone app's public feed: the public rank requirements",
+  "src/app/api/app/device/route.ts": "an app install's own alert choices, by its Apple token; no records",
   "src/app/album-photos/[photoId]/[size]/route.ts":
     "public event photos for the public album page: serves only photos of visible albums, no private records",
 };

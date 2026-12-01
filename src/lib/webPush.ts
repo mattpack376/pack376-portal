@@ -2,6 +2,7 @@ import "server-only";
 import { createCipheriv, createECDH, hkdfSync, randomBytes } from "node:crypto";
 import { SignJWT, importJWK } from "jose";
 import { isPushEndpoint } from "@/lib/alertRules";
+import type { PushDeviceKind } from "@/generated/prisma/enums";
 
 /*
  * Sends one encrypted notification to one device, following the Web Push
@@ -107,7 +108,7 @@ async function vapidAuthorization(origin: string, keys: VapidKeys): Promise<stri
   return `vapid t=${token}, k=${keys.publicKey}`;
 }
 
-export type PushTarget = { id: string; endpoint: string; p256dh: string; auth: string };
+export type PushTarget = { id: string; kind: PushDeviceKind; endpoint: string; p256dh: string; auth: string };
 
 /**
  * delivered: the push service took it. gone: the device turned alerts off or
