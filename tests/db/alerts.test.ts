@@ -182,6 +182,70 @@ describe("who an alert reaches", () => {
   });
 });
 
+describe("the Admin's device list", () => {
+  const remove = (user: SessionUser, id: string) => runAs(user, () => alerts.removeAlertDeviceAction(form({ id })));
+  const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1";
+
+  it("says what each device is and how its last alert went, never its address", async () => {
+    const [fine, down] = [newDevice(), newDevice()];
+    await asAnonymous(() => devices.savePushDeviceAction(fine), { host: "portal.pack376nyc.org", "user-agent": iphone });
+    await asAnonymous(() => devices.savePushDeviceAction(down), { "user-agent": "<b>nothing known</b>" });
+    statusFor = (endpoint) => (endpoint === down.endpoint ? 503 : 201);
+    await send(admin);
+
+    const rows = await deviceLib.listAlertDevices();
+    const portal = rows.find((r) => r.source === "Portal")!;
+    const site = rows.find((r) => r.source === "Website")!;
+    assert.equal(portal.name, "iPhone · Safari");
+    assert.ok(portal.lastDeliveredAt && !portal.lastFailedAt);
+    assert.equal(site.name, "Apple device");
+    assert.ok(site.lastFailedAt && !site.lastDeliveredAt);
+    const text = JSON.stringify(rows);
+    for (const secret of [fine, down].flatMap((d) => Object.values(d))) assert.ok(!text.includes(secret));
+  });
+
+  it("removes one device, for good until its browser turns alerts on again, and logs it without its address", async () => {
+    const [gone, kept] = [await signUp(), await signUp()];
+    const { id } = await db.prisma.pushDevice.findUniqueOrThrow({ where: { endpoint: gone.endpoint } });
+    await remove(admin, id);
+    await remove(admin, id);
+    assert.equal((await asAnonymous(() => devices.hasPushDeviceAction(gone.endpoint))).result, false);
+    await send(admin);
+    reached(kept);
+
+    const entries = await db.prisma.auditLog.findMany({ where: { action: "alert.deviceRemove" } });
+    assert.equal(entries.length, 1, "a second press changes and logs nothing");
+    assert.equal(entries[0].category, "alert");
+    assert.ok(!JSON.stringify(entries).includes(gone.endpoint));
+    await signUp(gone);
+    assert.equal(await db.prisma.removedAppDevice.count(), 0);
+  });
+
+  it("knows the Admin's own device by its address, and no other", async () => {
+    const mine = await signUp();
+    const { id } = await db.prisma.pushDevice.findUniqueOrThrow({ where: { endpoint: mine.endpoint } });
+    const ask = (endpoint: string) => runAs(admin, () => alerts.thisAlertDeviceIdAction(endpoint));
+    assert.equal(await ask(mine.endpoint), id);
+    for (const other of [newDevice().endpoint, "", { startsWith: "https" } as never]) assert.equal(await ask(other), null);
+  });
+
+  it("is Admin-only", async () => {
+    const mine = await signUp();
+    const { id } = await db.prisma.pushDevice.findFirstOrThrow();
+    const tries = [
+      () => alerts.removeAlertDeviceAction(form({ id })),
+      () => alerts.allowAppDeviceAction(form({ id })),
+      () => alerts.thisAlertDeviceIdAction(mine.endpoint),
+    ];
+    for (const role of ["JUNIOR_ADMIN", "COMMITTEE", "DEN", "ATTENDANCE_ADMIN", "PHOTOGRAPHER", "PARENT", "TRIP_VIEWER"] as const) {
+      const user = await fx.user(role);
+      for (const attempt of tries) assert.equal((await settle(runAs<unknown>(user, attempt))).ok, false, role);
+    }
+    for (const attempt of tries) assert.equal((await asAnonymous(() => settle<unknown>(attempt()))).result.ok, false);
+    assert.equal(await db.prisma.pushDevice.count(), 1);
+  });
+});
+
 describe("sending", () => {
   it("is Admin-only", async () => {
     await signUp();

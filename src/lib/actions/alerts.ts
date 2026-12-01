@@ -8,11 +8,12 @@ import { recordAudit, recordAuditInTransaction } from "@/lib/audit";
 import { isRequestKey } from "@/lib/requestKey";
 import { isPushConfigured } from "@/lib/webPush";
 import { isApnsConfigured } from "@/lib/apns";
-import { ALERT_LINKS, deviceWord, readAlertFields } from "@/lib/alertRules";
-import { alertDevices } from "@/lib/alertDevices";
+import { ALERT_LINKS, alertDeviceName, alertDeviceSource, deviceWord, isPushEndpoint, readAlertFields } from "@/lib/alertRules";
+import { alertDevices, endpointHash } from "@/lib/alertDevices";
 import { deliverAlert } from "@/lib/alertSend";
 
 const ALERTS_PATH = "/portal/admin/alerts";
+const DEVICES_PATH = "/portal/admin/alerts/devices";
 /** The app's feed, cached for 5 minutes; without this it would keep showing an alert that was removed. */
 const APP_FEED_PATH = "/api/app/home";
 
@@ -148,4 +149,73 @@ export async function deleteAlertAction(formData: FormData) {
   });
   revalidatePath(ALERTS_PATH);
   revalidatePath(APP_FEED_PATH);
+}
+
+/** An Admin takes one device off the list. Its address never reaches the page or the log. */
+export async function removeAlertDeviceAction(formData: FormData) {
+  const session = await getSession();
+  if (!session) throw new Error("Not authorized.");
+  assertAdmin(session);
+
+  const id = String(formData.get("id") || "");
+  if (!id) throw new Error("Missing device id.");
+  await prisma.$transaction(async (tx) => {
+    const device = await tx.pushDevice.findUnique({ where: { id } });
+    if (!device) return;
+    // Only the press that actually removed it goes on to write the entry.
+    const { count } = await tx.pushDevice.deleteMany({ where: { id } });
+    if (count === 0) return;
+    if (device.kind === "IOS") {
+      const hash = endpointHash(device.endpoint);
+      await tx.removedAppDevice.upsert({
+        where: { endpointHash: hash },
+        create: { endpointHash: hash, signedUpAt: device.createdAt },
+        update: {},
+      });
+    }
+    const name = alertDeviceName(device);
+    const source = alertDeviceSource(device);
+    await recordAuditInTransaction(tx, session, {
+      action: "alert.deviceRemove",
+      summary: `Removed a device from Pack Alerts: ${name} (${source})`,
+      entityType: "PushDevice",
+      entityId: id,
+      details: [
+        { label: "Device", from: name, to: "—" },
+        { label: "Signed up through", from: source, to: "—" },
+      ],
+    });
+  });
+  revalidatePath(ALERTS_PATH);
+  revalidatePath(DEVICES_PATH);
+}
+
+/** Lets an app install an Admin removed sign up again, the next time the app is opened. */
+export async function allowAppDeviceAction(formData: FormData) {
+  const session = await getSession();
+  if (!session) throw new Error("Not authorized.");
+  assertAdmin(session);
+
+  const id = String(formData.get("id") || "");
+  if (!id) throw new Error("Missing device id.");
+  await prisma.$transaction(async (tx) => {
+    const { count } = await tx.removedAppDevice.deleteMany({ where: { id } });
+    if (count === 0) return;
+    await recordAuditInTransaction(tx, session, {
+      action: "alert.deviceAllow",
+      summary: "Allowed a removed iPhone app device back on Pack Alerts",
+      entityType: "RemovedAppDevice",
+      entityId: id,
+    });
+  });
+  revalidatePath(DEVICES_PATH);
+}
+
+/** Which device on the list is the one in the Admin's hand, from the address only its own browser knows. */
+export async function thisAlertDeviceIdAction(endpoint: string): Promise<string | null> {
+  const session = await getSession();
+  if (!session) throw new Error("Not authorized.");
+  assertAdmin(session);
+  if (!isPushEndpoint(endpoint)) return null;
+  return (await prisma.pushDevice.findUnique({ where: { endpoint }, select: { id: true } }))?.id ?? null;
 }

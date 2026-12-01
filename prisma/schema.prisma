@@ -1771,9 +1771,8 @@ model LedgerSettings {
  * One phone or computer that turned on Pack Alerts at pack376nyc.org/alerts or
  * in the portal.
  * Anonymous: a family needs no login, and nothing here says whose device it
- * is. Every device gets pack-wide alerts; PushDeviceDen adds the den(s) chosen
- * on that device. Deleted when its owner turns alerts off, or when the push
- * service says the address is gone.
+ * is. Every device gets every alert. Deleted when its owner turns alerts off,
+ * when an Admin removes it, or when the push service says the address is gone.
  */
 model PushDevice {
   id       String         @id @default(cuid())
@@ -1790,6 +1789,13 @@ model PushDevice {
   // open a page there (a browser ties both to the exact host).
   portal   Boolean        @default(false)
 
+  // For the Admin's device list. WEB only: kind of device and browser, from the
+  // fixed labels in clientInfo.ts, never the raw header. Null for the app.
+  deviceLabel     String?
+  // When the push service last took an alert for this device, and last didn't.
+  lastDeliveredAt DateTime?
+  lastFailedAt    DateTime?
+
   // Not used: alerts need no sign-in, so a device is never tied to an account.
   leaderAlerts       Boolean @default(false)
   userId             String?
@@ -1801,6 +1807,21 @@ model PushDevice {
   updatedAt DateTime        @updatedAt
 
   @@index([userId])
+}
+
+/**
+ * An iPhone app install an Admin took off the list. The app signs itself up
+ * again whenever it's opened, so without this a removal wouldn't last. Holds a
+ * one-way hash of the address, not the address. Deleted when the device's owner
+ * turns alerts off in the app (they can then turn them on again), or when an
+ * Admin allows it back. A removed browser needs no row: it never signs itself up.
+ */
+model RemovedAppDevice {
+  id           String   @id @default(cuid())
+  endpointHash String   @unique
+  // When the device had signed up, to tell removed ones apart.
+  signedUpAt   DateTime
+  removedAt    DateTime @default(now())
 }
 
 // Not used: alerts go to everyone, so devices no longer choose dens.

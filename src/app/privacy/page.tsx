@@ -29,7 +29,7 @@ export default function PrivacyPage() {
       <section style={{ paddingTop: 32 }}>
         <div className="container privacy-page">
           <p>
-            <strong>Effective November 30, 2026.</strong> This policy covers pack376nyc.org, our event pages and portal,
+            <strong>Effective December 1, 2026.</strong> This policy covers pack376nyc.org, our event pages and portal,
             and the Pack 376 NYC app for iPhone and iPad. The app is published on the App Store by Bouncer
             Promos LLC for Pack 376 in Brooklyn, NY.
           </p>
@@ -49,8 +49,11 @@ export default function PrivacyPage() {
             <ul>
               <li>
                 <strong>Pack Alerts.</strong> If you turn alerts on, we keep the delivery address that Apple or your
-                browser gives your device, and use it only to send alerts. It isn&apos;t connected to your name or account.
-                It is deleted when you turn alerts off, or when we learn the device no longer accepts them.
+                browser gives your device, when you turned alerts on and when one last reached it, and, for a browser, the
+                kind of device and browser. We use this only to send and manage alerts. It isn&apos;t connected to your name
+                or account. It is deleted when you turn alerts off, when a pack leader removes the device, or when we learn
+                the device no longer accepts them. If a leader removes a device that uses the app, we keep a scrambled code
+                for it so it stays off; turning alerts off in the app deletes that too.
               </li>
               <li>
                 <strong>Visits.</strong> We count page views with Vercel Web Analytics, which records things like the

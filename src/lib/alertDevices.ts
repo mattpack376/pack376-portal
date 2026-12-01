@@ -1,8 +1,10 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { isRateLimited } from "@/lib/rateLimit";
-import { MAX_DEVICES } from "@/lib/alertRules";
+import { clientDeviceFromHeaders } from "@/lib/clientInfo";
+import { MAX_DEVICES, alertDeviceName, alertDeviceSource } from "@/lib/alertRules";
 import type { PushDeviceKind } from "@/generated/prisma/enums";
 import type { PushTarget } from "@/lib/webPush";
 
@@ -32,23 +34,70 @@ export async function addAlertDevice(device: {
   auth: string;
   portal: boolean;
 }): Promise<string | null> {
-  if (await isRateLimited("pack-alerts", await headers())) {
+  const headerList = await headers();
+  if (await isRateLimited("pack-alerts", headerList)) {
     return "Too many tries from this Wi-Fi at once. Wait a minute, then try again.";
   }
   const { endpoint, kind, p256dh, auth, portal } = device;
+  if (kind === "IOS" && (await prisma.removedAppDevice.count({ where: { endpointHash: endpointHash(endpoint) } })) > 0) {
+    return "This device was taken off the alerts list. Turn alerts off, then on again. If that doesn't work, tell a pack leader.";
+  }
+  const deviceLabel = kind === "WEB" ? clientDeviceFromHeaders(headerList) : null;
   if (!(await isAlertDevice(endpoint)) && (await prisma.pushDevice.count()) >= MAX_DEVICES) {
     console.error("[alerts] device limit reached; a new device was turned away");
     return "Alerts can't be turned on right now. Please tell a pack leader.";
   }
   await prisma.pushDevice.upsert({
     where: { endpoint },
-    create: { kind, endpoint, p256dh, auth, portal },
-    update: { p256dh, auth, portal },
+    create: { kind, endpoint, p256dh, auth, portal, deviceLabel },
+    update: { p256dh, auth, portal, deviceLabel },
   });
   return null;
 }
 
-/** Turns alerts off for one device: its row is deleted, not just switched off. */
+/** Turns alerts off for one device, by its owner: its row is deleted, not just switched off. */
 export async function removeAlertDevice(endpoint: string): Promise<void> {
-  await prisma.pushDevice.deleteMany({ where: { endpoint } });
+  await prisma.$transaction([
+    prisma.pushDevice.deleteMany({ where: { endpoint } }),
+    // Choosing to turn alerts off is also what lets the owner choose them again.
+    prisma.removedAppDevice.deleteMany({ where: { endpointHash: endpointHash(endpoint) } }),
+  ]);
+}
+
+/** Remembers an app install's address without keeping it: tokens are long and random, so this can't be undone. */
+export function endpointHash(endpoint: string): string {
+  return createHash("sha256").update(endpoint).digest("hex");
+}
+
+export type AlertDeviceRow = {
+  id: string;
+  name: string;
+  source: ReturnType<typeof alertDeviceSource>;
+  createdAt: Date;
+  lastDeliveredAt: Date | null;
+  lastFailedAt: Date | null;
+};
+
+/** The Admin's list, newest first. Addresses and keys stay behind: only what each device is. */
+export async function listAlertDevices(): Promise<AlertDeviceRow[]> {
+  const devices = await prisma.pushDevice.findMany({
+    orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+    select: { id: true, kind: true, endpoint: true, portal: true, deviceLabel: true, createdAt: true, lastDeliveredAt: true, lastFailedAt: true },
+  });
+  return devices.map(({ id, createdAt, lastDeliveredAt, lastFailedAt, ...device }) => ({
+    id,
+    name: alertDeviceName(device),
+    source: alertDeviceSource(device),
+    createdAt,
+    lastDeliveredAt,
+    lastFailedAt,
+  }));
+}
+
+/** App installs an Admin removed that haven't been let back on. */
+export async function listRemovedAppDevices() {
+  return prisma.removedAppDevice.findMany({
+    orderBy: { removedAt: "desc" },
+    select: { id: true, signedUpAt: true, removedAt: true },
+  });
 }

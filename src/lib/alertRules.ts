@@ -100,6 +100,42 @@ export function parseApnsEndpoint(endpoint: string): { token: string; sandbox: b
   return match && isApnsToken(match[2]) ? { token: match[2], sandbox: match[1] === "apns-sandbox" } : null;
 }
 
+const DEVICE_NAMES: Record<string, string> = {
+  "Phone · iOS": "iPhone",
+  "Tablet · iPadOS": "iPad",
+  "Phone · Android": "Android phone",
+  "Tablet · Android": "Android tablet",
+  "Computer · Windows": "Windows computer",
+  "Computer · macOS": "Mac",
+  "Computer · ChromeOS": "Chromebook",
+  "Computer · Linux": "Linux computer",
+};
+
+/** What one signed-up device is, in words, for the Admin's list. Never includes its address. */
+export function alertDeviceName(device: { kind: "WEB" | "IOS"; endpoint: string; deviceLabel: string | null }): string {
+  if (device.kind === "IOS") return parseApnsEndpoint(device.endpoint)?.sandbox ? "iPhone or iPad (test copy)" : "iPhone or iPad";
+  const host = URL.canParse(device.endpoint) ? new URL(device.endpoint).hostname : "";
+  const apple = host.endsWith(".push.apple.com");
+  if (device.deviceLabel) {
+    const [type, os, ...browser] = device.deviceLabel.split(" · ");
+    const name = DEVICE_NAMES[`${type} · ${os}`];
+    if (!name) return device.deviceLabel;
+    // iPads call themselves Macs; only Safari's alerts, which go through Apple, could be one.
+    return [name === "Mac" && apple ? "Mac or iPad" : name, ...browser].join(" · ");
+  }
+  // Signed up before the label was kept: all that's known is whose push service it uses.
+  if (apple) return "Apple device";
+  if (host === "fcm.googleapis.com") return "Android or Chrome";
+  if (host.endsWith(".mozilla.com")) return "Firefox";
+  if (host.endsWith(".notify.windows.com")) return "Windows computer";
+  return "Device";
+}
+
+/** Where a device signed up for alerts. */
+export function alertDeviceSource(device: { kind: "WEB" | "IOS"; portal: boolean }): "iPhone app" | "Portal" | "Website" {
+  return device.kind === "IOS" ? "iPhone app" : device.portal ? "Portal" : "Website";
+}
+
 export type AlertFields = { title: string; body: string; link: AlertLink };
 
 /** Reads the Admin form's text; returns what's wrong in words the form can show. */

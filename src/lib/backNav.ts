@@ -16,6 +16,7 @@
 export const PORTAL_PAGE_PATTERNS = [
   "/portal/admin",
   "/portal/admin/alerts",
+  "/portal/admin/alerts/devices",
   "/portal/admin/albums",
   "/portal/admin/albums/new",
   "/portal/admin/albums/[albumId]",

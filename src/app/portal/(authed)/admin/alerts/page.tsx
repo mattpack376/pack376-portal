@@ -1,10 +1,11 @@
+import Link from "next/link";
 import { requireAdminSession } from "@/lib/authorize";
 import { alertDeviceCount } from "@/lib/alertDevices";
 import { getSentAlerts } from "@/lib/alertsData";
 import { deviceWord } from "@/lib/alertRules";
 import { deleteAlertAction } from "@/lib/actions/alerts";
 import { getPublicBaseUrl } from "@/lib/appUrl";
-import { PACK_TIME_ZONE } from "@/lib/dateOnly";
+import { formatPackDateTime } from "@/lib/dateOnly";
 import { isPushConfigured } from "@/lib/webPush";
 import { isApnsConfigured } from "@/lib/apns";
 import ConfirmSubmitButton from "@/components/ConfirmSubmitButton";
@@ -12,9 +13,6 @@ import SendAlertForm from "@/components/SendAlertForm";
 
 // Sending runs inside the form's own request; see BATCH_DEADLINE_MS in alertSend.ts.
 export const maxDuration = 60;
-
-const sentAt = (date: Date) =>
-  date.toLocaleString("en-US", { timeZone: PACK_TIME_ZONE, month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
 
 export default async function AlertsAdminPage() {
   await requireAdminSession();
@@ -29,6 +27,9 @@ export default async function AlertsAdminPage() {
         <p>
           Send a notification to families&apos; phones. Families turn alerts on at{" "}
           <a href={signUpUrl} target="_blank" rel="noopener noreferrer">{signUpUrl.replace(/^https?:\/\//, "")}</a>.
+        </p>
+        <p>
+          <Link href="/portal/admin/alerts/devices" className="btn btn-quiet btn-small">View Devices ({count})</Link>
         </p>
       </div>
 
@@ -52,7 +53,7 @@ export default async function AlertsAdminPage() {
                 <strong>{alert.title}</strong>
                 <span>{alert.body}</span>
                 <span className="form-note">
-                  {alert.audienceName} · {sentAt(alert.createdAt)} · {alert.sentByName} ·{" "}
+                  {alert.audienceName} · {formatPackDateTime(alert.createdAt)} · {alert.sentByName} ·{" "}
                   {alert.finishedAt
                     ? `reached ${alert.deliveredCount} of ${deviceWord(alert.deviceCount)}`
                     : `sending to ${deviceWord(alert.deviceCount)} didn't finish; some may not have it`}

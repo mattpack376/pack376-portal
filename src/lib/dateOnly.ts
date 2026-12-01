@@ -113,3 +113,15 @@ export function todayDateOnlyString(now: Date = new Date()): string {
 export function dateOnlyHasPassed(date: Date, now: Date = new Date()): boolean {
   return todayDateOnlyString(now) > toDateOnlyString(date);
 }
+
+/** A moment as the pack's clock shows it: "Nov 30, 2026, 8:12 PM". */
+export function formatPackDateTime(date: Date): string {
+  return date.toLocaleString("en-US", {
+    timeZone: PACK_TIME_ZONE,
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}

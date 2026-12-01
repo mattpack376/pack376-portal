@@ -62,8 +62,7 @@ export async function deliverAlert(
   const portalWeb = webPayload(fields, messageId, true);
   const ios = iosPayload(fields, messageId);
   const deadline = AbortSignal.timeout(deadlineMs);
-  const outcomes: PushOutcome[] = [];
-  const gone: PushTarget[] = [];
+  const byOutcome: Record<PushOutcome, PushTarget[]> = { delivered: [], gone: [], failed: [] };
   let next = 0;
 
   /** A kind whose key isn't set counts as failed: its devices stay for when it is. */
@@ -75,9 +74,7 @@ export async function deliverAlert(
   async function worker() {
     while (next < targets.length) {
       const target = targets[next++];
-      const outcome = deadline.aborted ? "failed" : await send(target);
-      outcomes.push(outcome);
-      if (outcome === "gone") gone.push(target);
+      byOutcome[deadline.aborted ? "failed" : await send(target)].push(target);
     }
   }
   try {
@@ -86,12 +83,17 @@ export async function deliverAlert(
     apns?.close();
   }
 
-  if (gone.length > 0) {
-    // Best effort: a device left behind is simply found gone again next time.
-    await prisma.pushDevice
-      .deleteMany({ where: { id: { in: gone.map((t) => t.id) } } })
-      .catch(() => console.error("[alerts] couldn't remove devices that are gone"));
-  }
-  const count = (wanted: PushOutcome) => outcomes.filter((o) => o === wanted).length;
-  return { delivered: count("delivered"), gone: count("gone"), failed: count("failed") };
+  // Best effort: a device left behind is simply found gone again next time, and
+  // the rest is only for the Admin's device list.
+  const { delivered, gone, failed } = byOutcome;
+  const these = (devices: PushTarget[]) => ({ id: { in: devices.map((t) => t.id) } });
+  const now = new Date();
+  await prisma
+    .$transaction([
+      prisma.pushDevice.deleteMany({ where: these(gone) }),
+      prisma.pushDevice.updateMany({ where: these(delivered), data: { lastDeliveredAt: now } }),
+      prisma.pushDevice.updateMany({ where: these(failed), data: { lastFailedAt: now } }),
+    ])
+    .catch(() => console.error("[alerts] couldn't save which devices were reached"));
+  return { delivered: delivered.length, gone: gone.length, failed: failed.length };
 }

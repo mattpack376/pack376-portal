@@ -105,6 +105,46 @@ describe("the app's alert settings", () => {
   });
 });
 
+describe("an app device an Admin removes", () => {
+  // What the app does each time it's opened with alerts on: see AlertSettings.register.
+  const openApp = async (token: string) => {
+    if (!(await (await anon({ action: "read", token, sandbox: false })).json()).on) return (await anon(save(token))).status;
+    return 200;
+  };
+  async function signedUpThenRemoved() {
+    const token = newToken();
+    await anon(save(token));
+    const { id } = await db.prisma.pushDevice.findFirstOrThrow({ where: { endpoint: `apns:${token}` } });
+    await runAs(admin, () => alerts.removeAlertDeviceAction(form({ id })));
+    return token;
+  }
+  beforeEach(() => db.prisma.removedAppDevice.deleteMany());
+
+  it("stays off when the app is opened again, and its address isn't kept", async () => {
+    const token = await signedUpThenRemoved();
+    assert.equal(await openApp(token), 422);
+    assert.equal(await db.prisma.pushDevice.count(), 0);
+    assert.ok(!JSON.stringify(await db.prisma.removedAppDevice.findMany()).includes(token));
+    // Nobody else's is held off.
+    assert.equal(await openApp(newToken()), 200);
+  });
+
+  it("can be turned on again by its owner, after turning it off in the app", async () => {
+    const token = await signedUpThenRemoved();
+    await anon({ action: "remove", token, sandbox: false });
+    assert.equal(await openApp(token), 200);
+    assert.equal(await db.prisma.removedAppDevice.count(), 0);
+  });
+
+  it("can be allowed back by an Admin, once, and it's logged", async () => {
+    const token = await signedUpThenRemoved();
+    const { id } = await db.prisma.removedAppDevice.findFirstOrThrow();
+    for (let press = 0; press < 2; press++) await runAs(admin, () => alerts.allowAppDeviceAction(form({ id })));
+    assert.equal(await db.prisma.auditLog.count({ where: { action: "alert.deviceAllow", entityId: id } }), 1);
+    assert.equal(await openApp(token), 200);
+  });
+});
+
 describe("alerts reach app and web devices together", () => {
   it("counts app devices as failed, and keeps them, until Apple's key is set", async () => {
     process.env.VAPID_PRIVATE_KEY = "yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw";

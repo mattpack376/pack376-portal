@@ -323,6 +323,13 @@ public half is worked out from it; there is nothing else to set.
   added to a Home Screen signs up separately, at portal.pack376nyc.org/alerts,
   which is open like the public page; `PushDevice.portal` only says which address
   a tapped alert opens.
+- Admins see the list at Pack Alerts → View Devices (Admin only): what kind of
+  device (fixed labels, never the raw browser header), where and when it signed
+  up, and when an alert last reached it. No names, addresses, IPs or locations.
+  Remove and Allow Again are in the audit log under Pack Alerts. A removed iPhone
+  app device is remembered as a one-way hash (`RemovedAppDevice`), because the app
+  signs itself up again each time it opens; its owner turning alerts off in the
+  app, or an Admin's Allow Again, clears it.
 - Turning alerts on is limited by the shared `portal-login` rule, counted as
   `pack-alerts:<ip>`: more than 6 sign-ups a minute from one Wi-Fi are told to
   wait (see 1.2).
