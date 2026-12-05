@@ -318,9 +318,9 @@ export default async function AdvancementAuditPage({
             <tr>
               <th>
                 {records.length > 0 && (
-                  <span style={{ marginRight: 8 }}>
+                  <label className="aa-select-all">
                     <SelectAllCheckbox form={BULK_FORM} name="recordId" label="Select every record on this page" />
-                  </span>
+                  </label>
                 )}
                 Scout
               </th>

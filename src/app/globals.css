@@ -3614,6 +3614,12 @@ html { -webkit-tap-highlight-color: transparent; }
 .aa-bulk { margin-bottom: 20px; padding: 16px 20px; }
 .aa-scout { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
 .aa-scout input[type="checkbox"] { margin-top: 3px; }
+/* The header's select-all box: the label is the tap area, so it can grow on touch screens without moving the box. */
+.aa-select-all { display: inline-flex; align-items: center; margin-right: 8px; vertical-align: middle; cursor: pointer; }
+@media screen and (pointer: coarse), screen and (any-pointer: coarse) {
+  label.aa-select-all:has(> input[type="checkbox"]) { min-width: 48px; min-height: 48px; justify-content: center; margin: -12px 0 -12px -12px; }
+  .aa-select-all input[type="checkbox"] { width: 22px; height: 22px; margin: 0; accent-color: var(--scout-blue); }
+}
 
 .aa-status-flagged { background: var(--carnival-red); color: var(--white); }
 .aa-status-correction { background: var(--scout-gold); color: var(--scout-blue-dark); }
