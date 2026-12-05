@@ -64,7 +64,7 @@ export default async function AlertsAdminPage() {
                   <ConfirmSubmitButton
                     className="btn btn-danger btn-small"
                     pendingLabel="Removing…"
-                    message={`Remove the alert “${alert.title}” from this list and from the app? Phones already showing its notification keep it until the app is next opened.`}
+                    message={`Remove the alert “${alert.title}” from this list and from the app? In the iPhone and Android apps its notification clears the next time the app is opened. A notification already showing in a browser or on a Home Screen web app stays until it's dismissed.`}
                   >
                     Remove
                   </ConfirmSubmitButton>

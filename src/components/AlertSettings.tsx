@@ -15,6 +15,12 @@ type Status =
   | "unsupported";
 
 const NO_ANSWER = "Couldn't reach the site. Check your connection and try again.";
+const CANT_TURN_ON = "This browser couldn't turn on alerts. Check that notifications are allowed, or try another browser.";
+
+/** Opened from a Home Screen icon rather than a browser tab: there is no reload button or address bar. */
+function isHomeScreenApp() {
+  return window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+}
 
 function isAppleMobile() {
   return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -56,13 +62,18 @@ export default function AlertSettings({ publicKey, site = "public" }: { publicKe
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, startBusy] = useTransition();
+  const [homeScreen, setHomeScreen] = useState(false);
+
+  useEffect(() => {
+    setHomeScreen(isHomeScreenApp()); // eslint-disable-line react-hooks/set-state-in-effect -- browser-only fact, unknown during the server render
+  }, []);
 
   useEffect(() => {
     let left = false;
     async function look(): Promise<Status> {
       if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
         if (!isAppleMobile()) return "unsupported";
-        return window.matchMedia("(display-mode: standalone)").matches ? "old-icon" : "needs-home-screen";
+        return isHomeScreenApp() ? "old-icon" : "needs-home-screen";
       }
       if (Notification.permission === "denied") return "blocked";
       const subscription = await currentSubscription(publicKey);
@@ -96,8 +107,15 @@ export default function AlertSettings({ publicKey, site = "public" }: { publicKe
     run(async () => {
       const permission = await asked;
       if (permission === "denied") return setStatus("blocked");
-      if (permission !== "granted") return;
-      const reg = await registration();
+      // Closed without an answer: nothing changed, so say how to try again.
+      if (permission !== "granted") return setNote("Alerts are still off. Tap Turn On Alerts again and choose Allow when your device asks.");
+      let reg: ServiceWorkerRegistration;
+      try {
+        reg = await registration();
+      } catch {
+        // Private browsing or site data turned off: the browser won't let the site set alerts up. Not a connection problem.
+        return setError(CANT_TURN_ON);
+      }
       const old = await reg.pushManager.getSubscription();
       // Made with a key the pack no longer uses: it could never receive anything.
       if (old && !sameKey(old.options.applicationServerKey, keyBytes(publicKey))) await old.unsubscribe();
@@ -105,7 +123,7 @@ export default function AlertSettings({ publicKey, site = "public" }: { publicKe
       try {
         subscription = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) });
       } catch {
-        return setError("This browser couldn't turn on alerts. Check that notifications are allowed, or try another browser.");
+        return setError(CANT_TURN_ON);
       }
       const result = await savePushDeviceAction(details(subscription));
       if (result.error) return setError(result.error);
@@ -142,7 +160,7 @@ export default function AlertSettings({ publicKey, site = "public" }: { publicKe
             <li>Open this page in <strong>Safari</strong> (not inside Facebook, Instagram or Gmail).</li>
             <li>Tap <strong>Share</strong> (the square with the arrow). If you don&apos;t see it, first tap <strong>•••</strong> or the <strong>lines</strong> beside the web address.</li>
             <li>Tap <strong>Add to Home Screen</strong> (it may be under <strong>View More</strong>), then <strong>Add</strong>.</li>
-            <li>Open <strong>{site === "portal" ? "376 Portal" : app}</strong> from your Home Screen, {site === "portal" ? "sign in, open the menu and tap " : "tap "}<strong>{site === "portal" ? "Get Alerts" : "Pack Alerts"}</strong>, and turn alerts on.</li>
+            <li>Open <strong>{app}</strong> from your Home Screen, {site === "portal" ? "sign in, open the menu and tap " : "tap "}<strong>{site === "portal" ? "Get Alerts" : "Pack Alerts"}</strong>, and turn alerts on.</li>
           </ol>
           <p className="form-note">Needs iOS 16.4 or newer. If you already added it and still see this, update your iPhone.</p>
         </>
@@ -159,12 +177,18 @@ export default function AlertSettings({ publicKey, site = "public" }: { publicKe
         <p>This browser can&apos;t receive alerts. Try Chrome, Edge, Firefox or Safari, and open the page directly rather than inside another app.</p>
       )}
 
-      {status === "blocked" && (
-        <p>
-          Notifications for {app} are blocked on this device. Allow them in your phone&apos;s or browser&apos;s notification
-          settings, then reload this page.
-        </p>
-      )}
+      {status === "blocked" &&
+        (homeScreen ? (
+          <p>
+            Notifications for {app} are blocked on this device. Turn them on in <strong>Settings</strong> ›{" "}
+            <strong>Notifications</strong> › <strong>{app}</strong>, then close {app} and open it again.
+          </p>
+        ) : (
+          <p>
+            Notifications for {app} are blocked on this device. Allow them in your phone&apos;s or browser&apos;s notification
+            settings, then reload this page.
+          </p>
+        ))}
 
       {(status === "off" || status === "on") && (
         <fieldset disabled={busy} className="alert-fields">

@@ -22,6 +22,7 @@ const NOT_DOWNLOADS: Record<string, string> = {
   "src/app/api/app/home/route.ts": "the apps' public feed: only what the public calendar and app pages show",
   "src/app/api/app/requirements/route.ts": "the apps' public feed: the public rank requirements",
   "src/app/api/app/device/route.ts": "an app install's own alert choices, by its Apple token; no records",
+  "src/app/api/alerts/resubscribe/route.ts": "a browser's own alert sign-up moving to its new push address, proved by the old one; no records",
   "src/app/album-photos/[photoId]/[size]/route.ts":
     "public event photos for the public album page: serves only photos of visible albums, no private records",
 };

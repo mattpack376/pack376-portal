@@ -55,6 +55,30 @@ export async function addAlertDevice(device: {
   return null;
 }
 
+/**
+ * A browser replaced its push address (a "pushsubscriptionchange"): move the
+ * old row over to the new address, keeping when it signed up. Only a browser
+ * row whose old address matches is touched, so knowing the new address alone
+ * changes nothing. False when there was no such row.
+ */
+export async function replaceWebAlertDevice(oldEndpoint: string, next: { endpoint: string; p256dh: string; auth: string }): Promise<boolean> {
+  const old = await prisma.pushDevice.findUnique({ where: { endpoint: oldEndpoint }, select: { id: true, kind: true } });
+  if (!old || old.kind !== "WEB") return false;
+  if (oldEndpoint === next.endpoint) {
+    await prisma.pushDevice.update({ where: { id: old.id }, data: { p256dh: next.p256dh, auth: next.auth } });
+    return true;
+  }
+  await prisma.$transaction([
+    // The new address may already have a row of its own (signed up again by hand); keep just one.
+    prisma.pushDevice.deleteMany({ where: { endpoint: next.endpoint } }),
+    prisma.pushDevice.update({
+      where: { id: old.id },
+      data: { endpoint: next.endpoint, p256dh: next.p256dh, auth: next.auth, lastFailedAt: null },
+    }),
+  ]);
+  return true;
+}
+
 /** Turns alerts off for one device, by its owner: its row is deleted, not just switched off. */
 export async function removeAlertDevice(endpoint: string): Promise<void> {
   await prisma.$transaction([

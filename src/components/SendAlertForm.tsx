@@ -60,7 +60,22 @@ export default function SendAlertForm({ count }: { count: number }) {
       <fieldset disabled={pending} className="alert-fields">
         <div className="form-field">
           <label htmlFor="alert-title">Title</label>
-          <input id="alert-title" name="title" required maxLength={ALERT_TITLE_MAX} value={title} onChange={(e) => setTitle(e.target.value)} />
+          <input
+            id="alert-title"
+            name="title"
+            required
+            maxLength={ALERT_TITLE_MAX}
+            autoComplete="off"
+            enterKeyHint="next"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            onKeyDown={(e) => {
+              // Enter (a phone keyboard's Next/Go) moves on to the message instead of submitting the form.
+              if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+              e.preventDefault();
+              document.getElementById("alert-body")?.focus();
+            }}
+          />
         </div>
         <div className="form-field">
           <label htmlFor="alert-body">Message</label>

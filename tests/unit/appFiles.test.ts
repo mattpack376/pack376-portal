@@ -20,7 +20,7 @@ describe("app files need no sign-in", () => {
   });
 
   for (const host of ["pack376nyc.org", "portal.pack376nyc.org"]) {
-    for (const file of [portalManifest, "/manifest.webmanifest", "/sw.js", "/icon-192.png"]) {
+    for (const file of [portalManifest, "/manifest.webmanifest", "/sw.js", "/icon-192.png", "/icon-maskable-512.png", "/badge-96.png", "/api/alerts/resubscribe"]) {
       it(`${host}${file}`, async () => {
         const response = await proxy(new NextRequest(`https://${host}${file}`, { headers: { host } }));
         assert.equal(response.headers.get("location"), null);

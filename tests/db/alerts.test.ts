@@ -117,6 +117,39 @@ describe("signing a device up", () => {
   });
 });
 
+describe("a browser that changes its push address", () => {
+  const resubscribe = async (body: unknown, origin: string | null = "https://pack376nyc.org") => {
+    const { POST } = await import("@/app/api/alerts/resubscribe/route");
+    const headers: Record<string, string> = { "content-type": "application/json", host: "pack376nyc.org" };
+    if (origin) headers.origin = origin;
+    const { result } = await asAnonymous(() =>
+      POST(new Request("https://pack376nyc.org/api/alerts/resubscribe", { method: "POST", headers, body: JSON.stringify(body) })),
+    );
+    return result;
+  };
+
+  it("keeps the device on the list under its new address", async () => {
+    const old = await signUp();
+    const fresh = newDevice();
+    const response = await resubscribe({ oldEndpoint: old.endpoint, ...fresh });
+    assert.equal(response.status, 200);
+    const rows = await db.prisma.pushDevice.findMany({ select: { endpoint: true, p256dh: true, auth: true } });
+    assert.deepEqual(rows, [{ endpoint: fresh.endpoint, p256dh: fresh.p256dh, auth: fresh.auth }]);
+  });
+
+  it("moves nothing without the old address, from another site, or for an app's row", async () => {
+    const old = await signUp();
+    assert.equal((await resubscribe({ oldEndpoint: newDevice().endpoint, ...newDevice() })).status, 404);
+    assert.equal((await resubscribe({ oldEndpoint: old.endpoint, ...newDevice() }, "https://evil.example")).status, 403);
+    assert.equal((await resubscribe({ oldEndpoint: old.endpoint, ...newDevice() }, null)).status, 403);
+    assert.equal((await resubscribe({ oldEndpoint: old.endpoint, ...newDevice(), auth: "short" })).status, 400);
+    await db.prisma.pushDevice.create({ data: { kind: "IOS", endpoint: "apns:abc" } });
+    assert.equal((await resubscribe({ oldEndpoint: "apns:abc", ...newDevice() })).status, 400);
+    const endpoints = (await db.prisma.pushDevice.findMany({ select: { endpoint: true } })).map((d) => d.endpoint).sort();
+    assert.deepEqual(endpoints, ["apns:abc", old.endpoint].sort());
+  });
+});
+
 describe("a device signed up in the portal", () => {
   const portalHost = { host: "portal.pack376nyc.org" };
   const isPortal = async (d: Device) => (await db.prisma.pushDevice.findUniqueOrThrow({ where: { endpoint: d.endpoint } })).portal;
