@@ -5,7 +5,7 @@ import type { AdventureType, Rank } from "@/generated/prisma/enums";
 import { RANK_INFO, RANK_ORDER } from "@/lib/rankConfig";
 import { isDateOnlyString, toDateOnlyString, todayDateOnly } from "@/lib/dateOnly";
 import { scoutingYearForDate } from "@/lib/attendanceSchedule";
-import { isAdvancementAuditEditor } from "@/lib/authorize";
+import { assertAdvancementDenAccess, isAdvancementAuditEditor } from "@/lib/authorize";
 import { buildRequirementTree } from "@/lib/requirementProgress";
 import {
   AUDIT_STATUS_FILTERS,
@@ -522,6 +522,39 @@ export async function loadAdvancementAudit(
     years: Array.from(new Set([filters.year, ...yearRows.map((r) => r.scoutingYear)])).sort().reverse(),
   };
 }
+
+/**
+ * The "needs correction" notes an Admin or Junior Admin left on the audit page
+ * that still apply to one den's active scouts — shown to the Den Leader on
+ * their den page, since Den Leaders no longer open the audit page itself
+ * (2026-12-05). Same rules as the audit: a note stops counting once the record
+ * is saved again, and every rank a scout in the den has held is covered (the
+ * "current" scope Pending Awards uses). Throws for a viewer without that den.
+ */
+export async function loadDenCorrectionNotes(session: SessionPayload, denId: string, now: Date = new Date()) {
+  assertAdvancementDenAccess(session, denId);
+  const year = scoutingYearForDate(todayDateOnly(now));
+  const { records } = await loadAdvancementAudit(
+    session,
+    parseAdvancementAuditFilters({ year, status: "review" }, now),
+    { denIds: [denId], scope: "current" },
+  );
+  return records
+    .filter((r) => r.status === "NEEDS_CORRECTION" && r.mark)
+    .map((r) => ({
+      recordId: r.recordId,
+      scoutId: r.scoutId,
+      scoutName: r.scoutName,
+      rank: r.rank,
+      itemName: r.adventureName,
+      discrepancies: r.discrepancies,
+      note: r.mark!.note,
+      by: r.mark!.by,
+      at: r.mark!.at,
+    }));
+}
+
+export type DenCorrectionNote = Awaited<ReturnType<typeof loadDenCorrectionNotes>>[number];
 
 /** One page of the audit. */
 export async function getAdvancementAuditPage(session: SessionPayload, filters: AdvancementAuditFilters) {

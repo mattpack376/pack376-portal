@@ -2,8 +2,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireSession, homeForRole } from "@/lib/authorize";
 import { getDenChecklist, loadQuickEntryMeetings } from "@/lib/denData";
+import { loadDenCorrectionNotes } from "@/lib/advancementAuditData";
 import { denDisplayName } from "@/lib/rankConfig";
 import DenAdvancementSection from "@/components/DenAdvancementSection";
+import DenCorrectionNotes from "@/components/DenCorrectionNotes";
 import DenSwitcher from "@/components/DenSwitcher";
 import DenRankSummary from "@/components/DenRankSummary";
 import MovedOnScouts from "@/components/MovedOnScouts";
@@ -34,7 +36,10 @@ export default async function DenPortalPage({
   }
 
   const { den, scouts, movedOn } = data;
-  const meetings = await loadQuickEntryMeetings(scouts.map((s) => s.id));
+  const [meetings, correctionNotes] = await Promise.all([
+    loadQuickEntryMeetings(scouts.map((s) => s.id)),
+    loadDenCorrectionNotes(session, den.id),
+  ]);
 
   return (
     <>
@@ -54,6 +59,7 @@ export default async function DenPortalPage({
       </div>
       <DenSwitcher denIds={session.denIds} currentDenId={denId} basePath="/portal/den" />
       <DenRankSummary scouts={scouts} denId={den.id} />
+      <DenCorrectionNotes notes={correctionNotes} denRank={den.rank} />
       <DenAdvancementSection denId={den.id} scouts={scouts} meetings={meetings} />
       <MovedOnScouts scouts={movedOn} />
     </>

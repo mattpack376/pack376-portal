@@ -4056,3 +4056,11 @@ details[open] > .quick-entry-summary::before { transform: rotate(90deg); }
   .adr-table { font-size: 11px; }
   .adr-mark { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* ---------- Den page: "Sent back for correction" (DenCorrectionNotes) ---------- */
+.den-corrections { border-left: 6px solid var(--carnival-red); margin-bottom: 24px; }
+.den-corrections h3 { margin-top: 0; }
+.den-corrections-list { margin: 12px 0 0; padding-left: 20px; }
+.den-corrections-list li + li { margin-top: 12px; }
+.den-corrections-issue { color: var(--carnival-red); font-weight: 600; }
+.den-corrections-note { display: block; font-style: italic; margin-top: 4px; }

@@ -155,6 +155,26 @@ describe("advancement audit: flag, resolve, clear", () => {
     assert.equal(statusOf((await load()).records, clean.id), "READY_FOR_AWARD");
   });
 
+  it("shows an open correction note to that den's leader on their den page, until the record is saved", async () => {
+    const { denB, clean, bad, admin, leaderA } = await setup();
+    await post(admin, { intent: "flag", recordId: [clean.id, bad.id], note: "Check the date", back: "" });
+    const NOW = new Date("2026-12-05T12:00:00Z");
+    const notes = (user: SessionUser, denId: string) =>
+      runAs(user, async () => data.loadDenCorrectionNotes((await (await import("@/lib/auth")).getSession())!, denId, NOW));
+
+    const mine = await notes(leaderA, leaderA.denIds![0]);
+    assert.deepEqual(
+      mine.map((n) => [n.recordId, n.note, n.scoutName.startsWith("Avery")]),
+      [[clean.id, "Check the date", true]],
+      "only their own den's flag",
+    );
+    assert.equal(mine[0].by, admin.displayName);
+    await assert.rejects(notes(leaderA, denB.id), /Not authorized/);
+
+    await db.prisma.advancementRecord.update({ where: { id: clean.id }, data: { completedDate: d("2026-09-19") } });
+    assert.deepEqual(await notes(leaderA, leaderA.denIds![0]), [], "saving the record clears the note");
+  });
+
   it("flags a partly logged adventure; a mark is pinned to requirement edits too", async () => {
     const { scoutA, clean, admin } = await setup();
     const reqs = [];
