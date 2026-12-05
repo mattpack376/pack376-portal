@@ -4,6 +4,7 @@ import { RANK_ORDER, RANK_INFO, denDisplayName } from "@/lib/rankConfig";
 import { isLedgerSession, isMasterAdminSession, requireAdvancementSession } from "@/lib/authorize";
 import { getLedger } from "@/lib/ledgerData";
 import { formatCents } from "@/lib/duesData";
+import { getEveryoneEmails } from "@/lib/everyoneEmails";
 import EmailAllButton from "@/components/EmailAllButton";
 
 export default async function AdminDashboardPage() {
@@ -17,25 +18,12 @@ export default async function AdminDashboardPage() {
     },
   });
 
-  // Inactive leaders/committee members are off the list going forward, so they
-  // aren't emailed either; their address stays on file if they're restored.
-  const [parentEmails, userEmails, leaderEmails] = session.role === "ADMIN"
-    ? await Promise.all([
-        // Parents of an inactive scout and inactive logins are left out too.
-        prisma.parent.findMany({ where: { email: { not: null }, scout: { active: true } }, select: { email: true } }),
-        prisma.user.findMany({ where: { email: { not: null }, active: true }, select: { email: true } }),
-        // Linked entries are skipped: their address is the login's, already counted above.
-        prisma.adultLeader.findMany({
-          where: { active: true, userId: null, email: { not: null } },
-          select: { email: true },
-        }),
-      ])
-    : [[], [], []];
+  // Families' and leaders' addresses: Admins only.
+  const everyoneEmails = session.role === "ADMIN" ? await getEveryoneEmails() : [];
   // Payments kept from a delete that nobody has said were refunded or kept yet
   // (Admin → Payment Records). Admin-only page, so only Admins are nudged.
   const paymentRecordsWaiting =
     session.role === "ADMIN" ? await prisma.paymentRecord.count({ where: { status: "NEEDS_DECISION" } }) : 0;
-  const everyoneEmails = [...parentEmails, ...userEmails, ...leaderEmails].map((r) => r.email);
   // The ledger accounts get the bank balance at a glance. Loaded only
   // inside this check: the ledger is theirs alone, and this page is open to
   // Junior Admins and Committee Members too.

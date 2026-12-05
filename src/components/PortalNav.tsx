@@ -101,10 +101,18 @@ export default function PortalNav({
               { href: "/portal/admin/homepage-events", label: "Homepage Content" },
               { href: "/portal/admin/calendar", label: "Calendar" },
               { href: "/portal/admin/family-updates", label: "Family Updates" },
+              { href: "/portal/admin/albums", label: "Photo Albums" },
+            ],
+          },
+          {
+            // Reaching families: push alerts to phones, and everyone's email addresses.
+            label: "Alerts & Notifications",
+            children: [
               { href: "/portal/admin/alerts", label: "Pack Alerts" },
               // Turning them on for this device; everyone else has it at the end of their menu.
               { href: "/portal/alerts", label: "Get Alerts" },
-              { href: "/portal/admin/albums", label: "Photo Albums" },
+              // The Dashboard's Email Everyone card: email or copy every address on file.
+              { href: "/portal/admin/alerts/email-everyone", label: "Email Everyone" },
             ],
           },
           {
