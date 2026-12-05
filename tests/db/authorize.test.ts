@@ -164,6 +164,7 @@ describe("page guards are never looser than the proxy", () => {
     { path: "/portal/admin/users", guard: () => authz.requireAdminSession() },
     { path: "/portal/admin/family-updates", guard: () => authz.requireAdminSession() },
     { path: "/portal/admin/receipts", guard: () => authz.requireAdminSession() },
+    { path: "/portal/admin/reports/attendance-dues", guard: () => authz.requireAdminSession() },
     { path: "/portal/admin/audit", guard: () => authz.requireMasterAdminSession() },
     { path: "/portal/admin/reset", guard: () => authz.requireMasterAdminSession() },
     { path: "/portal/admin/ledger", guard: () => authz.requireLedgerSession() },

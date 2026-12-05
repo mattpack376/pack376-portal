@@ -3958,3 +3958,47 @@ html { -webkit-tap-highlight-color: transparent; }
 .app-list li:last-child { border-bottom: 0; }
 .app-list form { margin-top: 6px; }
 .app-list .form-note a { text-decoration: underline; }
+
+/* ---------- Attendance & Dues report (/portal/admin/reports/attendance-dues) ----------
+ * A wide grid, one column per Friday, that scrolls sideways inside its own
+ * box with the name column pinned. Deliberately not .data-table, which turns
+ * every row into a card below 640px — a grid has to stay a grid. */
+.adr-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: -16px 0 24px; font-size: 13.5px; color: var(--ink-soft); }
+.adr-key span { display: inline-flex; align-items: center; gap: 6px; }
+.adr-heading { font-size: 19px; margin: 28px 0 10px; }
+.adr-dues { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 14px; }
+.adr-dues p { margin: 0; font-size: 14.5px; color: var(--ink-soft); }
+.adr-dues b { color: var(--ink); }
+.adr-bar { flex: 0 0 220px; height: 10px; border-radius: 999px; background: #fde4e8; overflow: hidden; }
+.adr-bar span { display: block; height: 100%; border-radius: 999px; background: var(--money-green); }
+.adr-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow-card); margin-bottom: 20px; }
+.adr-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+.adr-table th, .adr-table td { padding: 7px 6px; text-align: center; border-bottom: 1px solid var(--cream-dark); font-weight: 400; }
+.adr-table thead th { vertical-align: bottom; padding: 12px 6px 9px; background: var(--cream); font-family: var(--font-display); font-weight: 700; font-size: 13px; color: var(--scout-blue-dark); white-space: nowrap; border-bottom: 2px solid var(--cream-dark); }
+.adr-table thead th small { display: block; max-width: 84px; margin: 2px auto 0; font-family: var(--font-body, inherit); font-size: 10.5px; font-weight: 600; line-height: 1.2; white-space: normal; color: var(--scout-gold-dark); }
+.adr-table .adr-name { position: sticky; left: 0; z-index: 1; text-align: left; padding-left: 14px; white-space: nowrap; background: var(--white); border-right: 1px solid var(--cream-dark); }
+.adr-table thead .adr-name { background: var(--cream); }
+.adr-table .adr-name a { color: inherit; }
+.adr-table .adr-name a:hover { text-decoration: underline; }
+.adr-table .adr-name b { font-weight: 700; }
+.adr-table small { display: block; font-size: 11px; line-height: 1.25; color: var(--ink-soft); }
+.adr-table .adr-name small { white-space: normal; max-width: 240px; }
+.adr-table .adr-total { font-weight: 700; white-space: nowrap; border-left: 1px solid var(--cream-dark); padding: 7px 12px; }
+.adr-table .adr-money { font-weight: 600; white-space: nowrap; border-left: 1px solid var(--cream-dark); padding: 7px 12px; }
+.adr-table .adr-status { text-align: left; white-space: nowrap; padding: 7px 14px 7px 6px; }
+.adr-table .adr-status small { display: inline; margin-left: 6px; }
+.adr-table i { font-style: normal; font-weight: 400; font-size: 12px; color: var(--ink-soft); }
+.adr-table tr.adr-group th { text-align: left; padding: 14px 14px 6px; border-bottom: 2px solid var(--scout-blue); background: var(--white); }
+.adr-table tr.adr-group span { position: sticky; left: 14px; font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--scout-blue-dark); }
+.adr-table tr.adr-group em { font-style: normal; font-size: 12px; color: var(--ink-soft); margin-left: 6px; }
+.adr-table tr.adr-totals th, .adr-table tr.adr-totals td { border-top: 2px solid var(--scout-blue); border-bottom: 0; font-weight: 700; padding: 10px 6px; }
+.adr-table tr.adr-totals th { position: sticky; left: 0; text-align: left; padding-left: 14px; background: var(--white); color: var(--scout-blue-dark); border-right: 1px solid var(--cream-dark); }
+.adr-mark { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-size: 14px; font-weight: 800; line-height: 1; }
+.adr-yes { color: var(--money-green); background: #dcf0d8; }
+.adr-no { color: var(--carnival-red-dark); background: #fde4e8; }
+.adr-none { color: var(--ink-soft); }
+@media print {
+  .adr-scroll { overflow: visible; box-shadow: none; }
+  .adr-table { font-size: 11px; }
+  .adr-mark { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

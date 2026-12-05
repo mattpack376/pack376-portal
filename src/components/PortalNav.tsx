@@ -83,6 +83,8 @@ export default function PortalNav({
               { href: "/portal/admin/receipts", label: "Receipts" },
               // Admin-only, like Receipts: payments kept when what they were attached to was deleted.
               { href: "/portal/admin/payment-records", label: "Payment Records" },
+              // Admin-only: each scout's Friday attendance beside their dues.
+              { href: "/portal/admin/reports/attendance-dues", label: "Attendance & Dues" },
               // Two named accounts only; the page itself also checks.
               ...(isLedgerUser ? [{ href: "/portal/admin/ledger", label: "Ledger" }] : []),
             ],
