@@ -266,9 +266,10 @@ export default function ScoutbookSyncView({
                     {scout.scouterId ? (
                       `BSA ID ${scout.scouterId}`
                     ) : (
-                      <span className="aa-tag sb-missing-id" title="Add it on the scout's admin page so Scoutbook Plus can be matched">
-                        No Scouter ID#
-                      </span>
+                      <>
+                        <span className="aa-tag sb-missing-id">No Scouter ID#</span>
+                        <span className="sb-status-help">Add it on the scout&apos;s admin page so Scoutbook Plus can be matched.</span>
+                      </>
                     )}
                     {scout.scoutState && <span className="aa-tag">{scout.scoutState}</span>}
                   </span>
@@ -282,10 +283,14 @@ export default function ScoutbookSyncView({
                           {item.typeLabel} · earned {item.earnedDate ? formatDateOnly(item.earnedDate) : "—"}
                           {item.awardedDate && ` · awarded ${formatDateOnly(item.awardedDate)}`}
                         </span>
-                        <span className={STATUS_CLASS[item.status]} title={SCOUTBOOK_STATUS_HELP[item.status]}>
+                        <span className={STATUS_CLASS[item.status]}>
                           {SCOUTBOOK_STATUS_LABELS[item.status]}
                           {item.recordedAt && ` · ${formatDateOnly(item.recordedAt)}${item.recordedBy ? ` by ${item.recordedBy}` : ""}`}
                         </span>
+                        {/* Spelled out for the two that need a fix: touch screens never show a title tooltip. */}
+                        {(item.status === "AWARD_TO_ADD" || item.status === "UNCHECKED") && (
+                          <span className="sb-status-help">{SCOUTBOOK_STATUS_HELP[item.status]}</span>
+                        )}
                         {item.note && <span className="record-note">{item.note}</span>}
                       </span>
                     );

@@ -250,9 +250,7 @@ export default function PendingAwardsView({
 
   const purchasedTag = (item: PendingAwardItem) =>
     item.purchasedAt ? (
-      <span className="aa-tag pa-purchased" title={`Marked purchased ${formatDateOnly(item.purchasedAt)}`}>
-        🛍 In hand
-      </span>
+      <span className="aa-tag pa-purchased">🛍 In hand · bought {formatDateOnly(item.purchasedAt)}</span>
     ) : null;
 
   return (
@@ -329,11 +327,14 @@ export default function PendingAwardsView({
                 type="button"
                 className="btn btn-quiet btn-small"
                 disabled={isPending || !chosen.some((i) => !i.purchasedAt)}
-                title="Bought at the Scout Shop and waiting to be handed out — the shopping list stops counting it"
+                aria-describedby="pa-purchased-help"
                 onClick={() => handlePurchased(true)}
               >
                 🛍 Mark {plural(chosen.filter((i) => !i.purchasedAt).length, "Purchased", "Purchased")}
               </button>
+              <span id="pa-purchased-help" className="form-note pa-purchased-help">
+                Bought at the Scout Shop, waiting to hand out. The shopping list stops counting it.
+              </span>
             </div>
             {chosen.some((i) => i.purchasedAt) && (
               <div className="form-field" style={{ flexGrow: 0 }}>

@@ -78,7 +78,9 @@ export default function DenQuickEntry({
 
   const plans = new Map(scouts.map((s) => [s.id, plan(s)]));
   const chosen = scouts.filter((s) => selected.has(s.id) && !plans.get(s.id)!.skip);
-  const ready = !!adventure && (!requirementsMode || requirementIds.size > 0) && chosen.length > 0 && !!date && date <= today;
+  // iPhone's date picker ignores max and its Clear empties the field, so say why Save is off rather than just greying it.
+  const dateProblem = !date ? "Pick the date they completed it." : date > today ? "The date can't be in the future." : null;
+  const ready = !!adventure && (!requirementsMode || requirementIds.size > 0) && chosen.length > 0 && !dateProblem;
 
   function reset() {
     setSelected(new Set());
@@ -244,7 +246,22 @@ export default function DenQuickEntry({
             <div className="form-row quick-entry-step">
               <div className="form-field">
                 <label htmlFor="qe-date">3. Date completed</label>
-                <input id="qe-date" type="date" required max={today} value={date} disabled={isPending} onChange={(e) => setDate(e.target.value)} />
+                <input
+                  id="qe-date"
+                  type="date"
+                  required
+                  max={today}
+                  value={date}
+                  disabled={isPending}
+                  aria-invalid={!!dateProblem}
+                  aria-describedby={dateProblem ? "qe-date-problem" : undefined}
+                  onChange={(e) => setDate(e.target.value)}
+                />
+                {dateProblem && (
+                  <p id="qe-date-problem" className="form-error" style={{ marginBottom: 0 }}>
+                    {dateProblem}
+                  </p>
+                )}
               </div>
               <div className="form-field" style={{ flexGrow: 2 }}>
                 <label htmlFor="qe-note">Note (optional)</label>

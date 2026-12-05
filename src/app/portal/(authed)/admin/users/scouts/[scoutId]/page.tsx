@@ -160,7 +160,7 @@ export default async function ManageScoutPage({
       </div>
 
       {transcript && (
-        <section style={{ marginTop: 32 }}>
+        <section style={{ marginTop: 32, padding: 0 }}>
           <div className="section-head">
             <div className="eyebrow">Advancement Record</div>
             <h2>Lion through Arrow of Light</h2>

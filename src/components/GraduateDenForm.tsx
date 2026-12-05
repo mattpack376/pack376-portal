@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { graduateDenAction, type GraduateDenState } from "@/lib/actions/dens";
+import { useKeepFormValues } from "@/lib/useKeepFormValues";
 
 const initialState: GraduateDenState = {};
 
@@ -23,6 +24,20 @@ export default function GraduateDenForm({
   today: string;
 }) {
   const [state, formAction, pending] = useActionState(graduateDenAction, initialState);
+  // Held in state so a failed submit keeps exactly what was ticked and typed
+  // (React would otherwise reset the form to "everyone ticked, today").
+  const formRef = useRef<HTMLFormElement>(null);
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(() => new Set(scouts.map((s) => s.id)));
+  const [graduatedOn, setGraduatedOn] = useState(today);
+  const [crossedOverTo, setCrossedOverTo] = useState("");
+  useKeepFormValues(formRef, { scoutIds: ticked, graduatedOn, crossedOverTo });
+  const toggle = (id: string, on: boolean) =>
+    setTicked((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
 
   if (state?.graduated !== undefined) {
     return (
@@ -34,14 +49,20 @@ export default function GraduateDenForm({
   }
 
   return (
-    <form action={formAction}>
+    <form ref={formRef} action={formAction}>
       <input type="hidden" name="denId" value={denId} />
       <fieldset className="form-field promote-scouts">
         <legend>Scouts Graduating ({scouts.length})</legend>
         {scouts.length === 0 && <p className="form-note">This den has no active scouts.</p>}
         {scouts.map((scout) => (
           <label key={scout.id} className="check-row">
-            <input type="checkbox" name="scoutIds" value={scout.id} defaultChecked />
+            <input
+              type="checkbox"
+              name="scoutIds"
+              value={scout.id}
+              checked={ticked.has(scout.id)}
+              onChange={(event) => toggle(scout.id, event.target.checked)}
+            />
             {scout.name}
           </label>
         ))}
@@ -49,11 +70,27 @@ export default function GraduateDenForm({
       <div className="form-row">
         <div className="form-field">
           <label htmlFor="graduatedOn">Crossover Date</label>
-          <input id="graduatedOn" name="graduatedOn" type="date" max={today} defaultValue={today} required />
+          <input
+            id="graduatedOn"
+            name="graduatedOn"
+            type="date"
+            max={today}
+            value={graduatedOn}
+            onChange={(event) => setGraduatedOn(event.target.value)}
+            required
+          />
         </div>
         <div className="form-field">
           <label htmlFor="crossedOverTo">Troop (optional)</label>
-          <input id="crossedOverTo" name="crossedOverTo" type="text" maxLength={80} placeholder="Troop 376" />
+          <input
+            id="crossedOverTo"
+            name="crossedOverTo"
+            type="text"
+            maxLength={80}
+            placeholder="Troop 376"
+            value={crossedOverTo}
+            onChange={(event) => setCrossedOverTo(event.target.value)}
+          />
         </div>
       </div>
       {state?.error && <p className="form-error">{state.error}</p>}
@@ -62,9 +99,8 @@ export default function GraduateDenForm({
         className="btn btn-red"
         disabled={pending || scouts.length === 0}
         onClick={(event) => {
-          const form = event.currentTarget.form;
-          const ticked = form ? form.querySelectorAll('input[name="scoutIds"]:checked').length : 0;
-          if (ticked > 0 && !window.confirm(`Graduate ${ticked} scout${ticked === 1 ? "" : "s"}? They'll leave every active roster, attendance list and Email Everyone. Their record stays, read-only.`)) {
+          const count = ticked.size;
+          if (count > 0 && !window.confirm(`Graduate ${count} scout${count === 1 ? "" : "s"}? They'll leave every active roster, attendance list and Email Everyone. Their record stays, read-only.`)) {
             event.preventDefault();
           }
         }}
