@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
-import { assertAdmin, canViewParentContacts } from "@/lib/authorize";
+import { assertAdmin } from "@/lib/authorize";
 import { RANK_ORDER } from "@/lib/rankConfig";
 import { DEADLINE_CATEGORY_LABELS } from "@/lib/deadlineCategories";
 import { recordAudit, recordAuditInTransaction, changedFields, auditMoney, auditDate } from "@/lib/audit";
@@ -986,14 +986,13 @@ async function oldestScoutId(tx: Prisma.TransactionClient, scoutIds: string[]): 
 
 /**
  * Who can sign a guest group up themselves: a parent (Parent Dashboard), and
- * the staff Family View offers the same form to — Admin, Den Leader, and a
- * Committee Member assigned to a den. Junior Admin, Attendance Only,
- * Photographer and the shared Trip Viewer login never get the form, so a
- * request from one is refused here too.
+ * an Admin, the only staff level Family View offers the same form to. Den
+ * Leaders and den-assigned Committee Members lost it with Family View
+ * (2026-12-05); Junior Admin, Attendance Only, Photographer and the shared
+ * Trip Viewer login never had it. A request from any of them is refused here.
  */
 function canSelfRegisterGuestGroups(session: SessionPayload) {
-  if (session.role === "PARENT") return true;
-  return session.role !== "JUNIOR_ADMIN" && canViewParentContacts(session);
+  return session.role === "PARENT" || session.role === "ADMIN";
 }
 
 /**

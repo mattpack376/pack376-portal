@@ -11,7 +11,6 @@ export default function PortalHeaderNav({
   role,
   displayName,
   hasLinkedScouts = false,
-  hasDens = false,
   isMasterAdmin = false,
   isLedgerUser = false,
   isRaffleHelper = false,
@@ -19,7 +18,6 @@ export default function PortalHeaderNav({
   role: Role;
   displayName: string;
   hasLinkedScouts?: boolean;
-  hasDens?: boolean;
   isMasterAdmin?: boolean;
   isLedgerUser?: boolean;
   isRaffleHelper?: boolean;
@@ -77,7 +75,6 @@ export default function PortalHeaderNav({
         <PortalNav
           role={role}
           hasLinkedScouts={hasLinkedScouts}
-          hasDens={hasDens}
           isMasterAdmin={isMasterAdmin}
           isLedgerUser={isLedgerUser}
           isRaffleHelper={isRaffleHelper}

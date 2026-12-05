@@ -1,6 +1,7 @@
 import "server-only";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { getSession } from "@/lib/auth";
+import { isAdvancementAuditEditor } from "@/lib/authorize";
 import { toCsv } from "@/lib/csv";
 import { formatDateOnly } from "@/lib/dateOnly";
 import { RANK_INFO } from "@/lib/rankConfig";
@@ -22,14 +23,14 @@ import {
 /*
  * The CSV and PDF downloads of Audits -> Advancement. Both carry every record
  * the page's current filters match — all pages, not just the one on screen —
- * and are limited to the dens the viewer can see, exactly as the page is.
+ * and are Admin and Junior Admin only, exactly as the page is.
  */
 
 /** Who's asking, and what they asked for; a status to answer with when they can't have it. */
 export async function loadAdvancementAuditExport(searchParams: URLSearchParams) {
   const session = await getSession();
   if (!session) return { status: 401 as const };
-  if (session.role !== "ADMIN" && session.role !== "JUNIOR_ADMIN" && session.role !== "DEN") return { status: 403 as const };
+  if (!isAdvancementAuditEditor(session)) return { status: 403 as const };
 
   const filters = parseAdvancementAuditFilters(Object.fromEntries(searchParams.entries()));
   const { records } = await loadAdvancementAudit(session, filters);

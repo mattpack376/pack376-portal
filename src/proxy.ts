@@ -28,22 +28,26 @@ async function readSession(request: NextRequest) {
  * layer only reads the cookie.
  */
 const ROUTE_RULES: { test: (pathname: string) => boolean; roles: Role[] }[] = [
+  // Family View: Admin and Junior Admin only (Den Leaders removed
+  // 2026-12-05) — checked before the broader roster rule below. Mirrors
+  // requireFamilyViewSession() in authorize.ts.
+  { test: (p) => p.startsWith("/portal/roster/family-view"), roles: ["ADMIN", "JUNIOR_ADMIN"] },
   // Pack-wide roster (every den, leader, and scout name) — every staff role
   // but never a PARENT account. Mirrors requireRosterSession() in authorize.ts.
-  // Parent contacts and Family View under it are narrowed further by
+  // Parent contacts under it are narrowed further by
   // requireParentContactsSession() on the page (a Committee Member only with
   // a den assigned), which this cookie-only layer can't see.
   {
     test: (p) => p.startsWith("/portal/roster"),
     roles: ["ADMIN", "JUNIOR_ADMIN", "COMMITTEE", "DEN", "ATTENDANCE_ADMIN", "PHOTOGRAPHER"],
   },
-  // Audits -> Advancement: Admin and Junior Admin for every den, a Den Leader
-  // for their own den(s) (narrowed on the page). Mirrors
-  // requireAdvancementAuditSession() in authorize.ts.
-  { test: (p) => p.startsWith("/portal/audits"), roles: ["ADMIN", "JUNIOR_ADMIN", "DEN"] },
+  // Audits -> Advancement: Admin and Junior Admin, every den (Den Leaders
+  // removed 2026-12-05). Mirrors requireAdvancementAuditSession() in authorize.ts.
+  { test: (p) => p.startsWith("/portal/audits"), roles: ["ADMIN", "JUNIOR_ADMIN"] },
   // Pending Awards: every role that edits advancement — Admin, Junior Admin
   // and Committee Member for every den, a Den Leader for their own den(s)
-  // (narrowed on the page). Mirrors requirePendingAwardsSession().
+  // (narrowed on the page; Den Leaders keep this though they lost the audit
+  // page). Mirrors requirePendingAwardsSession().
   { test: (p) => p.startsWith("/portal/awards"), roles: ["ADMIN", "JUNIOR_ADMIN", "COMMITTEE", "DEN"] },
   // One scout's advancement transcript and its CSV/PDF: the pack-wide
   // advancement roles, a Den Leader for their dens' scouts, a parent for their

@@ -146,8 +146,11 @@ describe("page guards are never looser than the proxy", () => {
     { path: "/portal/roster", guard: () => authz.requireRosterSession() },
     { path: "/portal/roster/leaders", guard: () => authz.requireLeaderContactsSession() },
     { path: "/portal/roster/parents", guard: () => authz.requireParentContactsSession() },
-    { path: "/portal/roster/family-view", guard: () => authz.requireParentContactsSession() },
+    { path: "/portal/roster/family-view", guard: () => authz.requireFamilyViewSession() },
     { path: "/portal/roster/photo-consent", guard: () => authz.requirePhotoConsentSession() },
+    { path: "/portal/audits", guard: () => authz.requireAdvancementAuditSession() },
+    { path: "/portal/audits/advancement", guard: () => authz.requireAdvancementAuditSession() },
+    { path: "/portal/awards", guard: () => authz.requirePendingAwardsSession() },
     { path: "/portal/admin", guard: () => authz.requireAdvancementSession() },
     { path: "/portal/admin/dens/some-den", guard: () => authz.requireAdvancementSession() },
     { path: "/portal/admin/dens/some-den/promote", guard: () => authz.requireAdminSession() },
@@ -209,6 +212,25 @@ describe("page guards are never looser than the proxy", () => {
     assert.notEqual(await guardOutcome(users.COMMITTEE, () => authz.requireParentContactsSession()), null);
     assert.equal(await guardOutcome(users.MASTER, () => authz.requireMasterAdminSession()), null);
     assert.equal(await guardOutcome(users.PARENT, () => authz.requireParentSession()), null);
+  });
+
+  it("Den Leaders keep Parent Contacts and Pending Awards but lose Family View and Advancement Audits (2026-12-05)", async () => {
+    for (const key of ["DEN", "COMMITTEE_WITH_DEN"]) {
+      assert.equal(await guardOutcome(users[key], () => authz.requireParentContactsSession()), null, key);
+      assert.equal(await guardOutcome(users[key], () => authz.requirePendingAwardsSession()), null, key);
+      assert.notEqual(await guardOutcome(users[key], () => authz.requireFamilyViewSession()), null, key);
+      assert.equal(await proxyAllows(users[key], "/portal/roster/family-view"), false, key);
+      assert.equal(await proxyAllows(users[key], "/portal/roster/parents"), true, key);
+      assert.equal(await proxyAllows(users[key], "/portal/awards"), true, key);
+    }
+    for (const path of ["/portal/audits", "/portal/audits/advancement"]) {
+      assert.equal(await proxyAllows(users.DEN, path), false, path);
+    }
+    assert.notEqual(await guardOutcome(users.DEN, () => authz.requireAdvancementAuditSession()), null);
+    for (const key of ["ADMIN", "JUNIOR_ADMIN"]) {
+      assert.equal(await guardOutcome(users[key], () => authz.requireFamilyViewSession()), null, key);
+      assert.equal(await guardOutcome(users[key], () => authz.requireAdvancementAuditSession()), null, key);
+    }
   });
 });
 
@@ -362,6 +384,15 @@ describe("/api export routes", () => {
       load: () => import("@/app/api/photo-consent/export/route"),
       allowed: ["ADMIN", "JUNIOR_ADMIN", "MASTER", "COMMITTEE", "COMMITTEE_WITH_DEN", "DEN", "PHOTOGRAPHER"],
     },
+    // Audits -> Advancement's CSV and PDF: Admin and Junior Admin only (Den Leaders removed 2026-12-05).
+    ...["/api/advancement-audit/export", "/api/advancement-audit/export/pdf"].map((path) => ({
+      path,
+      load: () =>
+        path === "/api/advancement-audit/export"
+          ? import("@/app/api/advancement-audit/export/route")
+          : import("@/app/api/advancement-audit/export/pdf/route"),
+      allowed: ["ADMIN", "JUNIOR_ADMIN", "MASTER"],
+    })),
     // Pending Awards' shopping list and "Ranks awarded": the page's roles (canViewPendingAwards).
     ...["/api/awards/export", "/api/awards/export/pdf", "/api/awards/ranks"].map((path) => ({
       path,

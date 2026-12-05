@@ -17,8 +17,8 @@ export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
  * leader(s) on the dashboard, den page, and roster. For Admins and Junior
  * Admins this is only about being listed as the leader — they already reach
  * every den. For Den Leaders it is their whole scope. For Committee Members
- * it adds that den's Den Leader view (parent contacts, Family View, sending
- * photo consent links) on top of the pack-wide committee access.
+ * it adds that den's Den Leader view (parent contacts, sending photo consent
+ * links) on top of the pack-wide committee access.
  */
 export const DEN_ASSIGNABLE_ROLES = ["ADMIN", "JUNIOR_ADMIN", "DEN", "COMMITTEE"] as const;
 

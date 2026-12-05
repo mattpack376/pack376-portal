@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requirePendingAwardsSession } from "@/lib/authorize";
+import { isAdvancementAuditEditor, requirePendingAwardsSession } from "@/lib/authorize";
 import { loadPendingAwards } from "@/lib/pendingAwardsData";
 import {
   AWARD_TYPE_FILTERS,
@@ -26,7 +26,8 @@ export default async function PendingAwardsPage({ searchParams }: { searchParams
   const data = await loadPendingAwards(session, filters);
 
   const allDens = session.role !== "DEN";
-  const canSeeAudit = session.role === "ADMIN" || session.role === "JUNIOR_ADMIN" || session.role === "DEN";
+  // Only Admin and Junior Admin reach the audit page; everyone else gets no link to it.
+  const canSeeAudit = isAdvancementAuditEditor(session);
   const denHref = (denId: string) => (allDens ? `/portal/admin/dens/${denId}` : `/portal/den?denId=${denId}`);
   const hasFilters = !!(filters.denId || filters.adventure || filters.before || filters.type !== "all");
 

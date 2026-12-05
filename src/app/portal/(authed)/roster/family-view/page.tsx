@@ -1,6 +1,6 @@
 import Link from "next/link";
 import ConfirmSubmitButton from "@/components/ConfirmSubmitButton";
-import { canViewDues, canViewEventMoney, isDenScopedRole, requireParentContactsSession } from "@/lib/authorize";
+import { canViewDues, canViewEventMoney, requireFamilyViewSession } from "@/lib/authorize";
 import { getParentDashboardData } from "@/lib/parentDashboardData";
 import { getAllGuestGroups, getOpenEventsForSelfRegistration } from "@/lib/eventsData";
 import { prisma } from "@/lib/prisma";
@@ -9,7 +9,6 @@ import { RANK_ORDER, denDisplayName } from "@/lib/rankConfig";
 import type { Rank } from "@/generated/prisma/enums";
 import { DEADLINE_CATEGORY_LABELS, DEADLINE_CATEGORY_ICONS, formatDueDate } from "@/lib/deadlineCategories";
 import { getPublicBaseUrl } from "@/lib/appUrl";
-import DenSwitcher from "@/components/DenSwitcher";
 import NextMeetingCard from "@/components/NextMeetingCard";
 import CollapsibleGroup from "@/components/CollapsibleGroup";
 import SortableColumnHeader from "@/components/SortableColumnHeader";
@@ -25,41 +24,22 @@ import ParentDashboardView from "@/components/ParentDashboardView";
 export default async function FamilyViewPage({
   searchParams,
 }: {
-  searchParams: Promise<{ denId?: string; guestSort?: string; previewScoutId?: string }>;
+  searchParams: Promise<{ guestSort?: string; previewScoutId?: string }>;
 }) {
-  const session = await requireParentContactsSession();
-  // Event balances: Admin records payments, Junior Admin reads them. Den
-  // Leaders (and a den-assigned Committee Member) see no event money here.
+  // Admin and Junior Admin only, every den (Den Leaders lost this page 2026-12-05).
+  const session = await requireFamilyViewSession();
+  // Event balances: Admin records payments, Junior Admin reads them.
   const canSeeEventPayments = canViewEventMoney(session);
   const canRecordPayments = session.role === "ADMIN";
   // Staff signing themselves (and guests) up as chaperones. Junior Admin is
   // left out, as before.
-  const canSelfRegisterGuests = session.role !== "JUNIOR_ADMIN";
-  const isDenScoped = isDenScopedRole(session.role);
+  const canSelfRegisterGuests = session.role === "ADMIN";
 
-  if (isDenScoped && session.denIds.length === 0) {
-    return <div className="info-card">You don&apos;t have a den assigned yet. Contact an admin.</div>;
-  }
+  const { guestSort, previewScoutId } = await searchParams;
 
-  const { denId: requestedDenId, guestSort, previewScoutId } = await searchParams;
-  const denId = isDenScoped
-    ? requestedDenId && session.denIds.includes(requestedDenId)
-      ? requestedDenId
-      : session.denIds[0]
-    : undefined;
+  const scoutIds = (await prisma.scout.findMany({ where: { active: true }, select: { id: true } })).map((s) => s.id);
 
-  const den = denId ? await prisma.den.findUnique({ where: { id: denId }, include: { scouts: { where: { active: true }, select: { id: true } } } }) : null;
-  if (denId && !den) {
-    return <div className="info-card">Your den could not be found. Contact an admin.</div>;
-  }
-
-  const scoutIds = den ? den.scouts.map((s) => s.id) : (await prisma.scout.findMany({ where: { active: true }, select: { id: true } })).map((s) => s.id);
-
-  /*
-   * Parent Dashboard preview. Scoped to the same scouts this session can
-   * already see on this page, so a den login can't reach a family outside
-   * its den by editing the query string.
-   */
+  /* Parent Dashboard preview: any active scout in the pack. */
   const previewScouts = await prisma.scout.findMany({
     where: { id: { in: scoutIds } },
     include: { den: true, parents: { where: { userId: { not: null } }, include: { user: true } } },
@@ -92,14 +72,7 @@ export default async function FamilyViewPage({
     // Show it as the parent gets it: their login sees every scout it is
     // attached to, so a sibling's rows belong in the preview too. With no
     // login yet, fall back to this scout alone and say so.
-    //
-    // Every one of those siblings is then intersected with `scoutIds` — the
-    // roster this session can already see on this page. Without that, picking
-    // an in-den scout whose parent also has a child in another den handed a
-    // den leader that other den's dues, balances, advancement and consent
-    // status: the selector was scoped, but what the selection expanded into
-    // was not. An admin or junior admin sees the whole pack anyway, so for
-    // them this intersection is a no-op.
+    // Siblings are limited to active scouts, as on the full view.
     const parentUser = previewScout.parents[0]?.user ?? null;
     const visibleScoutIds = new Set(scoutIds);
     const linkedScoutIds = parentUser
@@ -108,7 +81,6 @@ export default async function FamilyViewPage({
     // Keep the Set: duplicate ids in a Prisma `in:` filter null out the
     // included relations (see the parent scoutIds dedupe bug).
     const previewScoutIds = linkedScoutIds.filter((id) => visibleScoutIds.has(id));
-    const hiddenSiblingCount = linkedScoutIds.length - previewScoutIds.length;
     const childName = `${previewScout.firstName} ${previewScout.lastName}`;
 
     return (
@@ -121,10 +93,6 @@ export default async function FamilyViewPage({
               {parentUser
                 ? `What ${parentUser.displayName} (${parentUser.username}) sees when they sign in. Read-only — the buttons that would submit something are hidden.`
                 : `${childName} has no parent login yet, so this is what one would show. Read-only.`}
-              {hiddenSiblingCount > 0 &&
-                ` Their family also includes ${hiddenSiblingCount} scout${
-                  hiddenSiblingCount === 1 ? "" : "s"
-                } outside your den, not shown here — the real dashboard shows them.`}
             </p>
           </div>
           <Link className="btn btn-quiet btn-small no-print" href="/portal/roster/family-view">
@@ -212,7 +180,6 @@ export default async function FamilyViewPage({
 
   const guestSortHref = (key: string) => {
     const qs = new URLSearchParams();
-    if (denId) qs.set("denId", denId);
     qs.set("guestSort", key);
     return `/portal/roster/family-view?${qs.toString()}`;
   };
@@ -225,16 +192,11 @@ export default async function FamilyViewPage({
         </div>
         <h2>Family View</h2>
         <p style={{ fontSize: 17 }}>
-          {den
-            ? `What families in ${denDisplayName(den.rank, den.scoutingYear, den.label)} see on their Parent Dashboard`
-            : "What families see on their Parent Dashboard"}{" "}
-          — dues and consent forms aren&apos;t shown here since those aren&apos;t applicable to this view.
+          What families see on their Parent Dashboard — dues and consent forms aren&apos;t shown here since those aren&apos;t applicable to this view.
         </p>
       </div>
 
       <ParentPreviewPicker scouts={previewOptions} basePath="/portal/roster/family-view" />
-
-      {isDenScoped && <DenSwitcher denIds={session.denIds} currentDenId={denId!} basePath="/portal/roster/family-view" />}
 
       <div className="two-col" style={{ marginBottom: 32 }}>
         <NextMeetingCard nextMeeting={nextMeeting} />

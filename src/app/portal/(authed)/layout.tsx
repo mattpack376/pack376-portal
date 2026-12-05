@@ -44,7 +44,6 @@ export default async function AuthedPortalLayout({
               role={session.role}
               displayName={session.displayName}
               hasLinkedScouts={session.scoutIds.length > 0}
-              hasDens={session.denIds.length > 0}
               isMasterAdmin={isMasterAdmin}
               isLedgerUser={isLedgerUser}
               isRaffleHelper={isRaffleHelper}

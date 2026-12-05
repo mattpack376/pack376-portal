@@ -92,14 +92,11 @@ describe("guest self-registration: an ordinary sign-up", () => {
     assert.ok(testState.revalidated.includes("/portal/roster/family-view"));
   });
 
-  it("links a leader's own group to the leader, and lets a den-assigned Committee Member sign up", async () => {
-    const den = await fx.den("BEAR");
-    const leader = await fx.user("DEN", { denIds: [den.id] });
-    const committee = await fx.user("COMMITTEE", { denIds: [den.id] });
+  it("links an Admin's own group to the Admin", async () => {
     const admin = await fx.user("ADMIN");
     const event = await fx.event();
 
-    for (const user of [leader, committee, admin]) {
+    for (const user of [admin]) {
       assert.deepEqual(await signUp(user, { eventId: event.id, adultCount: 1 }), {});
       const group = await db.prisma.eventGuestGroup.findFirstOrThrow({
         where: { eventId: event.id, addedByUserId: user.id },
@@ -111,14 +108,20 @@ describe("guest self-registration: an ordinary sign-up", () => {
 
   it("is refused to roles that are never offered the form, and to a signed-out visitor", async () => {
     const event = await fx.event();
+    const den = await fx.den("BEAR");
     const committeeWithoutDen = await fx.user("COMMITTEE");
+    // Den Leaders and den-assigned Committee Members lost the form with Family View (2026-12-05).
+    const leader = await fx.user("DEN", { denIds: [den.id] });
+    const committeeWithDen = await fx.user("COMMITTEE", { denIds: [den.id] });
     const counts = await writeCounts();
     for (const role of ["JUNIOR_ADMIN", "TRIP_VIEWER", "PHOTOGRAPHER", "ATTENDANCE_ADMIN"] as const) {
       const user = await fx.user(role);
       const outcome = await settle(signUp(user, { eventId: event.id, adultCount: 1 }));
       assert.equal(outcome.ok, false, role);
     }
-    assert.equal((await settle(signUp(committeeWithoutDen, { eventId: event.id, adultCount: 1 }))).ok, false);
+    for (const user of [committeeWithoutDen, leader, committeeWithDen]) {
+      assert.equal((await settle(signUp(user, { eventId: event.id, adultCount: 1 }))).ok, false, user.role);
+    }
     const anonymous = await settle(
       asAnonymous(() =>
         events.registerMyGuestGroupForEventAction(

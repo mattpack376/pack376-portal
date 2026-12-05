@@ -273,7 +273,7 @@ export default function PendingAwardsView({
           <div role="listitem" className="aa-metric aa-metric-review">
             <span className="aa-metric-value">{heldBack.length}</span>
             <span className="aa-metric-label">Held back</span>
-            <span className="aa-metric-sub">flagged on the audit page</span>
+            <span className="aa-metric-sub">{auditHref ? "flagged on the audit page" : "dates to fix first"}</span>
           </div>
         )}
       </div>

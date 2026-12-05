@@ -20,7 +20,6 @@ const isGroup = (item: NavItem): item is NavGroup => "children" in item;
 export default function PortalNav({
   role,
   hasLinkedScouts = false,
-  hasDens = false,
   isMasterAdmin = false,
   isLedgerUser = false,
   isRaffleHelper = false,
@@ -29,8 +28,6 @@ export default function PortalNav({
   role: Role;
   /** Staff account with a scout linked via Parent.userId — see /portal/my-family. */
   hasLinkedScouts?: boolean;
-  /** Has at least one den assignment — gives a Committee Member their den's Family View. */
-  hasDens?: boolean;
   /** Master admin (src/lib/masterAdmins.ts) — adds the Audit Log link. */
   isMasterAdmin?: boolean;
   /** One of the ledger accounts (LEDGER_USERNAMES in src/lib/masterAdmins.ts) — adds the Ledger link under Money. */
@@ -169,8 +166,6 @@ export default function PortalNav({
           { href: "/portal/roster/leaders", label: "Committee & Leaders" },
           { href: "/portal/admin/calendar", label: "Calendar" },
           { href: "/portal/roster/photo-consent", label: "Photo Consent" },
-          // A committee member who also leads a den gets that den's view.
-          ...(hasDens ? [{ href: withDenId("/portal/roster/family-view"), label: "Family View" }] : []),
         ];
       case "ATTENDANCE_ADMIN":
         return [
@@ -199,10 +194,7 @@ export default function PortalNav({
           { href: "/portal/awards", label: "Pending Awards" },
           { href: "/portal/roster", label: "Roster" },
           { href: "/portal/roster/leaders", label: "Committee & Leaders" },
-          { href: withDenId("/portal/roster/family-view"), label: "Family View" },
           { href: "/portal/admin/calendar", label: "Calendar" },
-          // Their own den(s) only, read-only — where an Admin's "needs correction" notes show up.
-          { href: "/portal/audits/advancement", label: "Advancement Audits" },
         ];
     }
   })();

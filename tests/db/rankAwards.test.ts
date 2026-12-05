@@ -113,7 +113,8 @@ const rankRow = (records: { kind: string; scoutId: string }[], scoutId: string) 
 describe("rank awards: listing", () => {
   it("shows an earned badge as Ready for award on the audit page and in Pending Awards, with the same count", async () => {
     const { den, earned, partway, leader } = await bearDen();
-    const page = await auditPage(leader, den.id);
+    // Den Leaders have no audit page (2026-12-05): read it as an Admin; Pending Awards stays the leader's.
+    const page = await auditPage(await fx.user("ADMIN"), den.id);
     const row = rankRow(page.records, earned.id)!;
     assert.equal(row.status, "READY_FOR_AWARD");
     assert.equal(row.adventureName, "Bear rank badge");

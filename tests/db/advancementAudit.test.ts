@@ -1,7 +1,7 @@
 /*
  * Audits -> Advancement: who sees which dens, what each record's status comes
  * out as against the real database, and the flag / resolve / clear actions —
- * including that a Den Leader can't use them and that editing a record makes
+ * including that a Den Leader (who lost the page 2026-12-05) can't use them and that editing a record makes
  * an Admin's mark stop counting.
  */
 import assert from "node:assert/strict";
@@ -82,18 +82,25 @@ describe("advancement audit: what each viewer sees", () => {
     assert.ok(metrics.needsReview >= 1 && metrics.readyForAward >= 1);
   });
 
-  it("a Den Leader sees only their own den", async () => {
-    const { clean, bad, leaderA } = await setup();
+  it("a Den Leader gets nothing from the default loader (no audit page since 2026-12-05)", async () => {
+    const { leaderA } = await setup();
     const { records, dens } = await runAs(leaderA, async () =>
       data.loadAdvancementAudit((await (await import("@/lib/auth")).getSession())!, filters()),
+    );
+    assert.equal(records.length, 0);
+    assert.equal(dens.length, 0);
+  });
+
+  it("an explicit denIds (Pending Awards' path) still reads a Den Leader's own den", async () => {
+    const { clean, bad, leaderA } = await setup();
+    const { records } = await runAs(leaderA, async () =>
+      data.loadAdvancementAudit((await (await import("@/lib/auth")).getSession())!, filters(), {
+        denIds: leaderA.denIds!,
+      }),
     );
     assert.ok(records.some((r) => r.recordId === clean.id));
     assert.ok(!records.some((r) => r.recordId === bad.id));
     assert.ok(records.every((r) => leaderA.denIds!.includes(r.denId)));
-    assert.deepEqual(
-      dens.map((den) => den.id),
-      leaderA.denIds,
-    );
   });
 
   it("filters by status, search and completion date on the server", async () => {
@@ -110,17 +117,21 @@ describe("advancement audit: what each viewer sees", () => {
     assert.ok(!dated.records.some((r) => r.recordId === clean.id));
   });
 
-  it("the export loader turns away roles outside the audit and narrows a Den Leader", async () => {
-    const { bad, leaderA } = await setup();
+  it("the export loader turns away everyone but Admin and Junior Admin, Den Leaders included", async () => {
+    const { bad, leaderA, admin, junior } = await setup();
     const committee = await fx.user("COMMITTEE");
-    const refused = await runAs(committee, () => exportsLib.loadAdvancementAuditExport(new URLSearchParams()));
-    assert.deepEqual(refused, { status: 403 });
-    const leader = await runAs(leaderA, () =>
-      exportsLib.loadAdvancementAuditExport(new URLSearchParams({ year: "2026-2027" })),
-    );
-    if ("status" in leader) throw new Error(`refused with ${leader.status}`);
-    assert.ok(!leader.records.some((r) => r.recordId === bad.id));
-    assert.match(exportsLib.buildAdvancementAuditCsv(leader.records), /^Scout,Scouter ID#,Den,Rank,.*,Leader note\r?\n/);
+    for (const user of [committee, leaderA]) {
+      const refused = await runAs(user, () => exportsLib.loadAdvancementAuditExport(new URLSearchParams()));
+      assert.deepEqual(refused, { status: 403 }, user.role);
+    }
+    for (const user of [admin, junior]) {
+      const result = await runAs(user, () =>
+        exportsLib.loadAdvancementAuditExport(new URLSearchParams({ year: "2026-2027" })),
+      );
+      if ("status" in result) throw new Error(`refused with ${result.status}`);
+      assert.ok(result.records.some((r) => r.recordId === bad.id));
+      assert.match(exportsLib.buildAdvancementAuditCsv(result.records), /^Scout,Scouter ID#,Den,Rank,.*,Leader note\r?\n/);
+    }
   });
 });
 

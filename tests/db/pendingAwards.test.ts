@@ -88,7 +88,8 @@ describe("pending awards: the list", () => {
     assert.equal(data.items.length, 4, "Casey's Bobcat is already awarded");
     assert.ok(!data.items.some((i) => i.scoutId === scouts[2].id));
     assert.ok(!data.items.some((i) => i.scoutId === inactive.id), "inactive scouts never appear");
-    assert.equal(data.readyForAwardTotal, await readyOnAuditPage(leader, den.id));
+    // Den Leaders have no audit page (2026-12-05), so compare with what an Admin sees there for this den.
+    assert.equal(data.readyForAwardTotal, await readyOnAuditPage(await fx.user("ADMIN"), den.id));
   });
 
   it("narrows a Den Leader to their own dens and lets Committee see every den; parents get nothing", async () => {

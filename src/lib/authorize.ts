@@ -26,12 +26,14 @@ import { isAllDensTestUsername } from "@/lib/denTestAccounts";
  * - Junior Admin: advancement and attendance for every den; can add scouts
  *   to a den but not rename or remove them; reads dues and event balances
  *   without recording payments; posts the top banner (no homepage events);
- *   sends photo consent links; reads the 50/50 raffles. No Camp Conron
- *   trip page (removed 2026-10-14).
+ *   sends photo consent links; reads the 50/50 raffles; Family View and
+ *   Advancement Audits for every den. No Camp Conron trip page (removed
+ *   2026-10-14).
  * - Committee Member: advancement and attendance for every den; reads photo
  *   consent and dues. No event money, no parent contacts.
- * - Den Leader: advancement and attendance for their assigned den(s), plus
- *   that den's parent contacts, Family View and photo consent. No money.
+ * - Den Leader: advancement, attendance and Pending Awards for their assigned
+ *   den(s), plus that den's parent contacts and photo consent. No money, no
+ *   Family View, no Advancement Audits (both removed 2026-12-05).
  *
  * A Committee Member assigned to a den also gets that den's Den Leader view,
  * so a leader who sits on the committee keeps one login. Any staff account
@@ -141,19 +143,35 @@ export async function requireAlbumSession(): Promise<SessionPayload> {
 }
 
 /**
- * Who reaches parent contact info and Family View. Admin and Junior Admin see
- * every den; a Den Leader, or a Committee Member assigned to a den, sees only
- * their assigned den(s) — the caller scopes by session.denIds.
+ * Who reaches parent contact info. Admin and Junior Admin see every den; a
+ * Den Leader, or a Committee Member assigned to a den, sees only their
+ * assigned den(s) — the caller scopes by session.denIds.
  */
 export function canViewParentContacts(session: Session) {
   if (session.role === "ADMIN" || session.role === "JUNIOR_ADMIN" || session.role === "DEN") return true;
   return session.role === "COMMITTEE" && session.denIds.length > 0;
 }
 
-/** For Server Components / pages: parent contacts and Family View — see canViewParentContacts. */
+/** For Server Components / pages: parent contacts — see canViewParentContacts. */
 export async function requireParentContactsSession(): Promise<SessionPayload> {
   const session = await requireSession();
   if (!canViewParentContacts(session)) redirect(homeForRole(session.role));
+  return session;
+}
+
+/**
+ * Family View (/portal/roster/family-view): Admin and Junior Admin only, every
+ * den. Den Leaders — and so a Committee Member assigned to a den, who only had
+ * it through the Den Leader view — lost it 2026-12-05. Mirrors the proxy.ts rule.
+ */
+export function canViewFamilyView(session: Pick<Session, "role">) {
+  return session.role === "ADMIN" || session.role === "JUNIOR_ADMIN";
+}
+
+/** For Server Components / pages: Family View — see canViewFamilyView. */
+export async function requireFamilyViewSession(): Promise<SessionPayload> {
+  const session = await requireSession();
+  if (!canViewFamilyView(session)) redirect(homeForRole(session.role));
   return session;
 }
 
@@ -286,20 +304,18 @@ export function canResetLeaderAttendance(session: Session) {
 }
 
 /**
- * Audits -> Advancement (/portal/audits/advancement): Admin and Junior Admin
- * for every den, and a Den Leader for their assigned den(s) only — the data
- * loader narrows a Den Leader to session.denIds. Committee Members are left
- * out (the user's choice, 2026-11-10). Mirrors the proxy.ts rule.
+ * Audits -> Advancement (/portal/audits/advancement and its CSV/PDF): Admin
+ * and Junior Admin, every den. Committee Members were left out (the user's
+ * choice, 2026-11-10) and Den Leaders removed 2026-12-05 — they keep Pending
+ * Awards for their own den(s). Mirrors the proxy.ts rule.
  */
 export async function requireAdvancementAuditSession(): Promise<SessionPayload> {
   const session = await requireSession();
-  if (session.role !== "ADMIN" && session.role !== "JUNIOR_ADMIN" && session.role !== "DEN") {
-    redirect(homeForRole(session.role));
-  }
+  if (!isAdvancementAuditEditor(session)) redirect(homeForRole(session.role));
   return session;
 }
 
-/** Sees every den on the advancement audit and can flag or resolve records; a Den Leader only reads. */
+/** Who reaches the advancement audit — every den — and can flag or resolve its records: Admin and Junior Admin. */
 export function isAdvancementAuditEditor(session: Session) {
   return session.role === "ADMIN" || session.role === "JUNIOR_ADMIN";
 }

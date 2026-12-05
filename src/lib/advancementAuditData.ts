@@ -126,11 +126,12 @@ export type AdvancementAuditMetrics = {
 };
 
 /**
- * Which dens the viewer may audit. Admin and Junior Admin: every den. A Den
- * Leader: their assigned dens only.
+ * Which dens the viewer may audit: every den for Admin and Junior Admin, none
+ * for anyone else (Den Leaders lost the audit page 2026-12-05). Pending Awards
+ * passes its own `denIds`, so a Den Leader still reads their own dens there.
  */
 function auditDenIds(session: SessionPayload): "all" | string[] {
-  return isAdvancementAuditEditor(session) ? "all" : session.denIds;
+  return isAdvancementAuditEditor(session) ? "all" : [];
 }
 
 function denScope(denIds: "all" | string[], year: string) {
@@ -224,7 +225,7 @@ export function requirementAuditInputFor(
  * Every record in scope that passes the den, rank, date and name filters, checked, sorted, unpaged.
  *
  * `denIds` widens or narrows which dens are read; it defaults to the audit's
- * own rule (every den for an audit editor, a Den Leader's own otherwise).
+ * own rule (every den for an audit editor, none for anyone else).
  * Pending Awards passes its own (Committee Members see every den there), so
  * both pages judge "Ready for award" with this one function.
  */

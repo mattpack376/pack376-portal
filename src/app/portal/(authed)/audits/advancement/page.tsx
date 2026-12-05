@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { isAdvancementAuditEditor, isMasterAdminSession, requireAdvancementAuditSession } from "@/lib/authorize";
+import { isMasterAdminSession, requireAdvancementAuditSession } from "@/lib/authorize";
 import {
   ADVANCEMENT_AUDIT_PAGE_SIZES,
   STATUS_FILTER_OPTIONS,
@@ -27,8 +27,8 @@ import SelectAllCheckbox from "@/components/SelectAllCheckbox";
 /**
  * Audits -> Advancement: every adventure record of a season, checked for
  * dates that don't add up, with what's waiting to be handed out. Admin and
- * Junior Admin see every den and can flag or resolve records; a Den Leader
- * sees their own den(s) read-only, so they can find what an Admin sent back.
+ * Junior Admin only (Den Leaders removed 2026-12-05): every den, and they can
+ * flag or resolve records.
  *
  * Every filter is a search param and the form is a plain GET, like the Audit
  * Log. The rules are in src/lib/advancementAuditRules.ts.
@@ -56,7 +56,7 @@ function doneMessage(done: string, n: number, skipped: number) {
   const records = (count: number) => `${count} record${count === 1 ? "" : "s"}`;
   const main =
     done === "flag"
-      ? `Flagged ${records(n)} for correction. The den leader will see the note here.`
+      ? `Flagged ${records(n)} for correction.`
       : done === "resolve"
         ? `Marked ${records(n)} resolved.`
         : `Cleared the mark on ${records(n)}.`;
@@ -84,7 +84,6 @@ export default async function AdvancementAuditPage({
   const params = await searchParams;
 
   const filters = parseAdvancementAuditFilters(params);
-  const canEdit = isAdvancementAuditEditor(session);
   const [isMaster, data] = await Promise.all([isMasterAdminSession(session), getAdvancementAuditPage(session, filters)]);
   const { records, metrics, dens, years, total, page, pageCount } = data;
   const history = await getAdvancementHistory(records);
@@ -98,7 +97,7 @@ export default async function AdvancementAuditPage({
   const hasFilters = !!(filters.denId || filters.rank || filters.status !== "all" || filters.from || filters.to || filters.q);
   const firstOnPage = total === 0 ? 0 : (page - 1) * filters.pageSize + 1;
   const lastOnPage = Math.min(page * filters.pageSize, total);
-  const fixHref = (denId: string) => (canEdit ? `/portal/admin/dens/${denId}` : `/portal/den?denId=${denId}`);
+  const fixHref = (denId: string) => `/portal/admin/dens/${denId}`;
 
   const n = Number(params.n) || 0;
   const skipped = Number(params.skipped) || 0;
@@ -117,9 +116,8 @@ export default async function AdvancementAuditPage({
         <p>
           Every adventure checked off this season, tested for dates that don&apos;t add up, plus what&apos;s been
           earned but not handed out yet.{" "}
-          {canEdit
-            ? "Flag a record to send it back to its den leader with a note, or mark a flag resolved when the dates are right after all."
-            : "Records an Admin has flagged for correction show their note here — fix the dates on your den page and the flag clears itself."}
+          Flag a record that needs its dates corrected, with a note, or mark a flag resolved when the dates are right after
+          all.
         </p>
       </div>
 
@@ -146,7 +144,7 @@ export default async function AdvancementAuditPage({
           <span className="aa-metric-value">{metrics.needsReview}</span>
           <span className="aa-metric-label">Needs review</span>
           {metrics.needsCorrection > 0 && (
-            <span className="aa-metric-sub">{metrics.needsCorrection} sent back to den leaders</span>
+            <span className="aa-metric-sub">{metrics.needsCorrection} flagged for correction</span>
           )}
         </Link>
         <Link role="listitem" className="aa-metric aa-metric-flags" href={href({ status: "review", page: 1 })} scroll={false}>
@@ -194,19 +192,17 @@ export default async function AdvancementAuditPage({
               </select>
             </div>
           )}
-          {canEdit && (
-            <div className="form-field">
-              <label htmlFor="aa-rank">Rank</label>
-              <select id="aa-rank" name="rank" defaultValue={filters.rank ?? ""}>
-                <option value="">Every rank</option>
-                {RANK_ORDER.map((rank) => (
-                  <option key={rank} value={rank}>
-                    {RANK_INFO[rank].label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
+          <div className="form-field">
+            <label htmlFor="aa-rank">Rank</label>
+            <select id="aa-rank" name="rank" defaultValue={filters.rank ?? ""}>
+              <option value="">Every rank</option>
+              {RANK_ORDER.map((rank) => (
+                <option key={rank} value={rank}>
+                  {RANK_INFO[rank].label}
+                </option>
+              ))}
+            </select>
+          </div>
           <div className="form-field">
             <label htmlFor="aa-status">Status</label>
             <select id="aa-status" name="status" defaultValue={filters.status}>
@@ -285,7 +281,7 @@ export default async function AdvancementAuditPage({
         </div>
       </form>
 
-      {canEdit && records.length > 0 && (
+      {records.length > 0 && (
         <form id={BULK_FORM} action={advancementAuditAction} className="info-card no-print aa-bulk">
           <input type="hidden" name="back" value={backQuery} />
           <div className="form-field" style={{ marginBottom: 10 }}>
@@ -321,7 +317,7 @@ export default async function AdvancementAuditPage({
           <thead>
             <tr>
               <th>
-                {canEdit && records.length > 0 && (
+                {records.length > 0 && (
                   <span style={{ marginRight: 8 }}>
                     <SelectAllCheckbox form={BULK_FORM} name="recordId" label="Select every record on this page" />
                   </span>
@@ -353,7 +349,7 @@ export default async function AdvancementAuditPage({
                 <tr key={record.recordId} className={`aa-row-${record.status.toLowerCase()}`}>
                   <td>
                     <label className="aa-scout">
-                      {canEdit && !record.recordId.startsWith("rank-pending:") && (
+                      {!record.recordId.startsWith("rank-pending:") && (
                         <input
                           type="checkbox"
                           form={BULK_FORM}
