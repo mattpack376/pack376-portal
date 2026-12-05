@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { canGoBackInPortal, fallbackBackHref, nextBackStack, parseBackStack, showsBackButton } from "@/lib/backNav";
 
 const STACK_KEY = "pack376-portal-back-stack";
@@ -42,6 +42,59 @@ function startsFresh(): boolean {
   }
 }
 
+// Text-like fields: the ones that bring up a phone's keyboard.
+const TYPING_FIELD = "input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset]):not([type=file]):not([type=range]):not([type=color]), textarea, select, [contenteditable=true]";
+
+/**
+ * On touch screens the arrow sits over the left edge of the page, where
+ * phone layouts put buttons that have wrapped onto their own line (an
+ * attendance row's Present, a Remove). So, on touch screens only, it gets out
+ * of the way while the person is reading down the page or typing: it tucks
+ * away while scrolling down and while a field has focus (the keyboard is up),
+ * and comes back on any scroll up, near the top, and at the very bottom of the
+ * page, where the footer's extra padding keeps it clear of everything.
+ */
+function useTuckOnTouch(active: boolean): boolean {
+  const [scrollingDown, setScrollingDown] = useState(false);
+  const [typing, setTyping] = useState(false);
+
+  useEffect(() => {
+    if (!active || !window.matchMedia("(pointer: coarse)").matches) return;
+    let lastY = window.scrollY;
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        const y = window.scrollY;
+        const nearTop = y < 80;
+        const nearBottom = window.innerHeight + y >= document.documentElement.scrollHeight - 80;
+        if (nearTop || nearBottom) setScrollingDown(false);
+        else if (y > lastY + 4) setScrollingDown(true);
+        else if (y < lastY - 4) setScrollingDown(false);
+        lastY = y;
+      });
+    };
+    const syncTyping = () => {
+      const el = document.activeElement;
+      setTyping(!!el && el instanceof Element && el.matches(TYPING_FIELD));
+    };
+    // Focus moves after focusout fires, so check once it has landed.
+    const onFocusOut = () => window.setTimeout(syncTyping, 0);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    document.addEventListener("focusin", syncTyping);
+    document.addEventListener("focusout", onFocusOut);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      document.removeEventListener("focusin", syncTyping);
+      document.removeEventListener("focusout", onFocusOut);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [active]);
+
+  return active && (scrollingDown || typing);
+}
+
 /**
  * A round Back arrow pinned to the bottom-left of the screen on portal
  * sub-pages (a scout, a den, an event, a transcript…), styled like the public
@@ -70,6 +123,8 @@ export default function FloatingBackButton({ home }: { home: string }) {
     writeStack(nextBackStack(stack, url));
   }, [pathname, query]);
 
+  const tucked = useTuckOnTouch(shown);
+
   if (!shown) return null;
 
   function goBack(event: React.MouseEvent<HTMLAnchorElement>) {
@@ -82,7 +137,7 @@ export default function FloatingBackButton({ home }: { home: string }) {
   }
 
   return (
-    <Link className="floating-back no-print" href={fallbackBackHref(pathname, home)} onClick={goBack} aria-label="Go back" title="Go back">
+    <Link className={`floating-back no-print${tucked ? " is-tucked" : ""}`} href={fallbackBackHref(pathname, home)} onClick={goBack} aria-label="Go back" title="Go back">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M19 12H5M12 19l-7-7 7-7" />
       </svg>

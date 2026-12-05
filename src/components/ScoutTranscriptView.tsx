@@ -129,7 +129,7 @@ export default function ScoutTranscriptView({
                         {a.note && <span className="record-note">{a.note}</span>}
                         {a.requirements.length > 0 && (
                           <details>
-                            <summary className="form-note" style={{ cursor: "pointer" }}>
+                            <summary className="form-note transcript-req-toggle">
                               Requirements ({a.requirements.length})
                             </summary>
                             <ul className="transcript-reqs">
