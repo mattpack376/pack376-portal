@@ -1739,6 +1739,35 @@ details[open] > .event-toggle::before { transform: rotate(90deg); }
 .portal-nav .portal-nav-menu a:hover { background: var(--cream); }
 .portal-nav .portal-nav-menu a.active { background: var(--scout-gold); color: var(--scout-blue-dark); }
 .portal-user { display: flex; align-items: center; gap: 10px; font-size: 13.5px; }
+
+/*
+ * Desktop (wide screen, mouse): two tidy rows. The logo and the account row
+ * (role badge, name, Log Out) share the top line; the menu gets its own full-
+ * width line underneath, with a divider, so the two never touch. The
+ * collapsible wrapper (the phone/tablet drawer) steps out of the way with
+ * display: contents so its children sit in the header's grid directly.
+ * Phones, tablets and every touch screen keep the flex row + menu button
+ * (reset in the @media (max-width: 820px), (pointer: coarse) block below).
+ */
+@media screen and (min-width: 821px) and (pointer: fine), screen and (min-width: 821px) and (pointer: none) {
+  .portal-header-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 24px;
+    row-gap: 12px;
+  }
+  .portal-collapsible { display: contents; }
+  .portal-header-row > .brand { grid-column: 1; grid-row: 1; justify-self: start; }
+  .portal-user { grid-column: 2; grid-row: 1; justify-self: end; gap: 12px; }
+  .portal-nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+  }
+}
 .portal-main { flex: 1; padding: 32px 24px 64px; }
 .portal-container { max-width: 960px; margin: 0 auto; }
 

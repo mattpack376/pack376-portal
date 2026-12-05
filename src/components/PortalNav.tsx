@@ -36,7 +36,11 @@ export default function PortalNav({
   isRaffleHelper?: boolean;
   onNavigate?: () => void;
 }) {
-  const pathname = usePathname();
+  // On portal.pack376nyc.org the proxy serves /portal/x at /x, and the
+  // browser's path (what usePathname gives) has no /portal prefix. Put it
+  // back so it matches the menu's /portal/... links.
+  const browserPath = usePathname();
+  const pathname = browserPath.startsWith("/portal") ? browserPath : `/portal${browserPath === "/" ? "" : browserPath}`;
   const searchParams = useSearchParams();
   const denId = searchParams.get("denId");
   const withDenId = (href: string) => (denId ? `${href}?denId=${denId}` : href);
