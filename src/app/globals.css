@@ -3963,6 +3963,9 @@ html { -webkit-tap-highlight-color: transparent; }
  * A wide grid, one column per Friday, that scrolls sideways inside its own
  * box with the name column pinned. Deliberately not .data-table, which turns
  * every row into a card below 640px — a grid has to stay a grid. */
+/* Export PDF / Export CSV under the page head (the Dues page's row); the key then sits below it. */
+.adr-exports { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: -16px 0 18px; }
+.adr-exports + .adr-key { margin-top: 0; }
 .adr-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: -16px 0 24px; font-size: 13.5px; color: var(--ink-soft); }
 .adr-key span { display: inline-flex; align-items: center; gap: 6px; }
 .adr-heading { font-size: 19px; margin: 28px 0 10px; }

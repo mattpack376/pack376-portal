@@ -1,4 +1,5 @@
 import Link from "next/link";
+import FileExportButton from "@/components/FileExportButton";
 import { requireAdminSession } from "@/lib/authorize";
 import { getAdminScoutingYears } from "@/lib/attendanceData";
 import { getAttendanceDuesReport } from "@/lib/attendanceDuesReportData";
@@ -90,6 +91,20 @@ export default async function AttendanceDuesReportPage({
           </button>
         </form>
       </div>
+
+      {/* Admin only, like this page; the routes check it too. */}
+      <p className="adr-exports">
+        <FileExportButton
+          href={`/api/reports/attendance-dues/export/pdf?year=${encodeURIComponent(scoutingYear)}`}
+          label="Export PDF"
+          className="btn btn-quiet btn-small"
+        />
+        <FileExportButton
+          href={`/api/reports/attendance-dues/export?year=${encodeURIComponent(scoutingYear)}`}
+          label="Export CSV"
+          className="btn btn-quiet btn-small"
+        />
+      </p>
 
       <p className="adr-key">
         <span><Mark cell={true} /> Present</span>

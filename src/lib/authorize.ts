@@ -516,6 +516,11 @@ export function canExportDues(session: Pick<Session, "role">) {
   return session.role === "ADMIN";
 }
 
+/** The Attendance & Dues report's PDF and CSV: Admin only, like the report page (requireAdminSession). */
+export function canExportAttendanceDuesReport(session: Pick<Session, "role">) {
+  return session.role === "ADMIN";
+}
+
 export function canViewEventMoney(session: Session) {
   return session.role === "ADMIN" || session.role === "JUNIOR_ADMIN";
 }

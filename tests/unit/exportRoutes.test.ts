@@ -36,7 +36,7 @@ const NO_STORE_HELPERS = [
 ];
 
 /** Ways a route establishes who is asking (each then checks the role or den). */
-const AUTH_CHECKS = [/\bgetSession\(\)/, /\brequire[A-Za-z]*Session\(\)/, /\bloadPhotoConsentExport\(/, /\bloadAdvancementAuditExport\(/, /\bloadDuesExport\(/, /\bloadPendingAwardsExport\(/, /\bloadRankAwardsExport\(/];
+const AUTH_CHECKS = [/\bgetSession\(\)/, /\brequire[A-Za-z]*Session\(\)/, /\bloadPhotoConsentExport\(/, /\bloadAdvancementAuditExport\(/, /\bloadDuesExport\(/, /\bloadAttendanceDuesExport\(/, /\bloadPendingAwardsExport\(/, /\bloadRankAwardsExport\(/];
 
 function routeFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -117,6 +117,12 @@ describe("export and download routes", () => {
     const source = readFileSync(join(ROOT, "src", "lib", "duesExport.ts"), "utf8");
     assert.match(source, /\bgetSession\(\)/);
     assert.match(source, /\bcanExportDues\(session\)/);
+  });
+
+  it("the attendance & dues exports check the session and the Admin-only rule in their loader", () => {
+    const source = readFileSync(join(ROOT, "src", "lib", "attendanceDuesExport.ts"), "utf8");
+    assert.match(source, /\bgetSession\(\)/);
+    assert.match(source, /\bcanExportAttendanceDuesReport\(session\)/);
   });
 
   it("the photo consent exports check the session in their loader", () => {
