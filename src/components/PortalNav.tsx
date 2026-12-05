@@ -81,12 +81,18 @@ export default function PortalNav({
               { href: "/portal/admin/events", label: "Events" },
               { href: "/portal/admin/raffles", label: "50/50 Raffles" },
               { href: "/portal/admin/receipts", label: "Receipts" },
-              // Admin-only, like Receipts: payments kept when what they were attached to was deleted.
-              { href: "/portal/admin/payment-records", label: "Payment Records" },
-              // Admin-only: each scout's Friday attendance beside their dues.
-              { href: "/portal/admin/reports/attendance-dues", label: "Attendance & Dues" },
               // Two named accounts only; the page itself also checks.
               ...(isLedgerUser ? [{ href: "/portal/admin/ledger", label: "Ledger" }] : []),
+            ],
+          },
+          {
+            // Admin-only pages for looking things up, not entering them.
+            label: "Reports",
+            children: [
+              // Each scout's Friday attendance beside their dues.
+              { href: "/portal/admin/reports/attendance-dues", label: "Attendance & Dues" },
+              // Payments kept when what they were attached to (a scout, an event…) was deleted.
+              { href: "/portal/admin/payment-records", label: "Payment Records" },
             ],
           },
           {
