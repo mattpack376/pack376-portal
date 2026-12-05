@@ -18,9 +18,10 @@ import ConfirmSubmitButton from "@/components/ConfirmSubmitButton";
 export const maxDuration = 60;
 
 /**
- * The Ledger's categories: add, rename, Fund or Event, order, archive, and
- * delete (a category with lines moves them to another one first). An Event category's positive balance is held
- * for that event, so it comes off Available to Spend.
+ * The Ledger's categories, A–Z by name: add, rename, Fund or Event, archive,
+ * and delete (a category with lines moves them to another one first). An Event
+ * category's positive balance is held for that event, so it comes off
+ * Available to Spend.
  */
 export default async function LedgerCategoriesPage() {
   await requireLedgerSession();
@@ -53,7 +54,6 @@ export default async function LedgerCategoriesPage() {
             <tr>
               <th>Category</th>
               <th>Kind</th>
-              <th>Order</th>
               <th>Lines</th>
               <th>Balance</th>
               <th></th>
@@ -74,7 +74,6 @@ export default async function LedgerCategoriesPage() {
                     )}
                   </td>
                   <td data-label="Kind">{category.kind === "EVENT" ? "Event" : "Fund"}</td>
-                  <td data-label="Order">{category.sortOrder}</td>
                   <td data-label="Lines">{category.entryCount}</td>
                   <td data-label="Balance" className={balanceClass(net)}>
                     {formatCents(net)}
@@ -97,18 +96,6 @@ export default async function LedgerCategoriesPage() {
                           <option value="FUND">Fund</option>
                           <option value="EVENT">Event</option>
                         </select>
-                      </div>
-                      <div className="form-field">
-                        <label htmlFor={`category-order-${category.id}`}>Order (lower comes first)</label>
-                        <input
-                          id={`category-order-${category.id}`}
-                          name="sortOrder"
-                          type="number"
-                          step="1"
-                          min="-10000"
-                          max="10000"
-                          defaultValue={category.sortOrder}
-                        />
                       </div>
                       <div className="form-field">
                         <label className="adventure-check-item">

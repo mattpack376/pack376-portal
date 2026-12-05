@@ -9,6 +9,7 @@ import {
   scoutingYearOf,
   scoutingYearRange,
   signedCents,
+  sortLedgerCategories,
   sortLedgerEntries,
   summarizeLedger,
   withRunningBalance,
@@ -153,11 +154,11 @@ describe("summarizeLedger", () => {
     assert.equal(summary.bankBalanceCents, summarizeLedger(entries, categories).bankBalanceCents);
   });
 
-  it("lists categories by order, then name, including ones with no lines", () => {
+  it("lists categories A–Z by name, including ones with no lines", () => {
     const summary = summarizeLedger([], [...categories, { id: "aaa", name: "Archived Fund", kind: "FUND", sortOrder: 0, archived: true }]);
     assert.deepEqual(
-      summary.categories.map((c) => c.id),
-      ["aaa", "general", "dues", "fundraising", "campout", "derby"],
+      summary.categories.map((c) => c.name),
+      ["Archived Fund", "Derby", "Dues", "Fall Campout", "Fundraising", "General Fund"],
     );
     assert.ok(summary.categories.every((c) => c.netCents === 0));
     assert.equal(summary.bankBalanceCents, 0);
@@ -167,6 +168,51 @@ describe("summarizeLedger", () => {
   it("still counts a line whose category isn't listed toward the bank balance", () => {
     const summary = summarizeLedger([line({ entryDate: day("2026-10-01"), categoryId: "gone", amountCents: 700 })], categories);
     assert.equal(summary.bankBalanceCents, 700);
+  });
+});
+
+describe("sortLedgerCategories", () => {
+  const named = (name: string, sortOrder = 0) => ({ name, sortOrder });
+
+  it("sorts A–Z by name whatever the stored sortOrder", () => {
+    const sorted = sortLedgerCategories([
+      named("General Fund", 0),
+      named("Special Events", 10),
+      named("Pack Nights", 20),
+      named("Advancements", 9_999),
+      named("Dues", -5),
+    ]);
+    assert.deepEqual(
+      sorted.map((c) => c.name),
+      ["Advancements", "Dues", "General Fund", "Pack Nights", "Special Events"],
+    );
+  });
+
+  it("ignores case", () => {
+    assert.deepEqual(
+      sortLedgerCategories([named("banquet"), named("Advancements"), named("CAMPING"), named("blue and gold")]).map((c) => c.name),
+      ["Advancements", "banquet", "blue and gold", "CAMPING"],
+    );
+  });
+
+  it("counts numbers up, so Event 2 comes before Event 10", () => {
+    assert.deepEqual(
+      sortLedgerCategories([named("Event 10"), named("Event 2"), named("Event 1")]).map((c) => c.name),
+      ["Event 1", "Event 2", "Event 10"],
+    );
+  });
+
+  it("gives names that differ only in case a fixed order", () => {
+    const one = sortLedgerCategories([named("derby"), named("Derby")]).map((c) => c.name);
+    const other = sortLedgerCategories([named("Derby"), named("derby")]).map((c) => c.name);
+    assert.deepEqual(one, other);
+  });
+
+  it("doesn't change the array it was given", () => {
+    const given = [named("Zoo Trip"), named("Advancements")];
+    const sorted = sortLedgerCategories(given);
+    assert.deepEqual(given.map((c) => c.name), ["Zoo Trip", "Advancements"]);
+    assert.notEqual(sorted, given);
   });
 });
 

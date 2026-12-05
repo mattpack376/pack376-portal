@@ -136,7 +136,7 @@ describe("only the ledger accounts can run any ledger action", () => {
       addLedgerTransferAction: () =>
         form({ entryDate: TODAY(), fromCategoryId: generalId, toCategoryId: fundraisingId, amount: "10" }),
       createLedgerCategoryAction: () => form({ name: "Sneaky Category", kind: "FUND" }),
-      updateLedgerCategoryAction: () => form({ id: fundraisingId, name: "Renamed", kind: "EVENT", sortOrder: "1", archived: "true" }),
+      updateLedgerCategoryAction: () => form({ id: fundraisingId, name: "Renamed", kind: "EVENT", archived: "true" }),
       deleteLedgerCategoryAction: () => form({ id: unused.id }),
       updateLedgerSettingsAction: () => form({ syncEnabled: "false" }),
     };
@@ -395,6 +395,7 @@ describe("categories", () => {
     const created = await db.prisma.ledgerCategory.findUniqueOrThrow({ where: { nameKey: "pinewood derby" } });
     assert.equal(created.name, "Pinewood Derby");
     assert.equal(created.kind, "EVENT");
+    assert.equal(created.sortOrder, 0, "no order is stored: categories show A–Z");
     assert.equal(await auditCount("ledger.category.create", created.id), AUDITED());
 
     const duplicate = await runAs(treasurer, () => ledger.createLedgerCategoryAction(form({ name: "PINEWOOD DERBY", kind: "FUND" })));
@@ -407,6 +408,7 @@ describe("categories", () => {
 
     assert.deepEqual(
       await runAs(treasurer, () =>
+        // A stale form that still sends an order is fine; the order is ignored.
         ledger.updateLedgerCategoryAction(form({ id: created.id, name: "Derby 2027", kind: "FUND", sortOrder: "5", archived: "true" })),
       ),
       {},
@@ -416,7 +418,7 @@ describe("categories", () => {
       "Derby 2027",
       "derby 2027",
       "FUND",
-      5,
+      0,
       true,
     ]);
     assert.equal(await auditCount("ledger.category.update", created.id), AUDITED());
@@ -424,13 +426,13 @@ describe("categories", () => {
 
   it("doesn't bring General Fund back after it is renamed", async () => {
     assert.deepEqual(
-      await runAs(keeper, () => ledger.updateLedgerCategoryAction(form({ id: generalId, name: "Operating", kind: "FUND", sortOrder: "0" }))),
+      await runAs(keeper, () => ledger.updateLedgerCategoryAction(form({ id: generalId, name: "Operating", kind: "FUND" }))),
       {},
     );
     await ledgerData.getLedger();
     assert.equal(await db.prisma.ledgerCategory.findUnique({ where: { nameKey: "general fund" } }), null);
     assert.deepEqual(
-      await runAs(keeper, () => ledger.updateLedgerCategoryAction(form({ id: generalId, name: "General Fund", kind: "FUND", sortOrder: "0" }))),
+      await runAs(keeper, () => ledger.updateLedgerCategoryAction(form({ id: generalId, name: "General Fund", kind: "FUND" }))),
       {},
     );
   });
@@ -494,6 +496,29 @@ describe("settings", () => {
 });
 
 describe("getLedger", () => {
+  it("lists categories A–Z whatever order they were added in or their stored sortOrder", async () => {
+    // Added out of order, newest with the biggest sortOrder (as the old "max + 10" did).
+    for (const [name, sortOrder] of [
+      ["Special Events", 30],
+      ["Pack Nights", 40],
+      ["Advancements", 50],
+    ] as const) {
+      await db.prisma.ledgerCategory.create({ data: { name, nameKey: name.toLowerCase(), sortOrder } });
+    }
+    const data = await ledgerData.getLedger();
+    const alphabetical = (names: string[]) =>
+      [...names].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base", numeric: true }) || a.localeCompare(b, "en"));
+
+    for (const list of [data.categories, data.activeCategories, data.summary.categories]) {
+      const names = list.map((c) => c.name);
+      assert.deepEqual(names, alphabetical(names));
+    }
+    const picked = data.activeCategories
+      .map((c) => c.name)
+      .filter((name) => ["Advancements", "General Fund", "Pack Nights", "Special Events"].includes(name));
+    assert.deepEqual(picked, ["Advancements", "General Fund", "Pack Nights", "Special Events"]);
+  });
+
   it("works out the running balance over every line before filtering", async () => {
     await addLine(treasurer, { description: "Popcorn sale deposit", categoryId: fundraisingId });
     const data = await ledgerData.getLedger();

@@ -63,13 +63,13 @@ export async function ensureGeneralFund() {
   if ((await prisma.ledgerCategory.count()) > 0) return;
   const nameKey = ledgerCategoryNameKey(GENERAL_FUND_NAME);
   try {
-    await prisma.ledgerCategory.create({ data: { name: GENERAL_FUND_NAME, nameKey, kind: "FUND", sortOrder: 0 } });
+    await prisma.ledgerCategory.create({ data: { name: GENERAL_FUND_NAME, nameKey, kind: "FUND" } });
   } catch (error) {
     if ((error as { code?: unknown })?.code !== "P2002") throw error;
   }
 }
 
-/** Every category, in display order, with how many lines (deleted ones included) use it. */
+/** Every category, A–Z by name, with how many lines (deleted ones included) use it. */
 export async function getLedgerCategories() {
   const categories = await prisma.ledgerCategory.findMany({
     include: { _count: { select: { entries: true } } },

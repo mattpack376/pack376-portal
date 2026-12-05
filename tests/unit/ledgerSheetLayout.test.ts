@@ -83,10 +83,11 @@ describe("the grid", () => {
     assert.equal(value(grid.rows[1].values[0]), "Last updated Nov 2, 2026, 3:14 PM ET");
   });
 
-  it("puts the summary across, funds then events, and freezes through the header", () => {
-    assert.deepEqual(rowText(grid, 2), ["Total Bank Balance", "Available to Spend", "General Fund", "Fundraising"]);
+  it("puts the summary across, funds then events (each A–Z), and freezes through the header", () => {
+    // Funds A–Z: Fundraising before General Fund.
+    assert.deepEqual(rowText(grid, 2), ["Total Bank Balance", "Available to Spend", "Fundraising", "General Fund"]);
     // 500 - 123.45 + 200 = 576.55 in the bank; 26.55 of it is the campout's (after moving 50 out).
-    assert.deepEqual(rowText(grid, 3), [576.55, 550, 500, 50]);
+    assert.deepEqual(rowText(grid, 3), [576.55, 550, 50, 500]);
     assert.deepEqual(rowText(grid, 4), ["Balances for Events:", "Fall Campout"]);
     assert.deepEqual(rowText(grid, 5), [undefined, 26.55]);
     assert.deepEqual(rowText(grid, 6), LEDGER_SHEET_HEADER);

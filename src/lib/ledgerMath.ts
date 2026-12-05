@@ -44,7 +44,7 @@ export type LedgerSummary = {
   bankBalanceCents: number;
   /** The bank balance less every EVENT category's positive balance (money set aside for an event). */
   availableToSpendCents: number;
-  /** Per category, transfers included, all time — in the categories' own order. */
+  /** Per category, transfers included, all time — A–Z by name (see sortLedgerCategories). */
   categories: LedgerCategorySummary[];
   /** Money in and out during the period (all time if none), not counting moves between categories. */
   periodInCents: number;
@@ -97,9 +97,17 @@ export function withRunningBalance<T extends LedgerMathEntry>(entries: readonly 
   });
 }
 
-/** Categories in the order the summary and the pickers show them: sortOrder, then name. */
-export function sortLedgerCategories<T extends Pick<LedgerMathCategory, "name" | "sortOrder">>(categories: readonly T[]): T[] {
-  return [...categories].sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
+/**
+ * A copy of the categories A–Z by name — the order every picker, the
+ * Categories table, the summary boxes and the Sheet copy show them in.
+ * Case doesn't matter and numbers count up ("Event 2" before "Event 10").
+ * The stored sortOrder is no longer used for ordering.
+ */
+export function sortLedgerCategories<T extends Pick<LedgerMathCategory, "name">>(categories: readonly T[]): T[] {
+  return [...categories].sort(
+    (a, b) =>
+      a.name.localeCompare(b.name, "en", { sensitivity: "base", numeric: true }) || a.name.localeCompare(b.name, "en"),
+  );
 }
 
 function isInPeriod(date: Date, period: { from: Date; to: Date } | undefined) {

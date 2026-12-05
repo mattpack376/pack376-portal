@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { requireLedgerSession } from "@/lib/authorize";
-import { getLedger } from "@/lib/ledgerData";
+import { GENERAL_FUND_NAME, getLedger } from "@/lib/ledgerData";
 import { getLedgerSyncView } from "@/lib/ledgerSync";
-import { parseLedgerScoutingYear, scoutingYearOf } from "@/lib/ledgerMath";
+import { ledgerCategoryNameKey, parseLedgerScoutingYear, scoutingYearOf } from "@/lib/ledgerMath";
 import { formatDateOnly, PACK_TIME_ZONE, todayDateOnly, todayDateOnlyString, toDateOnlyString } from "@/lib/dateOnly";
 import { formatCents } from "@/lib/duesData";
 import { addLedgerEntryAction, addLedgerTransferAction, restoreLedgerEntryAction } from "@/lib/actions/ledger";
@@ -62,8 +62,13 @@ export default async function LedgerPage({
   const activeYear = year ?? ALL_YEARS;
   const hasFilters = !!(filters.categoryId || filters.q);
   const exportHref = `/portal/admin/ledger/export?year=${encodeURIComponent(activeYear)}`;
-  // The first fund in display order (General Fund unless the treasurer renamed or reordered it).
-  const generalFund = ledger.activeCategories.find((c) => c.kind === "FUND") ?? ledger.activeCategories[0];
+  // General Fund is the default pick; categories are A–Z, so look for it by name
+  // (then the first fund, if it was renamed or archived).
+  const generalFundKey = ledgerCategoryNameKey(GENERAL_FUND_NAME);
+  const generalFund =
+    ledger.activeCategories.find((c) => c.nameKey === generalFundKey) ??
+    ledger.activeCategories.find((c) => c.kind === "FUND") ??
+    ledger.activeCategories[0];
   const categoryOptions = ledger.activeCategories.map(({ id, name, archived }) => ({ id, name, archived }));
 
   return (

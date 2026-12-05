@@ -271,8 +271,6 @@ export async function confirmLedgerImportAction(formData: FormData): Promise<Led
         // Categories: existing ones must still be there; new ones must not clash with one.
         const categoryIds = new Map<string, string>();
         const created: string[] = [];
-        const last = await tx.ledgerCategory.aggregate({ _max: { sortOrder: true } });
-        let sortOrder = last._max.sortOrder ?? 0;
         for (const category of parse.categories) {
           const target = targets.get(category.key)!;
           if (target.kind === "existing") {
@@ -284,9 +282,8 @@ export async function confirmLedgerImportAction(formData: FormData): Promise<Led
             if (clash) {
               throw new ImportInputError(`A category named “${clash.name}” already exists. Pick it for the Sheet's “${category.name}” lines.`);
             }
-            sortOrder = Math.min(sortOrder + 10, 10_000);
             const row = await tx.ledgerCategory.create({
-              data: { name: category.name, nameKey: category.key, kind: target.categoryKind, sortOrder },
+              data: { name: category.name, nameKey: category.key, kind: target.categoryKind },
               select: { id: true },
             });
             categoryIds.set(category.key, row.id);

@@ -51,7 +51,6 @@ const CATEGORY_TAKEN = "A category with that name already exists.";
 
 const MAX_DESCRIPTION_LENGTH = 200;
 const MAX_CATEGORY_NAME_LENGTH = 60;
-const MAX_SORT_ORDER = 10_000;
 /** No line before this: anything earlier is a mistyped year. */
 const EARLIEST_DATE = new Date("2000-01-01T00:00:00.000Z");
 
@@ -145,16 +144,6 @@ function readKind(raw: FormDataEntryValue | null): LedgerCategoryKind {
   const value = textField(raw) || "FUND";
   if (value !== "FUND" && value !== "EVENT") throw new LedgerInputError("Choose Fund or Event.");
   return value;
-}
-
-/** Blank means `fallback`. */
-function readSortOrder(raw: FormDataEntryValue | null, fallback: number): number {
-  const value = textField(raw);
-  if (!value) return fallback;
-  if (!/^-?\d{1,5}$/.test(value) || Math.abs(Number(value)) > MAX_SORT_ORDER) {
-    throw new LedgerInputError(`The order has to be a whole number from -${MAX_SORT_ORDER} to ${MAX_SORT_ORDER}.`);
-  }
-  return Number(value);
 }
 
 function readId(raw: FormDataEntryValue | null, what: string): string {
@@ -418,7 +407,6 @@ export async function createLedgerCategoryAction(formData: FormData): Promise<Le
   return formResult(async () => {
     const name = readCategoryName(formData.get("name"));
     const kind = readKind(formData.get("kind"));
-    const typedOrder = formData.get("sortOrder");
 
     try {
       await prisma.$transaction(async (tx) => {
@@ -426,10 +414,8 @@ export async function createLedgerCategoryAction(formData: FormData): Promise<Le
         if (await tx.ledgerCategory.findUnique({ where: { nameKey }, select: { id: true } })) {
           throw new LedgerInputError(CATEGORY_TAKEN);
         }
-        // A new category goes to the end unless an order is given.
-        const last = await tx.ledgerCategory.aggregate({ _max: { sortOrder: true } });
-        const sortOrder = readSortOrder(typedOrder, Math.min((last._max.sortOrder ?? 0) + 10, MAX_SORT_ORDER));
-        const category = await tx.ledgerCategory.create({ data: { name, nameKey, kind, sortOrder } });
+        // No order to set: categories show A–Z by name (sortLedgerCategories).
+        const category = await tx.ledgerCategory.create({ data: { name, nameKey, kind } });
         await recordLedgerAudit(tx, session, {
           action: "ledger.category.create",
           summary: `Added the ledger category “${name}” (${kindLabel(kind)})`,
@@ -438,7 +424,6 @@ export async function createLedgerCategoryAction(formData: FormData): Promise<Le
           details: [
             { label: "Name", from: "—", to: name },
             { label: "Kind", from: "—", to: kindLabel(kind) },
-            { label: "Order", from: "—", to: String(sortOrder) },
           ],
         });
       });
@@ -451,7 +436,7 @@ export async function createLedgerCategoryAction(formData: FormData): Promise<Le
   });
 }
 
-/** Rename, Fund/Event, order and archived. Archiving keeps the lines and the balance; it only leaves the pickers. */
+/** Rename, Fund/Event and archived. Archiving keeps the lines and the balance; it only leaves the pickers. */
 export async function updateLedgerCategoryAction(formData: FormData): Promise<LedgerFormResult> {
   const session = await ledgerSession();
   return formResult(async () => {
@@ -465,17 +450,15 @@ export async function updateLedgerCategoryAction(formData: FormData): Promise<Le
       await prisma.$transaction(async (tx) => {
         const before = await tx.ledgerCategory.findUnique({ where: { id } });
         if (!before) throw new LedgerInputError(CATEGORY_GONE, true);
-        const sortOrder = readSortOrder(formData.get("sortOrder"), before.sortOrder);
         const nameKey = ledgerCategoryNameKey(name);
         if (nameKey !== before.nameKey) {
           const other = await tx.ledgerCategory.findUnique({ where: { nameKey }, select: { id: true } });
           if (other && other.id !== id) throw new LedgerInputError(CATEGORY_TAKEN);
         }
-        await tx.ledgerCategory.update({ where: { id }, data: { name, nameKey, kind, sortOrder, archived } });
+        await tx.ledgerCategory.update({ where: { id }, data: { name, nameKey, kind, archived } });
         const details = changedFields({
           Name: [before.name, name],
           Kind: [kindLabel(before.kind), kindLabel(kind)],
-          Order: [before.sortOrder, sortOrder],
           Archived: [before.archived, archived],
         });
         if (details.length === 0) return;
