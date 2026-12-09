@@ -1,7 +1,8 @@
 import { requireHomepageContentSession } from "@/lib/authorize";
 import SaveButton from "@/components/SaveButton";
 import ConfirmSubmitButton from "@/components/ConfirmSubmitButton";
-import { getAllHomepageEvents } from "@/lib/homepageEventsData";
+import { getAllHomepageEvents, getHomepageCampingTile } from "@/lib/homepageEventsData";
+import { CAMPING_TILE_BADGE_MAX, CAMPING_TILE_BODY_MAX, CAMPING_TILE_TITLE_MAX } from "@/lib/homepageCampingTile";
 import { getAllSiteBanners, getActiveSiteBanner } from "@/lib/siteBannerData";
 import { groupEventsByMonth } from "@/lib/groupEventsByMonth";
 import { toPackDateTimeLocalValue, formatPackDateTime } from "@/lib/bannerSchedule";
@@ -12,6 +13,8 @@ import {
   updateHomepageEventAction,
   toggleHomepageEventVisibilityAction,
   deleteHomepageEventAction,
+  updateHomepageCampingTileAction,
+  toggleHomepageCampingTileVisibilityAction,
 } from "@/lib/actions/homepageEvents";
 import {
   createSiteBannerAction,
@@ -40,11 +43,12 @@ function bannerStatus(
 export default async function HomepageEventsAdminPage() {
   const session = await requireHomepageContentSession();
   // Junior Admin posts, edits and switches off the top banner and nothing
-  // else here: no deleting, and no homepage events at all.
+  // else here: no deleting, no homepage events and no Camping Trips tile.
   const isFullAdmin = session.role === "ADMIN";
   const canDelete = isFullAdmin;
-  const [events, banners, currentBanner] = await Promise.all([
+  const [events, campingTile, banners, currentBanner] = await Promise.all([
     isFullAdmin ? getAllHomepageEvents() : Promise.resolve([]),
+    isFullAdmin ? getHomepageCampingTile() : Promise.resolve(null),
     getAllSiteBanners(),
     getActiveSiteBanner(),
   ]);
@@ -59,8 +63,8 @@ export default async function HomepageEventsAdminPage() {
         <p>
           {isFullAdmin ? (
             <>
-              Manage what shows on the public homepage — the top banner and the &quot;Upcoming Attractions&quot;
-              ticket list.
+              Manage what shows on the public homepage — the top banner, the &quot;Upcoming Attractions&quot;
+              ticket list, and its Camping Trips tile.
             </>
           ) : (
             "Post an urgent notice across the top of every page of the public website and the portal."
@@ -179,6 +183,61 @@ export default async function HomepageEventsAdminPage() {
         <h2>Homepage Events</h2>
         <p>Events drop off on their own once their sort date has passed — no need to delete old ones.</p>
       </div>
+
+      {campingTile && (
+        <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
+          <h3>Camping Trips Tile</h3>
+          <span
+            className={`badge-pill ${campingTile.visible ? "badge-attendance" : "badge-pending"}`}
+            style={{ marginBottom: 12, display: "inline-block" }}
+          >
+            {campingTile.visible ? "Visible on site" : "Hidden from site"}
+          </span>
+          <p className="form-note" style={{ marginTop: 0, marginBottom: 16 }}>
+            The wide Camping Trips card at the end of &quot;Upcoming Attractions&quot; on the public homepage. Each
+            line in the Trips box shows on its own line on the card.
+          </p>
+          <form action={updateHomepageCampingTileAction}>
+            <div className="form-field">
+              <label htmlFor="camping-badge">Badge Label</label>
+              <input
+                id="camping-badge"
+                name="badge"
+                required
+                maxLength={CAMPING_TILE_BADGE_MAX}
+                defaultValue={campingTile.badge}
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="camping-title">Heading</label>
+              <input
+                id="camping-title"
+                name="title"
+                required
+                maxLength={CAMPING_TILE_TITLE_MAX}
+                defaultValue={campingTile.title}
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="camping-body">Trips (one per line)</label>
+              <textarea
+                id="camping-body"
+                name="body"
+                required
+                rows={5}
+                maxLength={CAMPING_TILE_BODY_MAX}
+                defaultValue={campingTile.body}
+              />
+            </div>
+            <SaveButton className="btn btn-primary btn-small">Save Changes</SaveButton>
+          </form>
+          <form action={toggleHomepageCampingTileVisibilityAction} style={{ marginTop: 10 }}>
+            <button type="submit" className="btn btn-quiet btn-small">
+              {campingTile.visible ? "Hide from Site" : "Show on Site"}
+            </button>
+          </form>
+        </div>
+      )}
 
       <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
         <h3>Add an Event</h3>

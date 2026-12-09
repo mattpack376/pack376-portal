@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { Fragment } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import { getUpcomingHomepageEvents } from "@/lib/homepageEventsData";
+import { getHomepageCampingTile, getUpcomingHomepageEvents } from "@/lib/homepageEventsData";
+import { campingTileLines } from "@/lib/homepageCampingTile";
 import SiteBanner from "@/components/SiteBanner";
 
 // Statically prerendered (see next.config.ts), but the banner and events list
@@ -90,7 +92,8 @@ const localOrgJsonLd = {
 };
 
 export default async function HomePage() {
-  const homepageEvents = await getUpcomingHomepageEvents();
+  const [homepageEvents, campingTile] = await Promise.all([getUpcomingHomepageEvents(), getHomepageCampingTile()]);
+  const campingLines = campingTile.visible ? campingTileLines(campingTile.body) : [];
 
   return (
     <>
@@ -297,18 +300,22 @@ export default async function HomePage() {
                 </div>
               </div>
             ))}
-            <div className="event-ticket event-ticket--camping">
-              <span className="event-date">Camping Trips</span>
-              <div className="event-body">
-                <h4>2026–2027 Campouts</h4>
-                <p>
-                  Camp Conron — Oct 9–12<br />
-                  Camp Pouch — Mar 19–21<br />
-                  Camp Alpine — May 7–9<br />
-                  Memorial Day Camping — May 28–31
-                </p>
+            {campingLines.length > 0 && (
+              <div className="event-ticket event-ticket--camping">
+                <span className="event-date">{campingTile.badge}</span>
+                <div className="event-body">
+                  <h4>{campingTile.title}</h4>
+                  <p>
+                    {campingLines.map((line, i) => (
+                      <Fragment key={i}>
+                        {i > 0 && <br />}
+                        {line}
+                      </Fragment>
+                    ))}
+                  </p>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </section>

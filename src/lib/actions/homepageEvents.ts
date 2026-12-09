@@ -6,6 +6,13 @@ import { getSession } from "@/lib/auth";
 import { assertAdmin } from "@/lib/authorize";
 import { recordAudit, changedFields } from "@/lib/audit";
 import { parseDateOnlyString } from "@/lib/dateOnly";
+import {
+  CAMPING_TILE_BADGE_MAX,
+  CAMPING_TILE_BODY_MAX,
+  CAMPING_TILE_TITLE_MAX,
+  DEFAULT_HOMEPAGE_CAMPING_TILE,
+  normalizeCampingTileBody,
+} from "@/lib/homepageCampingTile";
 
 const HOMEPAGE_EVENTS_ADMIN_PATH = "/portal/admin/homepage-events";
 const HOME_PATH = "/";
@@ -127,6 +134,84 @@ export async function deleteHomepageEventAction(formData: FormData) {
     entityType: "HomepageEvent",
     entityId: id,
     details: [{ label: "Title", from: event.title, to: "—" }],
+  });
+
+  revalidatePath(HOMEPAGE_EVENTS_ADMIN_PATH);
+  revalidatePath(HOME_PATH);
+}
+
+/** The homepage "Camping Trips" tile — see HomepageCampingTile in the schema. Admin only. */
+export async function updateHomepageCampingTileAction(formData: FormData) {
+  const session = await getSession();
+  if (!session) throw new Error("Not authorized.");
+  assertAdmin(session);
+
+  const badge = String(formData.get("badge") ?? "").trim();
+  const title = String(formData.get("title") ?? "").trim();
+  const body = normalizeCampingTileBody(String(formData.get("body") ?? ""));
+  if (!badge) throw new Error("The badge label is required.");
+  if (badge.length > CAMPING_TILE_BADGE_MAX) {
+    throw new Error(`The badge label can be at most ${CAMPING_TILE_BADGE_MAX} characters.`);
+  }
+  if (!title) throw new Error("The heading is required.");
+  if (title.length > CAMPING_TILE_TITLE_MAX) {
+    throw new Error(`The heading can be at most ${CAMPING_TILE_TITLE_MAX} characters.`);
+  }
+  if (!body) throw new Error("List at least one camping trip.");
+  if (body.length > CAMPING_TILE_BODY_MAX) {
+    throw new Error(`The trips list can be at most ${CAMPING_TILE_BODY_MAX} characters.`);
+  }
+
+  const before = (await prisma.homepageCampingTile.findUnique({ where: { id: "main" } })) ?? DEFAULT_HOMEPAGE_CAMPING_TILE;
+  await prisma.homepageCampingTile.upsert({
+    where: { id: "main" },
+    create: { id: "main", badge, title, body, visible: true },
+    update: { badge, title, body },
+  });
+
+  const details = changedFields({
+    Badge: [before.badge, badge],
+    Heading: [before.title, title],
+    Trips: [normalizeCampingTileBody(before.body), body],
+  });
+  if (details.length > 0) {
+    await recordAudit(session, {
+      action: "homepageEvent.campingTile.update",
+      summary: `Edited the homepage camping trips tile (“${title}”)`,
+      entityType: "HomepageCampingTile",
+      entityId: "main",
+      details,
+    });
+  }
+
+  revalidatePath(HOMEPAGE_EVENTS_ADMIN_PATH);
+  revalidatePath(HOME_PATH);
+}
+
+export async function toggleHomepageCampingTileVisibilityAction() {
+  const session = await getSession();
+  if (!session) throw new Error("Not authorized.");
+  assertAdmin(session);
+
+  const current = (await prisma.homepageCampingTile.findUnique({ where: { id: "main" } })) ?? DEFAULT_HOMEPAGE_CAMPING_TILE;
+  const tile = await prisma.homepageCampingTile.upsert({
+    where: { id: "main" },
+    create: {
+      id: "main",
+      badge: current.badge,
+      title: current.title,
+      body: current.body,
+      visible: !current.visible,
+    },
+    update: { visible: !current.visible },
+  });
+
+  await recordAudit(session, {
+    action: "homepageEvent.campingTile.toggle",
+    summary: `${tile.visible ? "Showed" : "Hid"} the homepage camping trips tile`,
+    entityType: "HomepageCampingTile",
+    entityId: "main",
+    details: [{ label: "Visible", from: current.visible ? "Yes" : "No", to: tile.visible ? "Yes" : "No" }],
   });
 
   revalidatePath(HOMEPAGE_EVENTS_ADMIN_PATH);

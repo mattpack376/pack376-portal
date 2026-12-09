@@ -839,6 +839,21 @@ model HomepageEvent {
 }
 
 /**
+ * The wide "Camping Trips" card at the end of the homepage's Upcoming
+ * Attractions list. A single row (id "main"), edited by full Admins on the
+ * Homepage Content page. `body` holds one trip per line (newline-separated,
+ * normalized on save — see src/lib/homepageCampingTile.ts).
+ */
+model HomepageCampingTile {
+  id        String   @id @default("main")
+  badge     String   @default("Camping Trips")
+  title     String   @default("2026–2027 Campouts")
+  body      String
+  visible   Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+}
+
+/**
  * The color group an event falls in on the public calendar (/calendar).
  */
 enum CalendarCategory {
