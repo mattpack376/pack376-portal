@@ -919,7 +919,13 @@ section { padding: 64px 0; }
 .cal-ev {
   position: relative;
   display: grid;
-  grid-template-columns: 76px 1fr auto;
+  /* The body column keeps a readable floor. Without it, the auto side track
+     (pill + tags + Hidden badge + Edit/Show on the admin page) takes its full
+     unwrapped width first, and since titles inherit overflow-wrap: anywhere
+     the body's min-content is one character — the title collapsed into a
+     one-letter-wide column. With the floor, and the side capped at 40% of
+     the row (fit-content), the side column wraps onto more lines instead. */
+  grid-template-columns: 76px minmax(260px, 1fr) fit-content(40%);
   align-items: center;
   gap: 6px 16px;
   padding: 12px 16px 12px 26px;
@@ -981,6 +987,7 @@ section { padding: 64px 0; }
 }
 .cal-date-day--range { font-size: 19px; padding: 11px 4px 12px; }
 
+.cal-ev-body { min-width: 0; }
 .cal-ev-title { font-size: 17px; margin: 0; }
 .cal-ev-detail { margin: 3px 0 0; font-size: 14px; line-height: 1.4; }
 .cal-ev-side { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; }
@@ -998,13 +1005,20 @@ section { padding: 64px 0; }
 .cal-tag { background: rgba(26, 26, 46, 0.07); color: var(--ink-soft); font-weight: 700; }
 .cal-link { font-family: var(--font-display); font-weight: 700; font-size: 14px; color: var(--scout-blue); text-decoration: underline; padding: 6px 4px; }
 
+/* Tablet and narrower: badges and buttons drop under the title instead of
+   competing with it for width. */
+@media (max-width: 900px) {
+  .cal-ev { grid-template-columns: 76px 1fr; }
+  .cal-ev-side { grid-column: 2; justify-content: flex-start; }
+  .cal-date { align-self: start; }
+}
+
 @media (max-width: 640px) {
   .cal-month-title { font-size: 24px; }
   .cal-ev { grid-template-columns: 62px 1fr; gap: 6px 12px; padding: 12px 12px 12px 22px; }
   .cal-date { width: 62px; }
   .cal-date-day { font-size: 22px; padding: 7px 2px 8px; }
   .cal-date-day--range { font-size: 16px; padding: 9px 2px 10px; }
-  .cal-ev-side { grid-column: 2; justify-content: flex-start; }
   .cal-chip { min-height: 44px; }
   .cal-next { padding: 18px 18px 18px 20px; }
   /*
@@ -1028,8 +1042,6 @@ section { padding: 64px 0; }
   .cal-chip,
   .cal-monthnav a { flex: none; }
   .cal-monthnav { margin-bottom: 28px; }
-  /* Calendar mobile: on a long event the leaf badge sat mid-card; pin it beside the title instead. */
-  .cal-date { align-self: start; }
 }
 
 /* Calendar mobile/touch: 44px targets for glance-card links, date chips, month toggles and trip links; 12px badge text. */
