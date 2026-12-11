@@ -599,34 +599,41 @@ enum AdultLeaderSection {
  * inactive row can be deleted outright.
  */
 model AdultLeader {
-  id          String                  @id @default(cuid())
-  name        String
+  id                    String                  @id @default(cuid())
+  name                  String
   // Every position this person holds, in display order. One person can hold
   // several (e.g. Cubmaster and Arrow of Light Den Leader), but attendance is
   // taken once per person, not once per position.
-  positions   String[]
-  section     AdultLeaderSection
+  positions             String[]
+  section               AdultLeaderSection
   // Contact info for people who never sign in. Active entries' emails are
   // folded into the admin dashboard's "Email Everyone" list alongside parent
   // contacts and user logins (see admin/page.tsx). Only used while `user` is
   // null: a linked person's contact info lives on their login (read through
   // `user`, see adultLeaderContact.ts) and these two are cleared, so there is
   // never a second copy to drift out of date.
-  email       String?
-  phone       String?
+  email                 String?
+  phone                 String?
   // The portal login this person signs in with, if they have one. Nulled out
   // (not cascaded) when the login is deleted, so the person and their
   // attendance survive; deleteUserAction copies the login's email/phone back
   // onto this row first so the contact info survives too.
-  userId      String?                 @unique
-  user        User?                   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userId                String?                 @unique
+  user                  User?                   @relation(fields: [userId], references: [id], onDelete: SetNull)
   // Display order within the section. Not an admin input yet (same as
   // TripActivity.sortOrder) — someone new goes to the end of their section.
-  sortOrder   Int                     @default(0)
-  active      Boolean                 @default(true)
-  createdAt   DateTime                @default(now())
-  updatedAt   DateTime                @updatedAt
-  attendances AdultLeaderAttendance[]
+  sortOrder             Int                     @default(0)
+  active                Boolean                 @default(true)
+  // Training & Registration tracker (/portal/admin/training, Admin and Junior
+  // Admin). The day they last finished Youth Protection training — it lasts
+  // two years from then (see trainingRules.ts) — and the day their BSA
+  // registration lapses, the leaders' twin of Scout.registrationExpiresOn.
+  // Dates only, as printed on my.scouting.org; nothing else about the person.
+  yptCompletedOn        DateTime?               @db.Date
+  registrationExpiresOn DateTime?               @db.Date
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+  attendances           AdultLeaderAttendance[]
 }
 
 /**

@@ -88,6 +88,8 @@ export default function PortalNav({
       // login); everyone else reads it.
       ...link(is("ADMIN"), "/portal/admin/attendance/leaders/manage", "Committee & Leaders"),
       ...link(staff && !is("ADMIN"), "/portal/roster/leaders", "Committee & Leaders"),
+      // Youth Protection and registration dates; mirrors TRAINING_ROLES.
+      ...link(is("ADMIN", "JUNIOR_ADMIN"), "/portal/admin/training", "Training & Registration"),
       // Mirrors requirePhotoConsentSession() (a Den Leader sees their own dens).
       ...link(is("ADMIN", "JUNIOR_ADMIN", "COMMITTEE", "DEN", "PHOTOGRAPHER"), "/portal/roster/photo-consent", "Photo Consent"),
       // Staff who are also parents in the pack get their own child's family

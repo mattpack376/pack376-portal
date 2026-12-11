@@ -211,6 +211,64 @@ export function receiptEmail(opts: { isDonation: boolean; receivedFrom: string; 
   };
 }
 
+/** One line of the weekly Training & Registration email. */
+export type TrainingDigestLine = { what: string; name: string; detail: string; when: string; expired: boolean };
+
+/**
+ * The weekly Training & Registration email to Admins: what has expired and
+ * what runs out soon, with a link to the tracker. Dates and names only.
+ */
+export function trainingDigestEmail(opts: {
+  lines: TrainingDigestLine[];
+  notSet: number;
+  soonDays: number;
+}): EmailContent {
+  const href = trustedAppLink(`${getAppBaseUrl()}/portal/admin/training`);
+  const expired = opts.lines.filter((l) => l.expired);
+  const soon = opts.lines.filter((l) => !l.expired);
+  const subject = `Training & Registration: ${expired.length} expired, ${soon.length} expiring soon — Pack 376`;
+  const label = (l: TrainingDigestLine) =>
+    `${oneLine(l.name)}${l.detail ? ` (${oneLine(l.detail)})` : ""} — ${oneLine(l.what)} ${l.expired ? "expired" : "expires"} ${oneLine(l.when)}`;
+  const htmlList = (title: string, lines: TrainingDigestLine[]) =>
+    lines.length === 0
+      ? ""
+      : `<p><strong>${escapeHtml(title)}</strong></p><ul>${lines.map((l) => `<li>${escapeHtml(label(l))}</li>`).join("")}</ul>`;
+  const textList = (title: string, lines: TrainingDigestLine[]) =>
+    lines.length === 0 ? "" : `${title}\n${lines.map((l) => `- ${label(l)}`).join("\n")}\n\n`;
+  const soonTitle = `Expiring in the next ${opts.soonDays} days`;
+  const notSetNote =
+    opts.notSet > 0
+      ? `${opts.notSet} date${opts.notSet === 1 ? " hasn't" : "s haven't"} been entered yet.`
+      : "";
+  return {
+    subject,
+    html: `
+      <p>Here's this week's Youth Protection and registration check.</p>
+      ${htmlList("Expired", expired)}
+      ${htmlList(soonTitle, soon)}
+      ${notSetNote ? `<p>${escapeHtml(notSetNote)}</p>` : ""}
+      <p><a href="${escapeHtml(href)}">Open Training &amp; Registration</a></p>
+      <p>You get this because you're a Pack 376 Portal Admin. It's sent on Mondays only when something needs attention.</p>
+    `,
+    text: `Here's this week's Youth Protection and registration check.\n\n${textList("Expired", expired)}${textList(soonTitle, soon)}${notSetNote ? `${notSetNote}\n\n` : ""}Open Training & Registration: ${href}\n\nYou get this because you're a Pack 376 Portal Admin. It's sent on Mondays only when something needs attention.`,
+  };
+}
+
+/**
+ * Sends the weekly digest to one Admin. Never throws; `idempotencyKey` keeps
+ * a retried cron run from sending the same week twice.
+ */
+export async function sendTrainingDigestEmail(
+  to: string,
+  content: EmailContent,
+  idempotencyKey: string,
+): Promise<SendResult> {
+  if (!isEmailConfigured()) return { sent: false, configured: false };
+  const result = await deliver({ to, ...content, idempotencyKey });
+  if (result.error) console.error(`sendTrainingDigestEmail failed for ${oneLine(to)}:`, result.error);
+  return result;
+}
+
 /** A provider error (returned or thrown) as one short line to store and show. */
 function describeError(error: unknown): string {
   const raw =

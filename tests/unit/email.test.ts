@@ -544,3 +544,27 @@ describe("telling a refusal from an unconfirmed send", () => {
     assert.equal(testState.emails.length, 0);
   });
 });
+
+describe("trainingDigestEmail", () => {
+  const lines = [
+    { what: "Registration", name: HOSTILE, detail: "Wolf Den", when: "Nov 30, 2026", expired: true },
+    { what: "Youth Protection", name: "Jane Smith", detail: "Cubmaster", when: "Dec 20, 2026", expired: false },
+  ];
+
+  it("counts expired and expiring in the subject and links to the tracker", () => {
+    const content = email.trainingDigestEmail({ lines, notSet: 3, soonDays: 30 });
+    assert.match(content.subject, /1 expired, 1 expiring soon/);
+    assert.match(content.text, /\/portal\/admin\/training/);
+    assert.match(content.text, /3 dates haven't been entered yet\./);
+    assert.match(content.text, /Jane Smith \(Cubmaster\) — Youth Protection expires Dec 20, 2026/);
+  });
+
+  it("keeps a typed name as text, never markup", () => {
+    const { html } = email.trainingDigestEmail({ lines, notSet: 0, soonDays: 30 });
+    assert.deepEqual(
+      [...new Set(tagNames(html))].sort(),
+      ["a", "li", "p", "strong", "ul"],
+    );
+    assert.equal(anchorAttributes(html).length, 1);
+  });
+});

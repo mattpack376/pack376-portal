@@ -187,6 +187,7 @@ export const AUDIT_CATEGORY_LABELS: Record<string, string> = {
   trip: "Trip Page",
   tripPayment: "Trip Payments",
   tripRegistration: "Trip Registrations",
+  training: "Training & Registration",
   user: "Logins & Roles",
   volunteerNeed: "Volunteer Needs",
 };

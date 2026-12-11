@@ -4111,3 +4111,13 @@ details[open] > .quick-entry-summary::before { transform: rotate(90deg); }
 .den-corrections-list li + li { margin-top: 12px; }
 .den-corrections-issue { color: var(--carnival-red); font-weight: 600; }
 .den-corrections-note { display: block; font-style: italic; margin-top: 4px; }
+
+/* Training & Registration tracker: a status badge with its dates underneath,
+   kept as one block so the phone card layout doesn't squeeze the badge. */
+.training-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.training-cell .badge-pill { white-space: nowrap; }

@@ -670,6 +670,28 @@ export function canExportLeaderContacts(session: SessionPayload) {
   return session.role === "ADMIN" || session.role === "JUNIOR_ADMIN";
 }
 
+/**
+ * The Training & Registration tracker (/portal/admin/training): leaders'
+ * Youth Protection and registration dates, and scouts' registration dates.
+ * Admin and Junior Admin see and edit all of it; nobody else sees it (user
+ * decision, 2026-12-11). The generic /portal/admin proxy rule already lets in
+ * exactly these two roles.
+ */
+export const TRAINING_ROLES: SessionPayload["role"][] = ["ADMIN", "JUNIOR_ADMIN"];
+
+export async function requireTrainingSession(): Promise<SessionPayload> {
+  const session = await requireSession();
+  if (!TRAINING_ROLES.includes(session.role)) redirect(homeForRole(session.role));
+  return session;
+}
+
+/** For Server Actions: the tracker's saves, same two roles. */
+export function assertTrainingAccess(session: SessionPayload) {
+  if (!TRAINING_ROLES.includes(session.role)) {
+    throw new Error("Not authorized: Admin or Junior Admin only.");
+  }
+}
+
 /** For Server Components / pages: only PARENT-role accounts reach the Parent Dashboard. */
 export async function requireParentSession(): Promise<SessionPayload> {
   const session = await requireSession();
