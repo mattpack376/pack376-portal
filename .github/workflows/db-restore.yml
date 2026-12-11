@@ -1,0 +1,65 @@
+# Load a backup from Google Drive into an EMPTY database (docs/database-backups.md,
+# "Restoring"). Run by hand only: Actions → Database restore → Run workflow.
+#
+# The target is the RESTORE_DATABASE_URL secret in the `db-backup` environment:
+# a brand-new, empty database (e.g. a new Neon project or branch with its
+# tables deleted). The script refuses any database that already has tables,
+# so it can never overwrite the live site.
+name: Database restore
+
+on:
+  workflow_dispatch:
+    inputs:
+      backup:
+        description: 'Backup file name from the Drive folder, or "latest"'
+        required: true
+        default: latest
+      confirm:
+        description: 'Type RESTORE to confirm'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-restore
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    if: github.repository == 'mattpack376/pack376-portal' && inputs.confirm == 'RESTORE'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: db-backup
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Download the backup from Google Drive
+        id: download
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          WHICH: ${{ inputs.backup }}
+          DIR: ${{ runner.temp }}/restore
+        run: |
+          file="$(node scripts/backup/drive.mjs download "$WHICH" "$DIR")"
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+
+      - name: Decrypt and restore
+        env:
+          RESTORE_DATABASE_URL: ${{ secrets.RESTORE_DATABASE_URL }}
+          BACKUP_GPG_PASSPHRASE: ${{ secrets.BACKUP_GPG_PASSPHRASE }}
+          FILE: ${{ steps.download.outputs.file }}
+        run: scripts/backup/restore-db.sh "$FILE"
+
+      - name: Delete the local copy
+        if: always()
+        env:
+          DIR: ${{ runner.temp }}/restore
+        run: rm -rf "$DIR"

@@ -57,3 +57,28 @@ jobs:
           psql "$TEST_DATABASE_URL" -c 'CREATE DATABASE pack376_ci'
           npm run db:migrate:deploy
       - run: npm run build
+      # The nightly database backup (db-backup.yml) end to end, minus Google
+      # Drive: dump + test-restore + encrypt the migrated CI database, then
+      # decrypt and restore it into an empty database and compare every
+      # table's row count. Throwaway data and a throwaway passphrase only.
+      - name: Backup and restore round trip
+        env:
+          BACKUP_DATABASE_URL: postgresql://postgres:ci-only@127.0.0.1:5432/pack376_ci
+          RESTORE_DATABASE_URL: postgresql://postgres:ci-only@127.0.0.1:5432/pack376_restore
+          BACKUP_GPG_PASSPHRASE: ci-only-backup-passphrase-not-used-anywhere-else
+          BACKUP_OUT_DIR: ${{ runner.temp }}/backup
+          RESTORE_COUNTS_OUT: ${{ runner.temp }}/restored.counts
+        run: |
+          scripts/backup/backup-db.sh
+          psql "$TEST_DATABASE_URL" -c 'CREATE DATABASE pack376_restore'
+          scripts/backup/restore-db.sh "$BACKUP_OUT_DIR"/pack376-portal-*.dump.gpg
+          source scripts/backup/lib.sh
+          table_counts 17 BACKUP_DATABASE_URL > "$RUNNER_TEMP/source.counts"
+          COMPARE_STRICT=1 compare_counts "the CI database" "$RUNNER_TEMP/source.counts" "the restored copy" "$RESTORE_COUNTS_OUT"
+          # Must refuse: a wrong passphrase, and a database that already has tables.
+          if BACKUP_GPG_PASSPHRASE=wrong-passphrase-for-the-negative-test scripts/backup/restore-db.sh "$BACKUP_OUT_DIR"/pack376-portal-*.dump.gpg; then
+            echo "::error::restore-db.sh accepted a wrong passphrase"; exit 1
+          fi
+          if scripts/backup/restore-db.sh "$BACKUP_OUT_DIR"/pack376-portal-*.dump.gpg; then
+            echo "::error::restore-db.sh restored over a non-empty database"; exit 1
+          fi

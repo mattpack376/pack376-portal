@@ -207,6 +207,9 @@ change tables. `MIGRATION_DATABASE_URL` exists for that split
 
 ### 2.4 Backups — prove you can restore
 
+Nightly encrypted copies also go to Google Drive (docs/database-backups.md);
+include its restore drill here.
+
 Twice a year (e.g. September and February):
 
 1. In the provider, restore production to a new branch/database as of
