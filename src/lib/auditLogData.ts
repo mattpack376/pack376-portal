@@ -179,6 +179,7 @@ export const AUDIT_CATEGORY_LABELS: Record<string, string> = {
   ledger: "Ledger",
   parent: "Parent Contacts",
   paymentRecord: "Payment Records",
+  permissionSlip: "Permission Slips",
   photoConsent: "Photo Consent",
   raffle: "50/50 Raffles",
   receipt: "Receipts",

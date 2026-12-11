@@ -4121,3 +4121,38 @@ details[open] > .quick-entry-summary::before { transform: rotate(90deg); }
   gap: 4px;
 }
 .training-cell .badge-pill { white-space: nowrap; }
+
+/* Trip permission slips (/permission/[token]). */
+.slip-event { margin: 0 0 16px; line-height: 1.5; }
+.permission-text {
+  white-space: pre-wrap;
+  background: var(--cream, #fff8ec);
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 18px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.slip-section { font-size: 17px; margin: 18px 0 8px; }
+.slip-agree { display: flex; gap: 10px; align-items: flex-start; font-weight: 500; line-height: 1.4; }
+.slip-agree input { width: 22px; height: 22px; flex: 0 0 22px; margin-top: 1px; }
+.signature-pad-canvas {
+  display: block;
+  width: 100%;
+  height: 160px;
+  background: #fff;
+  border: 2px dashed rgba(0, 0, 0, 0.25);
+  border-radius: 12px;
+  touch-action: none;
+  cursor: crosshair;
+}
+.signature-pad-canvas.invalid { border-color: var(--carnival-red); }
+.signature-pad-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; }
+.slip-signature-image { display: block; max-width: 100%; height: auto; max-height: 160px; background: #fff; border: 1px solid rgba(0, 0, 0, 0.1); border-radius: 8px; }
+
+/* Permission Slips card: row buttons sit right on wide tables, left on stacked phone cards. */
+.slip-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+@media screen and (max-width: 640px) {
+  .slip-actions { justify-content: flex-start; }
+}

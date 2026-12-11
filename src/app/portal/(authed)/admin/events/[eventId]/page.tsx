@@ -30,6 +30,7 @@ import FileExportButton from "@/components/FileExportButton";
 import ActionForm from "@/components/ActionForm";
 import TripAdminForm from "@/components/TripAdminForm";
 import SubmitButton from "@/components/SubmitButton";
+import PermissionSlipsPanel from "@/components/PermissionSlipsPanel";
 import { MAX_NAME_LENGTH, MAX_NOTE_LENGTH } from "@/lib/formValues";
 import { ADMIN_GUEST_GROUP_MAX_PEOPLE, newSubmissionKey } from "@/lib/guestGroupLimits";
 import { centsFieldText, textLengthAsTyped } from "@/lib/savedFormValues";
@@ -251,6 +252,8 @@ export default async function AdminEventDetailPage({
         </TripAdminForm>
       </div>
       )}
+
+      <PermissionSlipsPanel eventId={event.id} canEdit={canEdit} />
 
       <div className="section-head">
         <div className="eyebrow">Roster</div>

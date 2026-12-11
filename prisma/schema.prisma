@@ -959,52 +959,98 @@ model SiteBanner {
  * A paid pack event (campout, day trip, special event) that scouts sign up for.
  */
 model Event {
-  id                 String              @id @default(cuid())
-  title              String
-  category           DeadlineCategory    @default(GENERAL)
-  eventDate          DateTime            @db.Date
-  description        String?
+  id                     String              @id @default(cuid())
+  title                  String
+  category               DeadlineCategory    @default(GENERAL)
+  eventDate              DateTime            @db.Date
+  description            String?
   // Default per-scout cost applied when registering a scout — null means the
   // fee is decided per registration (e.g. varies by family or trip length).
   // Also gates parent self-service: a parent can only register their own
   // scout for an event when this is set, since self-service always uses the
   // default (an admin can still register scouts at a custom amount when null).
-  feeCents           Int?
+  feeCents               Int?
   // Per-head default used to compute a guest group's suggested amount owed
   // (adultCount * adultFeeCents) — null means adult guests can't
   // self-register and an admin sets the group's amount manually.
-  adultFeeCents      Int?
+  adultFeeCents          Int?
   // Same idea as adultFeeCents, but per guest child (childCount *
   // guestChildFeeCents) — null means guest children can't self-register.
-  guestChildFeeCents Int?
+  guestChildFeeCents     Int?
   // Hides the event from parent/leader self-registration (Parent Dashboard,
   // Family View) without deleting it — admins still see and manage it, and
   // anyone already registered keeps their existing registration/balance.
-  visible            Boolean             @default(true)
+  visible                Boolean             @default(true)
   // Uploaded flyer (image or PDF), stored in Vercel Blob — shown on the
   // Parent Dashboard / Family View "Upcoming Events" list so families can
   // see event details without one being open for registration.
-  flyerUrl           String?
-  createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
-  registrations      EventRegistration[]
-  guestGroups        EventGuestGroup[]
+  flyerUrl               String?
+  // Trip permission slips: when on, every scout registered for this event
+  // needs a parent's signed slip (PermissionSlip). permissionSlipText is what
+  // the parent agrees to; each signed slip keeps its own copy of the words
+  // signed, so editing this later never changes a slip already signed.
+  permissionSlipRequired Boolean             @default(false)
+  permissionSlipText     String?
+  createdAt              DateTime            @default(now())
+  updatedAt              DateTime            @updatedAt
+  registrations          EventRegistration[]
+  guestGroups            EventGuestGroup[]
 }
 
 /**
  * A scout signed up for an Event, with the amount they owe for it.
  */
 model EventRegistration {
-  id              String         @id @default(cuid())
+  id              String          @id @default(cuid())
   eventId         String
-  event           Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  event           Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
   scoutId         String
-  scout           Scout          @relation(fields: [scoutId], references: [id], onDelete: Cascade)
+  scout           Scout           @relation(fields: [scoutId], references: [id], onDelete: Cascade)
   amountOwedCents Int
-  createdAt       DateTime       @default(now())
+  createdAt       DateTime        @default(now())
   payments        EventPayment[]
+  permissionSlip  PermissionSlip?
 
   @@unique([eventId, scoutId])
+}
+
+enum PermissionSlipRelationship {
+  FATHER
+  MOTHER
+  GUARDIAN
+}
+
+/**
+ * One scout's signed permission slip for one event (EventRegistration), when
+ * the event asks for one (Event.permissionSlipRequired). Made when a parent
+ * opens it from the Parent Dashboard or an Admin creates or emails its link;
+ * signedAt null means not signed yet.
+ * `token` is the signing link's capability, like PhotoConsent.token: the
+ * public page /permission/<token> needs no sign-in. Signing rotates it, so a
+ * used link can never be reopened to read what was entered (the medical notes
+ * especially) or to sign again; an Admin clears a slip to ask for a new one.
+ * Deleting the registration deletes its slip. medicalNotes is shown to Admins
+ * only (see canSeeSlipMedicalNotes); everything else to Admin and Junior Admin.
+ */
+model PermissionSlip {
+  id                    String                      @id @default(cuid())
+  registrationId        String                      @unique
+  registration          EventRegistration           @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  token                 String                      @unique
+  signedAt              DateTime?
+  signedByName          String?
+  signedRelationship    PermissionSlipRelationship?
+  // The finger-drawn signature as a PNG data URL (data:image/png;base64,…),
+  // capped in size by the signing action. Kept in the database rather than
+  // Blob storage so it goes wherever the slip goes, deletions included.
+  signatureImage        String?
+  emergencyContactName  String?
+  emergencyContactPhone String?
+  medicalNotes          String?
+  // The permission text exactly as the parent saw it when they signed.
+  permissionTextSigned  String?
+  createdAt             DateTime                    @default(now())
+  updatedAt             DateTime                    @updatedAt
 }
 
 model EventPayment {

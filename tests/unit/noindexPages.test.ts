@@ -15,6 +15,7 @@ const NOINDEX = /robots:\s*(?:\{\s*index:\s*false,\s*follow:\s*false\s*\}|NOINDE
 describe("noindex on private-link pages", () => {
   for (const file of [
     "src/app/consent/[token]/page.tsx",
+    "src/app/permission/[token]/page.tsx",
     "src/app/portal/reset/[token]/page.tsx",
     "src/app/gallery/[albumId]/page.tsx",
   ]) {

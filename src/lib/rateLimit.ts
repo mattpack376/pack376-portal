@@ -15,7 +15,7 @@ import { checkRateLimit } from "@vercel/firewall";
  */
 export const RATE_LIMIT_RULE_ID = "portal-login";
 
-export type RateLimitedForm = "login" | "reset" | "trip-registration" | "photo-consent" | "pack-alerts";
+export type RateLimitedForm = "login" | "reset" | "trip-registration" | "photo-consent" | "pack-alerts" | "permission-slip";
 
 /**
  * Sign-in has no prefix: it keeps the rule's default per-IP count, exactly
@@ -29,6 +29,7 @@ const FORM_KEY_PREFIX: Record<RateLimitedForm, string | null> = {
   "trip-registration": "trip-registration",
   "photo-consent": "photo-consent",
   "pack-alerts": "pack-alerts",
+  "permission-slip": "permission-slip",
 };
 
 type HeaderReader = { get(name: string): string | null };

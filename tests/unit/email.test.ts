@@ -582,3 +582,30 @@ describe("trainingDigestEmail", () => {
     assert.equal(anchorAttributes(html).length, 1);
   });
 });
+
+describe("permissionSlipEmail", () => {
+  const URL_OK = "http://localhost:3000/permission/tok_abcdefghijklmnopqrstuvwxyz0123456789-_AB";
+
+  it("names the scout and event and links the slip", () => {
+    const content = email.permissionSlipEmail({
+      scoutFirstName: "Ava",
+      eventTitle: "Camp Alpine",
+      eventDate: "May 7, 2027",
+      url: URL_OK,
+    });
+    assert.match(content.subject, /Permission slip for Ava: Camp Alpine/);
+    assert.match(content.text, /\/permission\/tok_/);
+  });
+
+  it("keeps typed names as text, never markup", () => {
+    const { html } = email.permissionSlipEmail({ scoutFirstName: HOSTILE, eventTitle: HOSTILE, eventDate: "May 7, 2027", url: URL_OK });
+    assert.deepEqual([...new Set(tagNames(html))].sort(), ["a", "p", "strong"]);
+    assert.equal(anchorAttributes(html).length, 1);
+  });
+
+  it("refuses a link that isn't this site's", () => {
+    assert.throws(() =>
+      email.permissionSlipEmail({ scoutFirstName: "Ava", eventTitle: "Trip", eventDate: "May 7, 2027", url: "https://example.invalid/permission/x" }),
+    );
+  });
+});

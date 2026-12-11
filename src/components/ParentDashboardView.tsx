@@ -19,6 +19,9 @@ import ActionForm from "@/components/ActionForm";
 import SubmitButton from "@/components/SubmitButton";
 import GuestSelfRegistrationForm from "@/components/GuestSelfRegistrationForm";
 import { registerMyScoutsForEventAction, removeMyGuestGroupAction } from "@/lib/actions/events";
+import { openMyPermissionSlipAction } from "@/lib/actions/permissionSlips";
+import { getFamilySlips } from "@/lib/permissionSlipData";
+import { SLIP_RELATIONSHIP_LABELS } from "@/lib/permissionSlipRules";
 import type { Rank } from "@/generated/prisma/enums";
 import { owedStatus, paymentRowClass } from "@/lib/paymentStatus";
 
@@ -82,9 +85,11 @@ export default async function ParentDashboardView({
       upcomingItems,
     },
     advancement,
+    slipsByScout,
   ] = await Promise.all([
     getParentDashboardData(activeScoutIds, userId),
     getScoutsAdvancementByIds(activeScoutIds),
+    getFamilySlips(activeScoutIds),
   ]);
 
   const scoutNames = scouts.map((s) => s.firstName).join(" & ") || null;
@@ -289,6 +294,43 @@ export default async function ParentDashboardView({
                 <p className="form-note" style={{ marginBottom: 0 }}>
                   To change any of these, ask your den leader to send you a new consent form link.
                 </p>
+              </>
+            )}
+
+            {(slipsByScout.get(scout.id) ?? []).length > 0 && (
+              <>
+                <p className="form-note" style={{ marginTop: 14, marginBottom: 6 }}>TRIP PERMISSION SLIPS</p>
+                {(slipsByScout.get(scout.id) ?? []).map((slip) => (
+                  <div key={slip.registrationId} className="pill-lead" style={{ marginBottom: 8 }}>
+                    {slip.signedAt ? (
+                      <p style={{ marginBottom: 0 }}>
+                        <span className="badge-pill badge-consent" style={{ marginRight: 8 }}>Signed</span>
+                        <strong>{slip.eventTitle}</strong> ({formatLongDate(slip.eventDate)}) — signed by{" "}
+                        {slip.signedByName}
+                        {slip.signedRelationship && ` (${SLIP_RELATIONSHIP_LABELS[slip.signedRelationship]})`}.
+                      </p>
+                    ) : (
+                      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+                        <span className="badge-pill badge-pending">Action Needed</span>
+                        <span>
+                          <strong>{slip.eventTitle}</strong> ({formatLongDate(slip.eventDate)}) needs a permission slip.
+                        </span>
+                        {readOnly ? (
+                          <span className="form-note" style={{ margin: 0 }}>
+                            The parent signs it from here; Admins can also email the link from the event page.
+                          </span>
+                        ) : (
+                          <form action={openMyPermissionSlipAction}>
+                            <input type="hidden" name="registrationId" value={slip.registrationId} />
+                            <SubmitButton className="btn btn-primary btn-small" pendingLabel="Opening…">
+                              Sign Permission Slip
+                            </SubmitButton>
+                          </form>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ))}
               </>
             )}
 

@@ -13,6 +13,7 @@ import { todayDateOnlyString } from "@/lib/dateOnly";
 import ActionForm from "@/components/ActionForm";
 import TripAdminForm from "@/components/TripAdminForm";
 import SubmitButton from "@/components/SubmitButton";
+import PermissionSlipDetail from "@/components/PermissionSlipDetail";
 import { MAX_NOTE_LENGTH } from "@/lib/formValues";
 import { registrationEditVersion } from "@/lib/eventEditVersion";
 
@@ -48,6 +49,8 @@ export default async function AdminEventRegistrationPage({
           {denDisplayName(reg.scout.den.rank, reg.scout.den.scoutingYear, reg.scout.den.label)} · {formatDueDate(reg.event.eventDate)}
         </p>
       </div>
+
+      <PermissionSlipDetail registrationId={registrationId} isAdmin={canEdit} />
 
       <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
         <h3>Balance</h3>

@@ -198,6 +198,57 @@ export function photoConsentEmail(scoutFirstName: string, url: string): EmailCon
   };
 }
 
+/**
+ * A scout's permission-slip signing link for one event. The link opens the
+ * slip itself; nothing private is in the email. Throws UntrustedLinkError
+ * for a link that isn't this site's.
+ */
+export function permissionSlipEmail(opts: {
+  scoutFirstName: string;
+  eventTitle: string;
+  eventDate: string;
+  url: string;
+}): EmailContent {
+  const href = trustedAppLink(opts.url);
+  const name = oneLine(opts.scoutFirstName);
+  const event = oneLine(opts.eventTitle);
+  const when = oneLine(opts.eventDate);
+  return {
+    subject: `Permission slip for ${name}: ${event} — Pack 376`,
+    html: `
+      <p><strong>${escapeHtml(name)}</strong> is signed up for <strong>${escapeHtml(event)}</strong> on ${escapeHtml(when)}. Please read and sign the permission slip before the trip.</p>
+      <p><a href="${escapeHtml(href)}">Read and sign the permission slip</a></p>
+      <p>It takes a minute on your phone: you'll add an emergency contact and any allergies or medications, then sign with your finger. The link works once; if you need to change something after signing, let your den leader know.</p>
+    `,
+    // See the note in accountLinkEmail — a plain-text part helps spam scoring.
+    text: `${name} is signed up for ${event} on ${when}. Please read and sign the permission slip before the trip.\n\nRead and sign the permission slip: ${href}\n\nIt takes a minute on your phone: you'll add an emergency contact and any allergies or medications, then sign with your finger. The link works once; if you need to change something after signing, let your den leader know.`,
+  };
+}
+
+/**
+ * Emails one permission-slip link. Same contract and idempotency handling as
+ * sendPhotoConsentLinkEmail.
+ */
+export async function sendPermissionSlipLinkEmail(
+  to: string,
+  opts: { scoutFirstName: string; eventTitle: string; eventDate: string; url: string; requestKey?: string }
+): Promise<SendResult> {
+  if (!isEmailConfigured()) return { sent: false, configured: false };
+  let content: EmailContent;
+  try {
+    content = permissionSlipEmail(opts);
+  } catch (error) {
+    console.error("sendPermissionSlipLinkEmail refused its link:", describeError(error));
+    return { sent: false, configured: true, error: describeError(error) };
+  }
+  const idempotencyKey = opts.requestKey
+    ? `pack376-slip-link/${opts.requestKey}/${fingerprint({ from: FROM_ADDRESS, to, ...content })}`
+    : undefined;
+  const result = await deliver({ to, ...content, idempotencyKey });
+  if (result.error) console.error(`sendPermissionSlipLinkEmail failed for ${oneLine(to)}:`, result.error);
+  return result;
+}
+
 /** The receipt email's words; the receipt itself is the attached PDF. */
 export function receiptEmail(opts: { isDonation: boolean; receivedFrom: string; amountLabel: string }): EmailContent {
   const receivedFrom = oneLine(opts.receivedFrom);
@@ -513,6 +564,41 @@ export async function sendPhotoConsentLinkEmails(
   messages: { to: string; scoutFirstName: string; url: string }[],
   opts: { requestKey?: string } = {}
 ): Promise<BatchSendResult> {
+  return sendLinkEmailBatch(
+    "sendPhotoConsentLinkEmails",
+    "pack376-consent-all",
+    messages.map((m) => ({ to: m.to, build: () => photoConsentEmail(m.scoutFirstName, m.url) })),
+    opts,
+  );
+}
+
+/**
+ * Email All for permission slips: each family's own signing link, with the
+ * same batching, idempotency and outcome reporting as the photo-consent one.
+ */
+export async function sendPermissionSlipLinkEmails(
+  messages: { to: string; scoutFirstName: string; eventTitle: string; eventDate: string; url: string }[],
+  opts: { requestKey?: string } = {}
+): Promise<BatchSendResult> {
+  return sendLinkEmailBatch(
+    "sendPermissionSlipLinkEmails",
+    "pack376-slip-all",
+    messages.map((m) => ({ to: m.to, build: () => permissionSlipEmail(m) })),
+    opts,
+  );
+}
+
+/**
+ * The batch send behind each Email All (see sendPhotoConsentLinkEmails for
+ * the outcome rules). `label` names the caller in logs; `keyPrefix` keeps one
+ * feature's idempotency keys apart from another's.
+ */
+async function sendLinkEmailBatch(
+  label: string,
+  keyPrefix: string,
+  messages: { to: string; build: () => EmailContent }[],
+  opts: { requestKey?: string }
+): Promise<BatchSendResult> {
   const resend = getClient();
   const none = () => messages.map(() => false);
   if (!resend) return { sent: none(), unconfirmed: none(), listChanged: none(), configured: false };
@@ -523,20 +609,20 @@ export async function sendPhotoConsentLinkEmails(
   const ready: { index: number; to: string; content: EmailContent }[] = [];
   for (const [index, m] of messages.entries()) {
     if (!isDeliverableAddress(m.to)) {
-      console.error(`sendPhotoConsentLinkEmails skipped ${oneLine(m.to)}:`, NOT_ONE_ADDRESS);
+      console.error(`${label} skipped ${oneLine(m.to)}:`, NOT_ONE_ADDRESS);
       continue;
     }
     try {
-      ready.push({ index, to: m.to, content: photoConsentEmail(m.scoutFirstName, m.url) });
+      ready.push({ index, to: m.to, content: m.build() });
     } catch (error) {
-      console.error(`sendPhotoConsentLinkEmails skipped ${oneLine(m.to)}:`, describeError(error));
+      console.error(`${label} skipped ${oneLine(m.to)}:`, describeError(error));
     }
   }
 
   for (let start = 0; start < ready.length; start += BATCH_LIMIT) {
     const chunk = ready.slice(start, start + BATCH_LIMIT);
     const markAll = (flags: boolean[]) => chunk.forEach((m) => (flags[m.index] = true));
-    const idempotencyKey = opts.requestKey ? `pack376-consent-all/${opts.requestKey}/${start / BATCH_LIMIT + 1}` : undefined;
+    const idempotencyKey = opts.requestKey ? `${keyPrefix}/${opts.requestKey}/${start / BATCH_LIMIT + 1}` : undefined;
     let response;
     try {
       response = await resend.batch.send(
@@ -546,13 +632,13 @@ export async function sendPhotoConsentLinkEmails(
     } catch (error) {
       // The SDK doesn't normally throw, so this is something unexpected after
       // the request may already have reached Resend.
-      console.error("sendPhotoConsentLinkEmails batch failed:", describeError(error));
+      console.error(`${label} batch failed:`, describeError(error));
       markAll(unconfirmed);
       continue;
     }
     const { data, error } = response;
     if (error) {
-      console.error("sendPhotoConsentLinkEmails batch failed:", describeError(error));
+      console.error(`${label} batch failed:`, describeError(error));
       // Checked before isUnconfirmedFailure, which counts this name as
       // unconfirmed: for a batch keyed by its number, the clash is with an
       // earlier batch of other emails, and this request itself sent nothing.
@@ -562,14 +648,14 @@ export async function sendPhotoConsentLinkEmails(
     }
     if (!data) {
       // An answer with neither a result nor an error says nothing either way.
-      console.error("sendPhotoConsentLinkEmails batch failed: Resend returned no result.");
+      console.error(`${label} batch failed: Resend returned no result.`);
       markAll(unconfirmed);
       continue;
     }
     const errors = data.errors ?? [];
     const failed = new Set(errors.map((e) => e.index));
     for (const e of errors) {
-      console.error(`sendPhotoConsentLinkEmails failed for ${chunk[e.index]?.to}:`, e.message);
+      console.error(`${label} failed for ${chunk[e.index]?.to}:`, e.message);
     }
     chunk.forEach((m, i) => {
       if (!failed.has(i)) sent[m.index] = true;
