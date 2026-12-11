@@ -4,7 +4,8 @@ import SaveButton from "@/components/SaveButton";
 import EditPopover from "@/components/EditPopover";
 import SegmentedNav from "@/components/SegmentedNav";
 import RosterUpdateFlow from "@/components/RosterUpdateFlow";
-import { requireTrainingSession } from "@/lib/authorize";
+import TrainingDigestTestButton from "@/components/TrainingDigestTestButton";
+import { isMasterAdminSession, requireTrainingSession } from "@/lib/authorize";
 import { formatDateOnly, todayDateOnlyString } from "@/lib/dateOnly";
 import { getTrainingTracker } from "@/lib/trainingData";
 import {
@@ -63,6 +64,8 @@ export default async function TrainingTrackerPage({
     (l) => needsAttention(l.yptState) || needsAttention(l.registrationState),
   ).length + tracker.scouts.filter((s) => needsAttention(s.registrationState)).length;
 
+  const canTestEmail = await isMasterAdminSession(session);
+
   return (
     <>
       <div className="section-head page-head">
@@ -83,6 +86,7 @@ export default async function TrainingTrackerPage({
           Every Monday morning, Admins get one email listing what has expired or expires in the next{" "}
           {EXPIRING_SOON_DAYS} days. No email goes out in a week with nothing to report.
         </p>
+        {canTestEmail && <TrainingDigestTestButton />}
       </div>
 
       <div className="info-card" style={{ marginBottom: 20 }}>

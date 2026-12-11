@@ -3,7 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
-import { assertTrainingAccess } from "@/lib/authorize";
+import { assertMasterAdmin, assertTrainingAccess } from "@/lib/authorize";
+import { isDeliverableAddress } from "@/lib/email";
+import { sendTrainingDigestTest } from "@/lib/trainingDigestSend";
 import { parseDateOnlyString } from "@/lib/dateOnly";
 import { recordAudit, changedFields } from "@/lib/audit";
 
@@ -94,4 +96,44 @@ export async function updateScoutRegistrationAction(formData: FormData) {
   revalidatePath(TRAINING_PATH);
   revalidatePath("/portal/admin/users/scouts");
   revalidatePath(`/portal/admin/users/scouts/${id}`);
+}
+
+export type TrainingDigestTestState = { message?: string; tone?: "ok" | "alert" };
+
+/**
+ * Sends one test copy of the Monday digest to the signed-in master admin's
+ * own email address — never anyone else's.
+ */
+export async function sendTrainingDigestTestAction(
+  _prev: TrainingDigestTestState,
+  formData: FormData,
+): Promise<TrainingDigestTestState> {
+  const session = await getSession();
+  if (!session) throw new Error("Not authorized.");
+  assertTrainingAccess(session);
+  await assertMasterAdmin(session);
+
+  const requestKey = String(formData.get("requestKey") ?? "");
+  if (!/^[A-Za-z0-9_-]{16,100}$/.test(requestKey)) return { message: "Please reload the page and try again.", tone: "alert" };
+
+  const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { email: true } });
+  const to = user?.email?.trim().toLowerCase() ?? "";
+  if (!to || !isDeliverableAddress(to)) {
+    return { message: "Your login has no email address on file — add one under Users first.", tone: "alert" };
+  }
+
+  const outcome = await sendTrainingDigestTest(to, requestKey);
+  if (outcome.status === "email-not-configured") return { message: "Email isn't configured on this site.", tone: "alert" };
+  if (outcome.status === "failed") return { message: "The email didn't go through. Try again in a minute.", tone: "alert" };
+
+  await recordAudit(session, {
+    action: "training.digest.test",
+    summary: `Sent a test Training & Registration email to ${to}`,
+    entityType: "User",
+    entityId: session.userId,
+  });
+  return {
+    message: `Test sent to ${to}${outcome.itemCount === 0 ? " — nothing needs attention right now, so the real Monday email wouldn't go out" : ""}.`,
+    tone: "ok",
+  };
 }

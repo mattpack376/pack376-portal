@@ -17,6 +17,22 @@ export type TrainingDigestOutcome =
   | { status: "no-recipients" }
   | { status: "sent"; sent: number; failed: number };
 
+/** The digest email for this week's items (shared by the Monday run and the test send). */
+function digestContent(items: ReturnType<typeof trainingDigest>["items"], notSet: ReturnType<typeof trainingDigest>["notSet"]) {
+  return trainingDigestEmail({
+    lines: items.map((item) => ({
+      what: TRAINING_ITEM_LABELS[item.kind],
+      name: item.name,
+      detail: item.detail,
+      when: formatDateOnly(item.expiresOn),
+      expired: item.state === "expired",
+      group: item.kind === "scoutRegistration" ? ("scout" as const) : ("leader" as const),
+    })),
+    notSet,
+    soonDays: EXPIRING_SOON_DAYS,
+  });
+}
+
 /**
  * The weekly Training & Registration email (cron: Mondays, vercel.json): one
  * email to each active Admin with an address, listing what has expired or
@@ -39,18 +55,7 @@ export async function runTrainingDigest(now: Date = new Date()): Promise<Trainin
   ];
   if (recipients.length === 0) return { status: "no-recipients" };
 
-  const content = trainingDigestEmail({
-    lines: items.map((item) => ({
-      what: TRAINING_ITEM_LABELS[item.kind],
-      name: item.name,
-      detail: item.detail,
-      when: formatDateOnly(item.expiresOn),
-      expired: item.state === "expired",
-      group: item.kind === "scoutRegistration" ? ("scout" as const) : ("leader" as const),
-    })),
-    notSet,
-    soonDays: EXPIRING_SOON_DAYS,
-  });
+  const content = digestContent(items, notSet);
 
   let sent = 0;
   let failed = 0;
@@ -61,4 +66,30 @@ export async function runTrainingDigest(now: Date = new Date()): Promise<Trainin
     else failed += 1;
   }
   return { status: "sent", sent, failed };
+}
+
+export type TrainingDigestTestOutcome =
+  | { status: "email-not-configured" }
+  | { status: "sent"; itemCount: number }
+  | { status: "failed" };
+
+/**
+ * One copy of this week's digest, as it stands now, to a single address (the
+ * master admin's own, from the tracker page's test button). Unlike the
+ * Monday run it goes out even with nothing to report, so the layout can be
+ * checked; the subject says it's a test. `requestKey` is one press of the
+ * button, so a double tap doesn't send twice.
+ */
+export async function sendTrainingDigestTest(
+  to: string,
+  requestKey: string,
+  now: Date = new Date(),
+): Promise<TrainingDigestTestOutcome> {
+  if (!isEmailConfigured()) return { status: "email-not-configured" };
+  const today = todayDateOnlyString(now);
+  const { items, notSet } = trainingDigest(await getTrainingTracker(today));
+  const content = digestContent(items, notSet);
+  const key = createHash("sha256").update(`training-digest-test:${to}:${requestKey}`).digest("hex");
+  const result = await sendTrainingDigestEmail(to, { ...content, subject: `[Test] ${content.subject}` }, key);
+  return result.sent ? { status: "sent", itemCount: items.length } : { status: "failed" };
 }
