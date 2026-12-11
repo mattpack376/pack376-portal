@@ -4156,3 +4156,34 @@ details[open] > .quick-entry-summary::before { transform: rotate(90deg); }
 @media screen and (max-width: 640px) {
   .slip-actions { justify-content: flex-start; }
 }
+
+/* ---------- Year-End Report (/portal/admin/year-end) ----------
+ * Figures as tiles, two across on a phone and up to five on a desktop, then
+ * ordinary .data-table tables (cards on phones,
+ * via each cell's data-label). The totals row is a last body row, so it
+ * becomes a card too, set off in bold. */
+.yer-year { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.yer-year .form-field { margin-bottom: 0; }
+.yer-exports { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 18px; }
+.yer-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 12px; margin: 0 0 18px; }
+/* The six highlights: three across (two on a phone), never five and an orphan. */
+.yer-stats.yer-highlights { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media screen and (max-width: 560px) {
+  .yer-stats.yer-highlights { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.yer-stat { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow-card); border-left: 4px solid var(--scout-gold); padding: 12px 14px; min-width: 0; }
+.yer-stat dt { font-family: var(--font-display); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft); }
+.yer-stat dd { margin: 4px 0 0; }
+.yer-stat dd b { display: block; font-size: 24px; line-height: 1.2; color: var(--scout-blue); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.yer-stat dd small { display: block; margin-top: 2px; font-size: 13px; color: var(--ink-soft); overflow-wrap: anywhere; }
+.yer-section { margin-top: 32px; padding: 0; }
+.yer-section > h3 { font-size: 21px; margin: 0 0 6px; padding-bottom: 6px; border-bottom: 3px solid var(--scout-gold); }
+.yer-section > .form-note { margin-bottom: 14px; }
+.yer-block { margin-bottom: 18px; }
+.yer-block h4 { font-size: 16px; margin: 0 0 8px; }
+.yer-table { font-variant-numeric: tabular-nums; }
+.yer-table tr.yer-total { background: var(--cream); }
+.yer-table tr.yer-total td { font-weight: 700; }
+@media not screen and (max-width: 640px) {
+  .yer-table .yer-num { text-align: right; }
+}

@@ -170,6 +170,7 @@ describe("page guards are never looser than the proxy", () => {
     { path: "/portal/admin/receipts", guard: () => authz.requireAdminSession() },
     { path: "/portal/admin/reports/attendance-dues", guard: () => authz.requireAdminSession() },
     { path: "/portal/admin/training", guard: () => authz.requireTrainingSession() },
+    { path: "/portal/admin/year-end", guard: () => authz.requireYearEndReportSession() },
     { path: "/portal/admin/audit", guard: () => authz.requireMasterAdminSession() },
     { path: "/portal/admin/reset", guard: () => authz.requireMasterAdminSession() },
     { path: "/portal/admin/ledger", guard: () => authz.requireLedgerSession() },
@@ -392,6 +393,15 @@ describe("/api export routes", () => {
         path === "/api/advancement-audit/export"
           ? import("@/app/api/advancement-audit/export/route")
           : import("@/app/api/advancement-audit/export/pdf/route"),
+      allowed: ["ADMIN", "JUNIOR_ADMIN", "MASTER"],
+    })),
+    // The Year-End Report's CSV and PDF: the page's roles (YEAR_END_REPORT_ROLES).
+    ...["/api/reports/year-end/export", "/api/reports/year-end/export/pdf"].map((path) => ({
+      path,
+      load: () =>
+        path === "/api/reports/year-end/export"
+          ? import("@/app/api/reports/year-end/export/route")
+          : import("@/app/api/reports/year-end/export/pdf/route"),
       allowed: ["ADMIN", "JUNIOR_ADMIN", "MASTER"],
     })),
     // Pending Awards' shopping list and "Ranks awarded": the page's roles (canViewPendingAwards).

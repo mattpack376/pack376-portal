@@ -692,6 +692,25 @@ export function assertTrainingAccess(session: SessionPayload) {
   }
 }
 
+/**
+ * The Year-End Report (/portal/admin/year-end) and its PDF/CSV: one
+ * scouting year summed up for the chartered organization and the committee.
+ * Admin and Junior Admin (user decision, 2026-12-11) — the generic
+ * /portal/admin proxy rule lets in exactly these two. Its Treasurer Ledger
+ * block is added only for the ledger accounts (isLedgerSession).
+ */
+export const YEAR_END_REPORT_ROLES: SessionPayload["role"][] = ["ADMIN", "JUNIOR_ADMIN"];
+
+export function canViewYearEndReport(session: Pick<Session, "role">) {
+  return YEAR_END_REPORT_ROLES.includes(session.role);
+}
+
+export async function requireYearEndReportSession(): Promise<SessionPayload> {
+  const session = await requireSession();
+  if (!canViewYearEndReport(session)) redirect(homeForRole(session.role));
+  return session;
+}
+
 /** For Server Components / pages: only PARENT-role accounts reach the Parent Dashboard. */
 export async function requireParentSession(): Promise<SessionPayload> {
   const session = await requireSession();

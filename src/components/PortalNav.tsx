@@ -106,8 +106,11 @@ export default function PortalNav({
       // Two named accounts only; the page itself also checks.
       ...link(is("ADMIN") && isLedgerUser, "/portal/admin/ledger", "Ledger"),
     ]),
-    // Admin-only pages for looking things up, not entering them.
+    // Pages for looking things up, not entering them.
     ...group("Reports", [
+      // The scouting year summed up for the chartered organization and the
+      // committee; mirrors YEAR_END_REPORT_ROLES.
+      ...link(is("ADMIN", "JUNIOR_ADMIN"), "/portal/admin/year-end", "Year-End Report"),
       // Each scout's Friday attendance beside their dues.
       ...link(is("ADMIN"), "/portal/admin/reports/attendance-dues", "Attendance & Dues"),
       // Payments kept when what they were attached to (a scout, an event…) was deleted.

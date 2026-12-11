@@ -39,7 +39,7 @@ const NO_STORE_HELPERS = [
 ];
 
 /** Ways a route establishes who is asking (each then checks the role or den). */
-const AUTH_CHECKS = [/\bgetSession\(\)/, /\brequire[A-Za-z]*Session\(\)/, /\bloadPhotoConsentExport\(/, /\bloadAdvancementAuditExport\(/, /\bloadDuesExport\(/, /\bloadAttendanceDuesExport\(/, /\bloadPendingAwardsExport\(/, /\bloadRankAwardsExport\(/];
+const AUTH_CHECKS = [/\bgetSession\(\)/, /\brequire[A-Za-z]*Session\(\)/, /\bloadPhotoConsentExport\(/, /\bloadAdvancementAuditExport\(/, /\bloadDuesExport\(/, /\bloadAttendanceDuesExport\(/, /\bloadYearEndExport\(/, /\bloadPendingAwardsExport\(/, /\bloadRankAwardsExport\(/];
 
 function routeFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -126,6 +126,12 @@ describe("export and download routes", () => {
     const source = readFileSync(join(ROOT, "src", "lib", "attendanceDuesExport.ts"), "utf8");
     assert.match(source, /\bgetSession\(\)/);
     assert.match(source, /\bcanExportAttendanceDuesReport\(session\)/);
+  });
+
+  it("the year-end report exports check the session and the page's roles in their loader", () => {
+    const source = readFileSync(join(ROOT, "src", "lib", "yearEndReportExport.ts"), "utf8");
+    assert.match(source, /\bgetSession\(\)/);
+    assert.match(source, /\bcanViewYearEndReport\(session\)/);
   });
 
   it("the photo consent exports check the session in their loader", () => {
