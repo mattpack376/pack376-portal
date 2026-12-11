@@ -46,6 +46,7 @@ export async function runTrainingDigest(now: Date = new Date()): Promise<Trainin
       detail: item.detail,
       when: formatDateOnly(item.expiresOn),
       expired: item.state === "expired",
+      group: item.kind === "scoutRegistration" ? ("scout" as const) : ("leader" as const),
     })),
     notSet,
     soonDays: EXPIRING_SOON_DAYS,

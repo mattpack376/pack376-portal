@@ -3,6 +3,7 @@ import Link from "next/link";
 import SaveButton from "@/components/SaveButton";
 import EditPopover from "@/components/EditPopover";
 import SegmentedNav from "@/components/SegmentedNav";
+import RosterUpdateFlow from "@/components/RosterUpdateFlow";
 import { requireTrainingSession } from "@/lib/authorize";
 import { formatDateOnly, todayDateOnlyString } from "@/lib/dateOnly";
 import { getTrainingTracker } from "@/lib/trainingData";
@@ -92,6 +93,17 @@ export default async function TrainingTrackerPage({
           <span className={`badge-pill ${TRAINING_STATE_BADGE.current}`}>{count("current")} Current</span>
         </div>
       </div>
+
+      <details className="den-group" style={{ marginBottom: 20 }}>
+        <summary className="den-toggle">Update from Roster File</summary>
+        <p className="form-note">
+          Upload the pack roster saved as a CSV (Reg Expiration, Last Name, First Name, Grade, ID Number, YPT
+          Expiration columns). Scouts&apos; and leaders&apos; registration dates and leaders&apos; Youth Protection
+          are filled in for everyone who matches. You&apos;ll see every match and change first; nothing is saved until
+          you click Apply. Only the dates are kept — not the file&apos;s emails or phone numbers.
+        </p>
+        <RosterUpdateFlow />
+      </details>
 
       <SegmentedNav
         active={view}

@@ -47,6 +47,21 @@ export function yptExpiresOn(completedOn: string): string {
   return `${year}-${mm}-${dd}`;
 }
 
+/**
+ * The completion date that gives `expiresOn` (yptExpiresOn's inverse), for a
+ * roster that lists only the expiration: the same day two years earlier. A
+ * February 28 expiry maps to February 28 — it gives the same expiry either way.
+ */
+export function yptCompletedFromExpiry(expiresOn: string): string {
+  const year = Number(expiresOn.slice(0, 4)) - YPT_VALID_YEARS;
+  const month = Number(expiresOn.slice(5, 7));
+  const day = Number(expiresOn.slice(8, 10));
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const mm = String(month).padStart(2, "0");
+  const dd = String(Math.min(day, lastDay)).padStart(2, "0");
+  return `${year}-${mm}-${dd}`;
+}
+
 /** Whole days from `today` to `expiresOn` (negative once it's past). */
 export function daysUntil(expiresOn: string, today: string): number {
   return Math.round((utc(expiresOn) - utc(today)) / DAY_MS);
@@ -118,12 +133,15 @@ type DigestScout = {
   registrationState: TrainingState;
 };
 
-/** The weekly email's contents: expired and expiring-soon dates, plus how many aren't entered yet. */
+/**
+ * The weekly email's contents: expired and expiring-soon dates, plus how many
+ * aren't entered yet — leaders' dates and scouts' registrations counted apart.
+ */
 export function trainingDigest(tracker: { leaders: DigestLeader[]; scouts: DigestScout[] }) {
   const items: DigestItem[] = [];
-  let notSet = 0;
+  const notSet = { leaders: 0, scouts: 0 };
   const add = (kind: TrainingItemKind, name: string, detail: string, expiresOn: string | null, state: TrainingState) => {
-    if (state === "notSet") notSet += 1;
+    if (state === "notSet") notSet[kind === "scoutRegistration" ? "scouts" : "leaders"] += 1;
     else if ((state === "expired" || state === "soon") && expiresOn) {
       items.push({ kind, name, detail, expiresOn, state });
     }

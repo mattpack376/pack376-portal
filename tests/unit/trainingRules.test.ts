@@ -3,7 +3,26 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { daysUntil, sortDigestItems, trainingState, yptExpiresOn, type DigestItem } from "@/lib/trainingRules";
+import {
+  daysUntil,
+  sortDigestItems,
+  trainingState,
+  yptCompletedFromExpiry,
+  yptExpiresOn,
+  type DigestItem,
+} from "@/lib/trainingRules";
+
+describe("yptCompletedFromExpiry", () => {
+  it("is two years before, and round-trips through yptExpiresOn", () => {
+    assert.equal(yptCompletedFromExpiry("2027-03-19"), "2025-03-19");
+    for (const exp of ["2027-03-19", "2030-02-28", "2028-12-31"]) {
+      assert.equal(yptExpiresOn(yptCompletedFromExpiry(exp)), exp);
+    }
+  });
+  it("turns a February 29 expiry into February 28 when two years back isn't a leap year", () => {
+    assert.equal(yptCompletedFromExpiry("2028-02-29"), "2026-02-28");
+  });
+});
 
 describe("Youth Protection expiry", () => {
   it("is the same day two years later", () => {
@@ -93,7 +112,7 @@ describe("what the weekly email lists", () => {
         { name: "Cal Ng", den: "Wolf Den", registrationExpiresOn: "2027-01-02", registrationState: "soon" },
       ],
     });
-    assert.equal(notSet, 2);
+    assert.deepEqual(notSet, { leaders: 1, scouts: 1 });
     assert.deepEqual(
       items.map((i) => [i.kind, i.name, i.state]),
       [

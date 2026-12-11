@@ -212,45 +212,100 @@ export function receiptEmail(opts: { isDonation: boolean; receivedFrom: string; 
 }
 
 /** One line of the weekly Training & Registration email. */
-export type TrainingDigestLine = { what: string; name: string; detail: string; when: string; expired: boolean };
+export type TrainingDigestLine = {
+  what: string;
+  name: string;
+  detail: string;
+  when: string;
+  expired: boolean;
+  /** Which section of the email it goes in. */
+  group: "leader" | "scout";
+};
 
 /**
  * The weekly Training & Registration email to Admins: what has expired and
- * what runs out soon, with a link to the tracker. Dates and names only.
+ * what runs out soon — leaders first, then scouts, each in its own section —
+ * with a link to the tracker. Dates and names only.
  */
 export function trainingDigestEmail(opts: {
   lines: TrainingDigestLine[];
-  notSet: number;
+  notSet: { leaders: number; scouts: number };
   soonDays: number;
 }): EmailContent {
   const href = trustedAppLink(`${getAppBaseUrl()}/portal/admin/training`);
-  const expired = opts.lines.filter((l) => l.expired);
-  const soon = opts.lines.filter((l) => !l.expired);
-  const subject = `Training & Registration: ${expired.length} expired, ${soon.length} expiring soon — Pack 376`;
+  const expiredCount = opts.lines.filter((l) => l.expired).length;
+  const soonCount = opts.lines.length - expiredCount;
+  const subject = `Training & Registration: ${expiredCount} expired, ${soonCount} expiring soon — Pack 376`;
   const label = (l: TrainingDigestLine) =>
     `${oneLine(l.name)}${l.detail ? ` (${oneLine(l.detail)})` : ""} — ${oneLine(l.what)} ${l.expired ? "expired" : "expires"} ${oneLine(l.when)}`;
-  const htmlList = (title: string, lines: TrainingDigestLine[]) =>
-    lines.length === 0
-      ? ""
-      : `<p><strong>${escapeHtml(title)}</strong></p><ul>${lines.map((l) => `<li>${escapeHtml(label(l))}</li>`).join("")}</ul>`;
-  const textList = (title: string, lines: TrainingDigestLine[]) =>
-    lines.length === 0 ? "" : `${title}\n${lines.map((l) => `- ${label(l)}`).join("\n")}\n\n`;
   const soonTitle = `Expiring in the next ${opts.soonDays} days`;
+  const sections = (
+    [
+      ["leader", "Committee & Leaders"],
+      ["scout", "Scouts"],
+    ] as const
+  )
+    .map(([group, heading]) => {
+      const lines = opts.lines.filter((l) => l.group === group);
+      return {
+        heading,
+        parts: [
+          ["Expired", lines.filter((l) => l.expired)],
+          [soonTitle, lines.filter((l) => !l.expired)],
+        ] as const,
+        empty: lines.length === 0,
+      };
+    })
+    .filter((s) => !s.empty);
+  const html = sections
+    .map(
+      (s) =>
+        `<h3>${escapeHtml(s.heading)}</h3>` +
+        s.parts
+          .filter(([, lines]) => lines.length > 0)
+          .map(
+            ([title, lines]) =>
+              `<p><strong>${escapeHtml(title)}</strong></p><ul>${lines.map((l) => `<li>${escapeHtml(label(l))}</li>`).join("")}</ul>`,
+          )
+          .join(""),
+    )
+    .join("");
+  const text = sections
+    .map(
+      (s) =>
+        `${s.heading.toUpperCase()}\n\n` +
+        s.parts
+          .filter(([, lines]) => lines.length > 0)
+          .map(([title, lines]) => `${title}\n${lines.map((l) => `- ${label(l)}`).join("\n")}\n\n`)
+          .join(""),
+    )
+    .join("");
+  const notSetParts = [
+    opts.notSet.leaders > 0
+      ? `${opts.notSet.leaders} leader date${opts.notSet.leaders === 1 ? "" : "s"}`
+      : "",
+    opts.notSet.scouts > 0
+      ? `${opts.notSet.scouts} scout registration${opts.notSet.scouts === 1 ? "" : "s"}`
+      : "",
+  ].filter(Boolean);
+  const notSetTotal = opts.notSet.leaders + opts.notSet.scouts;
   const notSetNote =
-    opts.notSet > 0
-      ? `${opts.notSet} date${opts.notSet === 1 ? " hasn't" : "s haven't"} been entered yet.`
+    notSetParts.length > 0
+      ? `${notSetParts.join(" and ")} ${notSetTotal === 1 ? "hasn't" : "haven't"} been entered yet.`
       : "";
+  const intro = "Here's this week's check of leaders' Youth Protection and registration, and scouts' registration.";
+  const footer =
+    "You get this because you're a Pack 376 Portal Admin. It's sent on Mondays only when something needs attention.";
   return {
     subject,
     html: `
-      <p>Here's this week's Youth Protection and registration check.</p>
-      ${htmlList("Expired", expired)}
-      ${htmlList(soonTitle, soon)}
+      <p>${escapeHtml(intro)}</p>
+      ${html}
       ${notSetNote ? `<p>${escapeHtml(notSetNote)}</p>` : ""}
       <p><a href="${escapeHtml(href)}">Open Training &amp; Registration</a></p>
-      <p>You get this because you're a Pack 376 Portal Admin. It's sent on Mondays only when something needs attention.</p>
+      <p>${escapeHtml(footer)}</p>
     `,
-    text: `Here's this week's Youth Protection and registration check.\n\n${textList("Expired", expired)}${textList(soonTitle, soon)}${notSetNote ? `${notSetNote}\n\n` : ""}Open Training & Registration: ${href}\n\nYou get this because you're a Pack 376 Portal Admin. It's sent on Mondays only when something needs attention.`,
+    text: `${intro}\n\n${text}${notSetNote ? `${notSetNote}\n\n` : ""}Open Training & Registration: ${href}\n\n${footer}`,
   };
 }
 

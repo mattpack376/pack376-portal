@@ -547,23 +547,37 @@ describe("telling a refusal from an unconfirmed send", () => {
 
 describe("trainingDigestEmail", () => {
   const lines = [
-    { what: "Registration", name: HOSTILE, detail: "Wolf Den", when: "Nov 30, 2026", expired: true },
-    { what: "Youth Protection", name: "Jane Smith", detail: "Cubmaster", when: "Dec 20, 2026", expired: false },
+    { what: "Registration", name: HOSTILE, detail: "Wolf Den", when: "Nov 30, 2026", expired: true, group: "scout" as const },
+    { what: "Youth Protection", name: "Jane Smith", detail: "Cubmaster", when: "Dec 20, 2026", expired: false, group: "leader" as const },
   ];
 
   it("counts expired and expiring in the subject and links to the tracker", () => {
-    const content = email.trainingDigestEmail({ lines, notSet: 3, soonDays: 30 });
+    const content = email.trainingDigestEmail({ lines, notSet: { leaders: 1, scouts: 2 }, soonDays: 30 });
     assert.match(content.subject, /1 expired, 1 expiring soon/);
     assert.match(content.text, /\/portal\/admin\/training/);
-    assert.match(content.text, /3 dates haven't been entered yet\./);
+    assert.match(content.text, /1 leader date and 2 scout registrations haven't been entered yet\./);
     assert.match(content.text, /Jane Smith \(Cubmaster\) — Youth Protection expires Dec 20, 2026/);
   });
 
+  it("puts leaders and scouts in their own sections, leaders first", () => {
+    const { text } = email.trainingDigestEmail({ lines, notSet: { leaders: 0, scouts: 0 }, soonDays: 30 });
+    const leaders = text.indexOf("COMMITTEE & LEADERS");
+    const scouts = text.indexOf("SCOUTS");
+    assert.ok(leaders >= 0 && scouts > leaders);
+    assert.ok(text.indexOf("Jane Smith") < scouts);
+    assert.ok(text.indexOf("Wolf Den") > scouts);
+  });
+
+  it("leaves out a section with nothing in it", () => {
+    const { text } = email.trainingDigestEmail({ lines: [lines[1]], notSet: { leaders: 0, scouts: 0 }, soonDays: 30 });
+    assert.equal(text.includes("SCOUTS"), false);
+  });
+
   it("keeps a typed name as text, never markup", () => {
-    const { html } = email.trainingDigestEmail({ lines, notSet: 0, soonDays: 30 });
+    const { html } = email.trainingDigestEmail({ lines, notSet: { leaders: 0, scouts: 0 }, soonDays: 30 });
     assert.deepEqual(
       [...new Set(tagNames(html))].sort(),
-      ["a", "li", "p", "strong", "ul"],
+      ["a", "h3", "li", "p", "strong", "ul"],
     );
     assert.equal(anchorAttributes(html).length, 1);
   });
