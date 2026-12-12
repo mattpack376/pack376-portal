@@ -21,6 +21,8 @@ const NOT_DOWNLOADS: Record<string, string> = {
   "src/app/api/cron/ledger-sync/route.ts": "cron trigger: checks the CRON_SECRET bearer, returns only a status JSON, no records",
   "src/app/api/cron/training-reminders/route.ts":
     "cron trigger: checks the CRON_SECRET bearer, emails Admins, returns only a status and counts, no records",
+  "src/app/api/cron/balance-summary/route.ts":
+    "cron trigger: checks the CRON_SECRET bearer, emails Admins, returns only a status and counts, no records",
   "src/app/api/app/home/route.ts": "the apps' public feed: only what the public calendar and app pages show",
   "src/app/api/app/requirements/route.ts": "the apps' public feed: the public rank requirements",
   "src/app/api/app/device/route.ts": "an app install's own alert choices, by its Apple token; no records",

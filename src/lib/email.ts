@@ -3,6 +3,16 @@ import { createHash } from "node:crypto";
 import { Resend, type ErrorResponse } from "resend";
 import { getAppBaseUrl, getPublicBaseUrl } from "@/lib/appUrl";
 import { isValidEmail } from "@/lib/formValues";
+import { BALANCE_KIND_LABELS, type BalanceItem, type BalanceTotals, type FamilyBalance } from "@/lib/balanceRules";
+import {
+  HOW_TO_PAY_TEXT,
+  HOW_TO_PAY_TITLE,
+  ZELLE_ADDRESS,
+  ZELLE_QR_ALT,
+  ZELLE_QR_HEIGHT,
+  ZELLE_QR_PATH,
+  ZELLE_QR_WIDTH,
+} from "@/lib/paymentInstructions";
 
 const FROM_ADDRESS = process.env.RESEND_FROM_ADDRESS || "Pack 376 Portal <onboarding@resend.dev>";
 
@@ -373,6 +383,191 @@ export async function sendTrainingDigestEmail(
   const result = await deliver({ to, ...content, idempotencyKey });
   if (result.error) console.error(`sendTrainingDigestEmail failed for ${oneLine(to)}:`, result.error);
   return result;
+}
+
+/** $1,234.50 */
+function money(cents: number) {
+  return (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
+}
+
+/** "Oct 31, 2026" from YYYY-MM-DD. */
+function shortDate(iso: string) {
+  return new Date(`${iso}T00:00:00.000Z`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/** One balance line as text: "Halloween Pack Night (Oct 31, 2026) — $15.00 (of $25.00; $10.00 paid)". */
+function balanceLine(item: BalanceItem) {
+  const when = item.date ? ` (${shortDate(item.date)})` : "";
+  const partial = item.paidCents > 0 ? ` (of ${money(item.owedCents)}; ${money(item.paidCents)} paid)` : "";
+  return `${oneLine(item.label)}${when} — ${money(item.remainingCents)}${partial}`;
+}
+
+/** Each scout's lines, then the family's other ones, as titled groups. */
+function familySections(family: FamilyBalance) {
+  return [
+    ...family.scouts.map((s) => ({ title: `${oneLine(s.firstName)} ${oneLine(s.lastName)}`, items: s.items })),
+    ...(family.otherItems.length > 0 ? [{ title: "Guests and trips", items: family.otherItems }] : []),
+  ];
+}
+
+/**
+ * The family balance reminder: what each scout (and the family's guests and
+ * trip sign-ups) still owes, the family total, and the Parent Dashboard's How
+ * to Pay instructions with the Zelle QR code. The QR is a plain <img> on the
+ * public site's address, since email clients won't show attached or relative
+ * images reliably; the text part carries the Zelle address instead.
+ */
+export function familyBalanceReminderEmail(family: FamilyBalance): EmailContent {
+  const qrSrc = trustedAppLink(`${getPublicBaseUrl()}${ZELLE_QR_PATH}`);
+  const greetingNames = family.parentNames.length > 0 ? family.parentNames.map(oneLine).join(" and ") : `${oneLine(family.name)} family`;
+  const intro =
+    "This is a friendly reminder from Cub Scout Pack 376 of what's still open for your family. If you've paid recently, thank you — it may not be recorded yet.";
+  const total = `Family total due: ${money(family.totalCents)}`;
+  const sections = familySections(family);
+  const cell = "padding:6px 8px;border-bottom:1px solid #e4e0d6;vertical-align:top;";
+  const htmlSections = sections
+    .map(
+      (section) =>
+        `<h3 style="margin:18px 0 6px;font-size:16px;">${escapeHtml(section.title)}</h3>` +
+        `<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;max-width:560px;font-size:15px;">` +
+        section.items
+          .map((item) => {
+            const when = item.date ? ` <span style="color:#666;">(${escapeHtml(shortDate(item.date))})</span>` : "";
+            const partial =
+              item.paidCents > 0
+                ? `<br><span style="color:#666;font-size:13px;">of ${escapeHtml(money(item.owedCents))}; ${escapeHtml(money(item.paidCents))} paid</span>`
+                : "";
+            return `<tr><td style="${cell}">${escapeHtml(oneLine(item.label))}${when}</td><td style="${cell}text-align:right;white-space:nowrap;"><strong>${escapeHtml(money(item.remainingCents))}</strong>${partial}</td></tr>`;
+          })
+          .join("") +
+        `</table>`,
+    )
+    .join("");
+  const textSections = sections
+    .map((section) => `${section.title}\n${section.items.map((item) => `- ${balanceLine(item)}`).join("\n")}`)
+    .join("\n\n");
+  const footer = "Questions about a balance? Ask Dianaliz or Matt at any meeting.";
+  return {
+    subject: `Pack 376 balance reminder: ${money(family.totalCents)} due`,
+    html: `
+      <p>Hello ${escapeHtml(greetingNames)},</p>
+      <p>${escapeHtml(intro)}</p>
+      ${htmlSections}
+      <p style="font-size:17px;margin-top:16px;"><strong>${escapeHtml(total)}</strong></p>
+      <h3 style="margin:22px 0 6px;font-size:16px;">${escapeHtml(HOW_TO_PAY_TITLE)}</h3>
+      <p>${escapeHtml(HOW_TO_PAY_TEXT)}</p>
+      <p><img src="${escapeHtml(qrSrc)}" alt="${escapeHtml(ZELLE_QR_ALT)}" width="${ZELLE_QR_WIDTH}" height="${ZELLE_QR_HEIGHT}" style="display:block;border:0;"></p>
+      <p><strong>Zelle:</strong> ${escapeHtml(ZELLE_ADDRESS)}</p>
+      <p>${escapeHtml(footer)}</p>
+      <p>Cub Scout Pack 376</p>
+    `,
+    text: `Hello ${greetingNames},\n\n${intro}\n\n${textSections}\n\n${total}\n\n${HOW_TO_PAY_TITLE.toUpperCase()}\n${HOW_TO_PAY_TEXT}\nZelle: ${ZELLE_ADDRESS}\nZelle QR code: ${qrSrc}\n\n${footer}\n\nCub Scout Pack 376`,
+  };
+}
+
+/**
+ * The every-other-Thursday email to Admins: every family that owes, with each
+ * line, the family total, and who a reminder would go to — or that no usable
+ * parent email is on file — plus a link to the Balances & Reminders page.
+ */
+export function balanceSummaryEmail(opts: {
+  families: FamilyBalance[];
+  totals: BalanceTotals;
+  lastReminded: Map<string, Date>;
+}): EmailContent {
+  const href = trustedAppLink(`${getAppBaseUrl()}/portal/admin/balances`);
+  const { totals } = opts;
+  const familiesLabel = `${totals.families} ${totals.families === 1 ? "family" : "families"}`;
+  const subject = `Balances: ${familiesLabel} owe ${money(totals.totalCents)} — Pack 376`;
+  const kinds = (Object.keys(BALANCE_KIND_LABELS) as (keyof typeof BALANCE_KIND_LABELS)[])
+    .filter((kind) => totals.byKind[kind] > 0)
+    .map((kind) => `${BALANCE_KIND_LABELS[kind]} ${money(totals.byKind[kind])}`)
+    .join(" · ");
+  const overview =
+    totals.families === 0
+      ? "Nobody owes the pack anything right now."
+      : `${familiesLabel} owe ${money(totals.totalCents)} in all${kinds ? ` (${kinds})` : ""}.`;
+  const noEmail =
+    totals.familiesWithoutEmail > 0
+      ? `${totals.familiesWithoutEmail} ${totals.familiesWithoutEmail === 1 ? "family has" : "families have"} no usable parent email on file, so a reminder can't be emailed to them.`
+      : "";
+  const remindedLabel = (family: FamilyBalance) => {
+    const at = opts.lastReminded.get(family.key);
+    return at
+      ? `Last reminded ${at.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" })}`
+      : "Not reminded yet";
+  };
+  const to = (family: FamilyBalance) => (family.emails.length > 0 ? family.emails.join(", ") : "No email on file");
+  const html = opts.families
+    .map((family) => {
+      const lines = familySections(family)
+        .flatMap((section) => section.items.map((item) => `${section.title}: ${balanceLine(item)}`))
+        .map((line) => `<li>${escapeHtml(line)}</li>`)
+        .join("");
+      return `<p style="margin:14px 0 4px;"><strong>${escapeHtml(oneLine(family.name))} — ${escapeHtml(money(family.totalCents))}</strong><br><span style="color:#666;font-size:13px;">${escapeHtml(to(family))} · ${escapeHtml(remindedLabel(family))}</span></p><ul style="margin-top:4px;">${lines}</ul>`;
+    })
+    .join("");
+  const text = opts.families
+    .map((family) => {
+      const lines = familySections(family)
+        .flatMap((section) => section.items.map((item) => `- ${section.title}: ${balanceLine(item)}`))
+        .join("\n");
+      return `${oneLine(family.name)} — ${money(family.totalCents)}\n${to(family)} · ${remindedLabel(family)}\n${lines}`;
+    })
+    .join("\n\n");
+  const footer =
+    "You get this because you're a Pack 376 Portal Admin. It's sent every other Thursday when someone owes. Reminders go to families only when an Admin presses Send on the Balances & Reminders page.";
+  return {
+    subject,
+    html: `
+      <p>${escapeHtml(overview)}</p>
+      ${noEmail ? `<p>${escapeHtml(noEmail)}</p>` : ""}
+      ${html}
+      <p><a href="${escapeHtml(href)}">Open Balances &amp; Reminders</a></p>
+      <p>${escapeHtml(footer)}</p>
+    `,
+    text: `${overview}\n\n${noEmail ? `${noEmail}\n\n` : ""}${text}${text ? "\n\n" : ""}Open Balances & Reminders: ${href}\n\n${footer}`,
+  };
+}
+
+/**
+ * Sends the Admin balance summary to one Admin. Never throws; the cron's
+ * `idempotencyKey` (the day plus the address) keeps a retried run from
+ * sending twice.
+ */
+export async function sendBalanceSummaryEmail(
+  to: string,
+  content: EmailContent,
+  idempotencyKey: string,
+): Promise<SendResult> {
+  if (!isEmailConfigured()) return { sent: false, configured: false };
+  const result = await deliver({ to, ...content, idempotencyKey });
+  if (result.error) console.error(`sendBalanceSummaryEmail failed for ${oneLine(to)}:`, result.error);
+  return result;
+}
+
+/**
+ * Family balance reminders, one email per parent address, through the same
+ * batch send as Email All (see sendPhotoConsentLinkEmails for the outcome
+ * rules). `requestKey` here is made from the day and the emails themselves
+ * (balanceReminderSend.ts), so pressing Send again — by anyone, the same day,
+ * with nothing changed — is recognized by Resend and sends nothing new.
+ */
+export async function sendFamilyBalanceReminderEmails(
+  messages: { to: string; family: FamilyBalance }[],
+  opts: { requestKey: string },
+): Promise<BatchSendResult> {
+  return sendLinkEmailBatch(
+    "sendFamilyBalanceReminderEmails",
+    "pack376-balance-reminders",
+    messages.map((m) => ({ to: m.to, build: () => familyBalanceReminderEmail(m.family) })),
+    opts,
+  );
 }
 
 /** A provider error (returned or thrown) as one short line to store and show. */

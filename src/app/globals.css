@@ -4187,3 +4187,60 @@ details[open] > .quick-entry-summary::before { transform: rotate(90deg); }
 @media not screen and (max-width: 640px) {
   .yer-table .yer-num { text-align: right; }
 }
+
+/*
+ * Balances & Reminders (/portal/admin/balances): one card per family. The
+ * summary row wraps on narrow screens so name, total and badge never squeeze
+ * each other; each balance line keeps its amount on the right.
+ */
+.balance-stat { font-size: 28px; font-weight: 800; color: var(--scout-blue-dark); margin-bottom: 4px; }
+.balance-family {
+  background: var(--white);
+  border: 1px solid var(--cream-dark);
+  border-radius: 12px;
+  padding: 12px 16px;
+}
+.balance-family > .den-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-height: 44px;
+  font-size: 16px;
+  color: var(--scout-blue-dark);
+  letter-spacing: 0;
+}
+.balance-family-name { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+.balance-family-total { font-weight: 800; }
+.balance-family-body { padding-top: 8px; }
+.balance-family-body .form-note { overflow-wrap: anywhere; }
+.balance-scout { font-size: 15px; margin: 12px 0 4px; }
+.balance-lines { list-style: none; padding: 0; margin: 0; }
+.balance-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--cream-dark);
+  font-size: 15px;
+}
+.balance-line > span:first-child { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.balance-line-amount { white-space: nowrap; margin-left: auto; }
+.balance-line-date { color: var(--ink-soft); font-size: 13px; }
+.balance-family-sum { margin: 10px 0; font-size: 16px; }
+.balance-preview { margin: 8px 0 12px; }
+.balance-preview > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 6px; font-weight: 600; list-style: none; }
+.balance-preview > summary::-webkit-details-marker { display: none; }
+.balance-preview > summary::before { content: "▸"; display: inline-block; transition: transform 0.15s ease; }
+.balance-preview[open] > summary::before { transform: rotate(90deg); }
+.balance-preview pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  background: var(--cream);
+  border-radius: 8px;
+  padding: 12px;
+  max-height: 420px;
+  overflow: auto;
+}

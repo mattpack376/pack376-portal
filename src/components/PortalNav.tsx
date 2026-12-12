@@ -100,6 +100,8 @@ export default function PortalNav({
       // Admin edits; Junior Admin and Committee Member read.
       ...link(is("ADMIN", "JUNIOR_ADMIN", "COMMITTEE"), "/portal/admin/dues", "Dues"),
       ...link(is("ADMIN", "JUNIOR_ADMIN"), "/portal/admin/events", "Events"),
+      // Who owes, family by family, and the reminder emails. Admin only.
+      ...link(is("ADMIN"), "/portal/admin/balances", "Balances & Reminders"),
       // Anyone else only reaches the raffles with the Raffle Helper permission.
       ...link(is("ADMIN", "JUNIOR_ADMIN") || isRaffleHelper, "/portal/admin/raffles", "50/50 Raffles"),
       ...link(is("ADMIN"), "/portal/admin/receipts", "Receipts"),
