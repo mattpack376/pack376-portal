@@ -14,3 +14,6 @@ export function notFound() {
   error.notFound = true;
   throw error;
 }
+export function unstable_rethrow(error) {
+  if (error && (error.redirect || error.notFound)) throw error;
+}

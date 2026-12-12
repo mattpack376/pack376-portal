@@ -1,6 +1,8 @@
 import { useActionState, useEffect, useRef } from "react";
 import type { AlbumActionState } from "@/lib/actions/albums";
 import { restoreFormEntries } from "@/lib/restoreFormEntries";
+import { shrinkImageForUpload } from "@/lib/shrinkImageForUpload";
+import { unstable_rethrow } from "next/navigation";
 
 type AlbumAction = (previous: AlbumActionState, formData: FormData) => Promise<AlbumActionState>;
 
@@ -19,7 +21,38 @@ export type AlbumFormState = AlbumActionState & {
  */
 export function keepEntriesOnRefusal(action: AlbumAction) {
   return async (_previous: AlbumFormState, formData: FormData): Promise<AlbumFormState> => {
-    const result = await action({}, formData);
+    // Shrink the cover in the browser first, like the event-photo uploader:
+    // a full-size phone photo is over the hosting platform's ~4.5MB request
+    // limit, which was turned away before reaching the server and left the
+    // admin on a black error screen.
+    const cover = formData.get("coverImage");
+    if (cover instanceof File && cover.size > 0) {
+      const shrunk = await shrinkImageForUpload(cover);
+      if (!shrunk) {
+        return {
+          error:
+            "This cover photo couldn't be opened in your browser, and it's too big to send as it is. " +
+            "Save or export it as a JPEG (most phones and computers can) and choose that instead.",
+          entries: formData,
+        };
+      }
+      if (shrunk !== cover) formData.set("coverImage", shrunk);
+    }
+
+    let result: AlbumActionState;
+    try {
+      result = await action({}, formData);
+    } catch (error) {
+      // A save that worked ends in a redirect, thrown: let Next.js handle it.
+      unstable_rethrow(error);
+      // Anything else (a dropped connection, a request turned away) would
+      // otherwise replace the whole page with an error screen.
+      console.error("[albums] saving the album failed", error);
+      return {
+        error: "The album couldn't be saved — check your connection and try again.",
+        entries: formData,
+      };
+    }
     return result.error ? { error: result.error, entries: formData } : result;
   };
 }
