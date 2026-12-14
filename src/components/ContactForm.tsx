@@ -23,7 +23,7 @@ export default function ContactForm() {
     <form onSubmit={handleSubmit}>
       <div className="form-field">
         <label htmlFor="cf-name">Your Name</label>
-        <input type="text" id="cf-name" name="name" required />
+        <input type="text" id="cf-name" name="name" required autoComplete="name" />
       </div>
       <div className="form-field">
         <label htmlFor="cf-scout">Scout&apos;s Name / Grade (if applicable)</label>
@@ -31,7 +31,16 @@ export default function ContactForm() {
       </div>
       <div className="form-field">
         <label htmlFor="cf-email">Email</label>
-        <input type="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} id="cf-email" name="email" required />
+        <input
+          type="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          id="cf-email"
+          name="email"
+          required
+        />
       </div>
       <div className="form-field">
         <label htmlFor="cf-message">Message</label>
@@ -46,6 +55,10 @@ export default function ContactForm() {
       <button type="submit" className="btn btn-primary btn-block">
         Send Message
       </button>
+      {/* For a device with no email app set up, where the button opens nothing. */}
+      <p className="form-note" style={{ marginTop: 12, marginBottom: 0 }}>
+        Nothing opened? Email us directly at <a href={`mailto:${TO}`}>{TO}</a>.
+      </p>
     </form>
   );
 }

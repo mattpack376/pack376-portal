@@ -27,7 +27,10 @@ export default function EnlargeableImage({
     <>
       <button
         type="button"
-        onClick={() => dialogRef.current?.showModal()}
+        onClick={() => {
+          const dialog = dialogRef.current;
+          if (dialog && !dialog.open) dialog.showModal();
+        }}
         aria-label={`Enlarge: ${alt}`}
         aria-haspopup="dialog"
         // maxWidth keeps the thumbnail (and the zoom badge pinned to its corner) inside a
@@ -79,15 +82,21 @@ export default function EnlargeableImage({
         ref={dialogRef}
         className="enlarge-dialog"
         aria-label={alt}
+        // Sized to the picture it shows (plus the card's padding), up to the
+        // screen's width, instead of a fixed 360px that shrank wider flyers.
+        style={{ width: `min(${enlargedWidth + 40}px, 92vw)` }}
         onClick={(e) => {
           if (e.target === dialogRef.current) dialogRef.current?.close();
         }}
       >
+        {/* The padding lives on this inner box, so a tap in the card's margin isn't a tap on the backdrop. */}
+        <div className="enlarge-dialog-body">
         <Image
           src={src}
           alt={alt}
           width={enlargedWidth}
           height={enlargedHeight}
+          className="enlarge-dialog-image"
           style={{ display: "block", width: "100%", height: "auto", borderRadius: 8, ...(fit ? { objectFit: fit } : {}) }}
         />
         <button
@@ -98,6 +107,7 @@ export default function EnlargeableImage({
         >
           Close
         </button>
+        </div>
       </dialog>
     </>
   );

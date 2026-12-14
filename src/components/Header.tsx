@@ -36,6 +36,53 @@ export default function Header({ mainSiteOrigin }: { mainSiteOrigin?: string }) 
   const pathname = rawPathname === "/index" ? "/" : rawPathname;
   const [open, setOpen] = useState(false);
   const navLinksRef = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const close = () => setOpen(false);
+
+  // Close the menu when the page changes however that happened (a link, the
+  // browser's own back), so the iPad/Android tablet side panel never stays
+  // open over the new page.
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
+    if (open) setOpen(false);
+  }
+
+  // Close it when the header switches to its wide, inline layout (a phone or
+  // iPad rotated, a foldable opened, a window widened). The toggle's own
+  // visibility is the test, so this follows the CSS breakpoints.
+  useEffect(() => {
+    if (!open) return;
+    const closeIfInline = () => {
+      const toggle = toggleRef.current;
+      if (toggle && getComputedStyle(toggle).display === "none") setOpen(false);
+    };
+    window.addEventListener("resize", closeIfInline);
+    return () => window.removeEventListener("resize", closeIfInline);
+  }, [open]);
+
+  // While open, a tap anywhere outside the menu (or its button) closes it, and
+  // so does Escape on a keyboard — same as the portal's menu (PortalHeaderNav).
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (navLinksRef.current?.contains(target) || toggleRef.current?.contains(target)) return;
+      setOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      toggleRef.current?.focus();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
 
   // Belt-and-suspenders against the mobile dropdown opening pre-scrolled to
   // its last item instead of the first (a scroll-anchoring quirk some mobile
@@ -64,6 +111,7 @@ export default function Header({ mainSiteOrigin }: { mainSiteOrigin?: string }) 
           </span>
         </div>
         <button
+          ref={toggleRef}
           className="nav-toggle"
           aria-label="Toggle menu"
           aria-expanded={open}
@@ -75,13 +123,13 @@ export default function Header({ mainSiteOrigin }: { mainSiteOrigin?: string }) 
           {NAV_ITEMS.map((link) => {
             if (mainSiteOrigin && !link.external) {
               return (
-                <a key={link.href} href={`${mainSiteOrigin}${link.href}`}>
+                <a key={link.href} href={`${mainSiteOrigin}${link.href}`} onClick={close}>
                   {link.label}
                 </a>
               );
             }
             return link.external ? (
-              <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer">
+              <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer" onClick={close}>
                 {link.label}
               </a>
             ) : (
@@ -89,7 +137,7 @@ export default function Header({ mainSiteOrigin }: { mainSiteOrigin?: string }) 
                 key={link.href}
                 href={link.href}
                 className={pathname === link.href ? "active" : ""}
-                onClick={() => setOpen(false)}
+                onClick={close}
               >
                 {link.label}
               </Link>

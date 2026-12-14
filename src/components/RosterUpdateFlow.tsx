@@ -115,7 +115,7 @@ function RosterPreview({ state }: { state: PreviewState }) {
       {unmatched.length > 0 && (
         <>
           <h4>Not matched — enter these by hand if they belong here ({unmatched.length})</h4>
-          <ul>
+          <ul style={{ paddingLeft: 20 }}>
             {unmatched.map((m) => (
               <li key={m.row.line}>
                 {m.row.firstName} {m.row.lastName} ({m.row.kind === "scout" ? "scout" : "adult"}, line {m.row.line})
@@ -165,43 +165,45 @@ function MatchTable({ title, rows, showChanges }: { title?: string; rows: Roster
           {title} ({rows.length})
         </h4>
       )}
-      <table className="data-table" style={{ marginBottom: 12 }}>
-        <thead>
-          <tr>
-            <th>On the roster</th>
-            <th>In the portal</th>
-            {showChanges && <th>Changes</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((m) => (
-            <tr key={m.row.line}>
-              <td>
-                {m.row.firstName} {m.row.lastName}
-                <span className="attendance-detail">{m.row.kind === "scout" ? "Scout" : "Adult"}</span>
-              </td>
-              <td data-label="In the portal">
-                {/* One block: on phones the cell is a label/value row, and loose children sit side by side. */}
-                <div>
-                  {m.match!.name}
-                  <span className="attendance-detail">Matched by {HOW_LABEL[m.match!.how]}</span>
-                </div>
-              </td>
-              {showChanges && (
-                <td data-label="Changes">
+      <div className="table-scroll" style={{ marginBottom: 12 }}>
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>On the roster</th>
+              <th>In the portal</th>
+              {showChanges && <th>Changes</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((m) => (
+              <tr key={m.row.line}>
+                <td>
+                  {m.row.firstName} {m.row.lastName}
+                  <span className="attendance-detail">{m.row.kind === "scout" ? "Scout" : "Adult"}</span>
+                </td>
+                <td data-label="In the portal">
+                  {/* One block: on phones the cell is a label/value row, and loose children sit side by side. */}
                   <div>
-                    {m.changes.map((c) => (
-                      <span key={c.field} className="attendance-detail">
-                        {FIELD_LABEL[c.field]}: {show(c.from)} → <strong>{show(c.to)}</strong>
-                      </span>
-                    ))}
+                    {m.match!.name}
+                    <span className="attendance-detail">Matched by {HOW_LABEL[m.match!.how]}</span>
                   </div>
                 </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+                {showChanges && (
+                  <td data-label="Changes">
+                    <div>
+                      {m.changes.map((c) => (
+                        <span key={c.field} className="attendance-detail">
+                          {FIELD_LABEL[c.field]}: {show(c.from)} → <strong>{show(c.to)}</strong>
+                        </span>
+                      ))}
+                    </div>
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }

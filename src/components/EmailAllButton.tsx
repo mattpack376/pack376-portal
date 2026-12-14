@@ -1,6 +1,7 @@
 "use client";
 
 import CopyAddressesButton from "@/components/CopyAddressesButton";
+import { mailtoHref } from "@/lib/mailtoHref";
 
 const ALWAYS_CC = ["pack376.brooklyn@gmail.com", "matt.pack376@gmail.com"];
 
@@ -28,7 +29,7 @@ export default function EmailAllButton({ emails, label }: { emails: (string | nu
     return <span style={{ fontSize: 14, color: "var(--ink-soft)" }}>No email addresses on file yet.</span>;
   }
 
-  const mailto = `mailto:?to=${encodeURIComponent(unique.join(","))}&cc=${encodeURIComponent(ALWAYS_CC.join(","))}`;
+  const mailto = mailtoHref(unique, ALWAYS_CC);
 
   return (
     <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>

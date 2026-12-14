@@ -38,7 +38,10 @@ export default function AdventureDatesDialog({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    dialogRef.current?.showModal();
+    // React's dev double-run (and a fast remount) can find it already open;
+    // showModal() on an open dialog throws.
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
   }, []);
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -72,6 +75,11 @@ export default function AdventureDatesDialog({
       onClose={() => {
         if (!savedRef.current) onCancel();
       }}
+      // A tap on the dimmed backdrop cancels, like Esc. The padding is on the
+      // form inside, so a tap in the card's own margin isn't the backdrop.
+      onClick={(e) => {
+        if (e.target === dialogRef.current) dialogRef.current?.close();
+      }}
     >
       <form onSubmit={handleSubmit}>
         <div className="eyebrow">{scoutName}</div>
@@ -83,7 +91,6 @@ export default function AdventureDatesDialog({
             id="adv-completed-date"
             type="date"
             required
-            autoFocus
             max={todayDateOnlyString()}
             value={completedDate}
             onChange={(e) => {

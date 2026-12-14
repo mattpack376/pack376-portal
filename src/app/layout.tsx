@@ -36,6 +36,9 @@ export const viewport: Viewport = {
   // that area (env(safe-area-inset-*)), so the headers can pad out of it —
   // see .site-header / .portal-header in globals.css.
   viewportFit: "cover",
+  // Light-only design: tells forced-dark Android browsers not to invert
+  // form controls and cards (emits <meta name="color-scheme" content="light">).
+  colorScheme: "light",
 };
 
 export default function RootLayout({

@@ -23,19 +23,35 @@ export default function SignaturePad({
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const drawing = useRef(false);
+  // The one pointer drawing right now. A second finger, or a palm resting on
+  // an iPad while a stylus signs, is ignored instead of drawing a jagged line
+  // between the two.
+  const activePointer = useRef<number | null>(null);
+  const moved = useRef(false);
   const last = useRef<{ x: number; y: number } | null>(null);
-  const [hasInk, setHasInk] = useState(false);
+  const inkRef = useRef(false);
+  const [hasInk, setHasInkState] = useState(false);
+  const [wasCleared, setWasCleared] = useState(false);
 
-  // Size the drawing surface to the box once it's on screen. Resizing later
-  // (rotating a phone) clears it, as any canvas resize does, so the pad is
-  // emptied with it rather than keeping a stretched copy.
+  function setHasInk(value: boolean) {
+    inkRef.current = value;
+    setHasInkState(value);
+  }
+
+  // Size the drawing surface to the box once it's on screen. A real resize
+  // later (rotating a phone, a foldable opening) clears it, as any canvas
+  // resize does, so the pad is emptied with it rather than keeping a
+  // stretched copy — and says so. Tiny width changes (a scrollbar showing,
+  // the browser's toolbar settling: 2px or less) are ignored, so they can't
+  // wipe a signature, and nothing is resized in the middle of a stroke.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    let fittedWidth = 0;
     const fit = () => {
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
       const { width, height } = canvas.getBoundingClientRect();
+      fittedWidth = width;
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
       const ctx = canvas.getContext("2d");
@@ -46,13 +62,15 @@ export default function SignaturePad({
       ctx.lineJoin = "round";
       ctx.strokeStyle = "#111";
       if (inputRef.current) inputRef.current.value = "";
+      if (inkRef.current) setWasCleared(true);
       setHasInk(false);
     };
     fit();
     const observer = new ResizeObserver(() => {
       const { width } = canvas.getBoundingClientRect();
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
-      if (Math.round(width * ratio) !== canvas.width) fit();
+      if (Math.abs(width - fittedWidth) <= 2) return;
+      if (activePointer.current !== null) return; // mid-stroke: refit on the next change
+      fit();
     });
     observer.observe(canvas);
     return () => observer.disconnect();
@@ -64,9 +82,17 @@ export default function SignaturePad({
   }
 
   function start(e: React.PointerEvent<HTMLCanvasElement>) {
+    if (activePointer.current !== null || !e.isPrimary) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return; // right/middle click
     e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    drawing.current = true;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Some browsers refuse capture for a pointer that's already gone; drawing still works.
+    }
+    activePointer.current = e.pointerId;
+    moved.current = false;
+    setWasCleared(false);
     last.current = point(e);
     // A tap leaves a dot.
     const ctx = e.currentTarget.getContext("2d");
@@ -79,7 +105,7 @@ export default function SignaturePad({
   }
 
   function move(e: React.PointerEvent<HTMLCanvasElement>) {
-    if (!drawing.current || !last.current) return;
+    if (e.pointerId !== activePointer.current || !last.current) return;
     e.preventDefault();
     const ctx = e.currentTarget.getContext("2d");
     if (!ctx) return;
@@ -89,16 +115,28 @@ export default function SignaturePad({
     ctx.lineTo(next.x, next.y);
     ctx.stroke();
     last.current = next;
+    moved.current = true;
   }
 
-  function end(e: React.PointerEvent<HTMLCanvasElement>) {
-    if (!drawing.current) return;
-    drawing.current = false;
+  function finish(e: React.PointerEvent<HTMLCanvasElement>, cancelled: boolean) {
+    if (e.pointerId !== activePointer.current) return;
+    activePointer.current = null;
     last.current = null;
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // Already released.
+    }
+    // The browser took the touch over (a scroll, a system gesture) before
+    // anything was really drawn: take the stray dot back off a blank pad
+    // rather than counting it as a signature.
+    if (cancelled && !moved.current && !inkRef.current) {
+      clear();
+      return;
+    }
     if (inputRef.current) inputRef.current.value = e.currentTarget.toDataURL("image/png");
     setHasInk(true);
   }
-
   function clear() {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
@@ -123,14 +161,19 @@ export default function SignaturePad({
         tabIndex={0}
         onPointerDown={start}
         onPointerMove={move}
-        onPointerUp={end}
-        onPointerCancel={end}
-        onPointerLeave={end}
+        onPointerUp={(e) => finish(e, false)}
+        onPointerCancel={(e) => finish(e, true)}
+        onPointerLeave={(e) => finish(e, false)}
+        onContextMenu={(e) => e.preventDefault()}
       />
       <input ref={inputRef} type="hidden" name={name} defaultValue="" />
       <div className="signature-pad-row">
         <span className="form-note" style={{ margin: 0 }}>
-          {hasInk ? "Signed above." : "Sign above with your finger (or mouse)."}
+          {hasInk
+            ? "Signed above."
+            : wasCleared
+              ? "The screen changed size, so the box was cleared. Please sign again."
+              : "Sign above with your finger (or mouse)."}
         </span>
         <button type="button" className="btn btn-quiet btn-small" onClick={clear} disabled={!hasInk}>
           Clear

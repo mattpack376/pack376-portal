@@ -83,7 +83,7 @@ export default function BuyersTab({
           <p>No boxes sold yet.</p>
         </div>
       ) : (
-        <table className="data-table has-popovers" style={{ marginBottom: 12 }}>
+        <table className="data-table has-popovers cards-md" style={{ marginBottom: 12 }}>
           <thead>
             <tr>
               <th>Buyer</th>

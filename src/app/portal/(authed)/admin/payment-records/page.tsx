@@ -137,8 +137,8 @@ export default async function PaymentRecordsPage({
         </div>
       ) : (
         // No .table-scroll wrapper: it would clip the Record Outcome popover.
-        // Below 640px the rows stack into cards (data-label) anyway.
-        <table className="data-table has-popovers">
+        // Below 900px the rows stack into cards (data-label, cards-md) anyway.
+        <table className="data-table has-popovers cards-md">
           <thead>
             <tr>
               <th>Paid for</th>
@@ -187,41 +187,42 @@ export default async function PaymentRecordsPage({
                   </td>
                   <td data-label="Paid on">{day(r.paidOn)}</td>
                   <td data-label="Deleted">
-                    <div>{r.deletionReason}</div>
-                    <div className="form-note" style={{ marginTop: 2 }}>
-                      {when(r.deletedAt)}
-                      {r.deletedByName && <> by {r.deletedByName}</>}
-                    </div>
-                    {r.capturedBy === "database" && (
-                      <div
-                        className="form-note"
-                        style={{ marginTop: 2 }}
-                        title="The delete didn't copy this payment itself, so the database's safety net saved it with what the payment row alone knew."
-                      >
-                        Saved by safety net — some details may be missing.
+                    <div style={{ minWidth: 0 }}>
+                      <div>{r.deletionReason}</div>
+                      <div className="form-note" style={{ marginTop: 2 }}>
+                        {when(r.deletedAt)}
+                        {r.deletedByName && <> by {r.deletedByName}</>}
                       </div>
-                    )}
+                      {r.capturedBy === "database" && (
+                        <div className="form-note" style={{ marginTop: 2 }}>
+                          Saved by safety net — some details may be missing. The delete didn&apos;t copy this payment
+                          itself, so the database&apos;s safety net saved it with what the payment row alone knew.
+                        </div>
+                      )}
+                    </div>
                   </td>
                   <td data-label="Outcome">
-                    <span className={`badge-pill ${PAYMENT_RECORD_STATUS_BADGES[r.status]}`}>
-                      {PAYMENT_RECORD_STATUS_LABELS[r.status]}
-                    </span>
-                    {r.status === "REFUNDED" && r.refundedCents !== null && (
-                      <div style={{ marginTop: 4 }}>
-                        {formatCents(r.refundedCents)} on {day(r.refundedOn)}
-                      </div>
-                    )}
-                    {r.resolutionNote && (
-                      <div className="form-note" style={{ marginTop: 2, whiteSpace: "pre-line" }}>
-                        {r.resolutionNote}
-                      </div>
-                    )}
-                    {r.resolvedAt && (
-                      <div className="form-note" style={{ marginTop: 2 }}>
-                        Updated {when(r.resolvedAt)}
-                        {r.resolvedByName && <> by {r.resolvedByName}</>}
-                      </div>
-                    )}
+                    <div style={{ minWidth: 0 }}>
+                      <span className={`badge-pill ${PAYMENT_RECORD_STATUS_BADGES[r.status]}`}>
+                        {PAYMENT_RECORD_STATUS_LABELS[r.status]}
+                      </span>
+                      {r.status === "REFUNDED" && r.refundedCents !== null && (
+                        <div style={{ marginTop: 4 }}>
+                          {formatCents(r.refundedCents)} on {day(r.refundedOn)}
+                        </div>
+                      )}
+                      {r.resolutionNote && (
+                        <div className="form-note" style={{ marginTop: 2, whiteSpace: "pre-line" }}>
+                          {r.resolutionNote}
+                        </div>
+                      )}
+                      {r.resolvedAt && (
+                        <div className="form-note" style={{ marginTop: 2 }}>
+                          Updated {when(r.resolvedAt)}
+                          {r.resolvedByName && <> by {r.resolvedByName}</>}
+                        </div>
+                      )}
+                    </div>
                   </td>
                   <td className="actions">
                     {/* Keyed by the fingerprint so a saved outcome remounts the form with its new defaults. */}

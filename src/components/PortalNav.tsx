@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Role } from "@/generated/prisma/enums";
 import { TRIP_SITES } from "@/lib/tripSites";
 
@@ -162,18 +162,38 @@ export default function PortalNav({
   // open, so the usual case costs no listeners.
   useEffect(() => {
     if (!openGroup) return;
-    const onPointerDown = (e: MouseEvent) => {
+    // pointerdown, not mousedown: a tap on iPad/iPhone or a touch laptop
+    // doesn't always fire mousedown on the page behind.
+    const onPointerDown = (e: PointerEvent) => {
       if (navRef.current && !navRef.current.contains(e.target as Node)) setOpenGroup(null);
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpenGroup(null);
     };
-    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
     return () => {
-      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
+  }, [openGroup]);
+
+  // A menu under one of the right-hand groups (Alerts & Notifications,
+  // Audits) can run past the screen's right edge on narrower desktops and
+  // iPads in landscape: line it up with its button's right edge instead.
+  // Measured after it opens, from its left-aligned position; the class is
+  // React's to set, so this only touches inline left/right.
+  useLayoutEffect(() => {
+    const menu = navRef.current?.querySelector<HTMLElement>(".portal-nav-group.open .portal-nav-menu");
+    if (!menu) return;
+    menu.style.left = "";
+    menu.style.right = "";
+    if (getComputedStyle(menu).position !== "absolute") return; // phone menu: plain sections
+    const rect = menu.getBoundingClientRect();
+    if (rect.right > document.documentElement.clientWidth - 8) {
+      menu.style.left = "auto";
+      menu.style.right = "0";
+    }
   }, [openGroup]);
 
   const handleNavigate = () => {

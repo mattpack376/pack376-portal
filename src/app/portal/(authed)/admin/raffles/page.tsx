@@ -51,7 +51,7 @@ export default async function AdminRafflesPage() {
         </div>
       ) : (
         <div className="table-scroll" style={{ marginBottom: 32 }}>
-          <table className="data-table">
+          <table className="data-table cards-md">
             <thead>
               <tr>
                 <th>Raffle</th>
@@ -99,7 +99,7 @@ export default async function AdminRafflesPage() {
       ) : (
         <>
           <div className="table-scroll">
-            <table className="data-table">
+            <table className="data-table cards-md">
               <thead>
                 <tr>
                   <th>Raffle</th>
@@ -197,40 +197,42 @@ export default async function AdminRafflesPage() {
                 <strong>No helpers yet.</strong>
               </p>
             ) : (
-              <table className="data-table" style={{ marginBottom: 20, boxShadow: "none", border: "1.5px solid var(--cream-dark)" }}>
-                <thead>
-                  <tr>
-                    <th>Helper</th>
-                    <th>Login</th>
-                    <th>Level</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {helpers.map((user) => (
-                    <tr key={user.id}>
-                      <td>{user.displayName}</td>
-                      <td data-label="Login">{user.username}</td>
-                      <td data-label="Level">
-                        <span className={`badge-pill ${ROLE_BADGE_CLASSES[user.role]}`}>{ROLE_LABELS[user.role]}</span>
-                      </td>
-                      <td className="actions">
-                        <ActionForm action={setRaffleHelperAction}>
-                          <input type="hidden" name="userId" value={user.id} />
-                          <input type="hidden" name="enabled" value="false" />
-                          <ConfirmSubmitButton
-                            className="btn btn-danger btn-small"
-                            pendingLabel="Removing…"
-                            message={`Stop ${user.displayName} from helping with raffles? Their login and everything else they can do stays the same.`}
-                          >
-                            Remove
-                          </ConfirmSubmitButton>
-                        </ActionForm>
-                      </td>
+              <div className="table-scroll" style={{ marginBottom: 20 }}>
+                <table className="data-table table-outlined">
+                  <thead>
+                    <tr>
+                      <th>Helper</th>
+                      <th>Login</th>
+                      <th>Level</th>
+                      <th></th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {helpers.map((user) => (
+                      <tr key={user.id}>
+                        <td>{user.displayName}</td>
+                        <td data-label="Login">{user.username}</td>
+                        <td data-label="Level">
+                          <span className={`badge-pill ${ROLE_BADGE_CLASSES[user.role]}`}>{ROLE_LABELS[user.role]}</span>
+                        </td>
+                        <td className="actions">
+                          <ActionForm action={setRaffleHelperAction}>
+                            <input type="hidden" name="userId" value={user.id} />
+                            <input type="hidden" name="enabled" value="false" />
+                            <ConfirmSubmitButton
+                              className="btn btn-danger btn-small"
+                              pendingLabel="Removing…"
+                              message={`Stop ${user.displayName} from helping with raffles? Their login and everything else they can do stays the same.`}
+                            >
+                              Remove
+                            </ConfirmSubmitButton>
+                          </ActionForm>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
             {notHelpers.length === 0 ? (
               <p className="form-note">Every login that can be a helper already is one.</p>

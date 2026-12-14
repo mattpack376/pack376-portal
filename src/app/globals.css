@@ -1,6 +1,10 @@
 /* Pack 376 — Coney Island x Cub Scout theme */
 
 :root {
+  /* The site is designed light-only. Without this, forced-dark browsers
+     (Samsung Internet, Opera, Android Chrome's auto-dark) restyle form
+     controls and cards on their own. */
+  color-scheme: light;
   --scout-blue: #003f87;
   --scout-blue-dark: #00285c;
   --scout-blue-light: #1e5fae;
@@ -43,10 +47,10 @@ body {
    * The viewport is viewport-fit=cover (see layout.tsx) so the blue header
    * can run up behind the status bar when the portal is saved to an iPhone
    * home screen. That also lets the page run under a sideways iPhone's
-   * notch; these insets keep content out of it, and are 0 everywhere else.
+   * notch. The side insets that keep content out of it sit on the inner
+   * containers (see "Safe-area side insets" near the end), not here, so the
+   * header, hero, banners and footer still paint edge to edge.
    */
-  padding-left: env(safe-area-inset-left);
-  padding-right: env(safe-area-inset-right);
 }
 img, svg { max-width: 100%; display: block; }
 a { color: inherit; text-decoration: none; }
@@ -152,7 +156,9 @@ section { padding: 64px 0; }
 /* Android only (FileExportButton): an export button with "Save to phone instead" under it. */
 .export-save-wrap { display: inline-flex; flex-direction: column; align-items: flex-start; }
 /* Its row-mates keep their own height instead of stretching to the button + link (an 88px "Manage List" beside it). */
-:has(> .export-save-wrap) { align-items: flex-start; }
+/* !important: most of these rows set an inline alignItems: "center", which only an !important rule outranks. */
+:has(> .export-save-wrap) { align-items: flex-start !important; }
+button.export-save-link { background: none; border: 0; padding: 0; cursor: pointer; font-family: inherit; text-align: left; }
 .export-save-link {
   display: inline-flex;
   align-items: center;
@@ -561,7 +567,10 @@ section { padding: 64px 0; }
   border: 2px solid transparent;
   transition: transform 0.15s ease, border-color 0.15s ease;
 }
-.rank-badge-card:hover { transform: translateY(-4px); border-color: var(--scout-gold); }
+/* Mouse only: on a touch screen :hover sticks after a tap, leaving the card lifted. */
+@media (hover: hover) {
+  .rank-badge-card:hover { transform: translateY(-4px); border-color: var(--scout-gold); }
+}
 .rank-star {
   width: 64px;
   height: 64px;
@@ -1097,10 +1106,12 @@ section { padding: 64px 0; }
   box-shadow: 0 10px 22px rgba(131, 58, 180, 0.22);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
-.instagram-home-button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 14px 28px rgba(131, 58, 180, 0.28);
-  color: var(--white);
+@media (hover: hover) {
+  .instagram-home-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 28px rgba(131, 58, 180, 0.28);
+    color: var(--white);
+  }
 }
 @media (max-width: 700px) {
   .instagram-home-card { grid-template-columns: 1fr; text-align: center; }
@@ -1205,10 +1216,12 @@ section { padding: 64px 0; }
   font-size: 14px;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
-.footer-instagram:hover {
-  color: var(--white) !important;
-  transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(238, 42, 123, 0.4);
+@media (hover: hover) {
+  .footer-instagram:hover {
+    color: var(--white) !important;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(238, 42, 123, 0.4);
+  }
 }
 .footer-bottom {
   text-align: center;
@@ -2014,7 +2027,9 @@ details[open] > .event-toggle::before { transform: rotate(90deg); }
 .album-tile-body a.link { color: var(--scout-blue); font-weight: 700; font-size: 14px; }
 .album-tile-body .link { color: var(--scout-blue); font-weight: 700; font-size: 14px; }
 .album-tile-link { display: block; color: inherit; text-decoration: none; transition: transform 0.15s ease, box-shadow 0.15s ease; }
-.album-tile-link:hover { transform: translateY(-3px); box-shadow: var(--shadow-pop); }
+@media (hover: hover) {
+  .album-tile-link:hover { transform: translateY(-3px); box-shadow: var(--shadow-pop); }
+}
 .album-tile-link:focus-visible { outline: 3px solid var(--scout-gold); outline-offset: 3px; }
 
 /* ---------- Event photos: public album page ---------- */
@@ -2049,11 +2064,17 @@ details[open] > .event-toggle::before { transform: rotate(90deg); }
 .photo-lightbox {
   position: fixed; inset: 0; z-index: 1000; background: rgba(0, 0, 0, 0.92);
   display: flex; align-items: center; justify-content: center;
-  padding: max(56px, env(safe-area-inset-top)) 16px max(56px, env(safe-area-inset-bottom));
+  /* Room for the controls above and below the photo, clear of the notch,
+     Dynamic Island and home indicator in either orientation. */
+  padding: calc(56px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  /* Keep a drag on the viewer from scrolling the page behind it (iOS);
+     pinching to zoom into the photo still works. */
+  overscroll-behavior: contain;
+  touch-action: pinch-zoom;
 }
 .photo-lightbox-frame { position: relative; max-width: 100%; max-height: 100%; display: flex; }
-.photo-lightbox-frame img { max-width: 100%; max-height: calc(100vh - 112px); max-height: calc(100dvh - 112px); width: auto; height: auto; object-fit: contain; border-radius: 6px; }
-.photo-lightbox-count { position: absolute; top: max(16px, env(safe-area-inset-top)); left: 20px; color: #fff; font-family: var(--font-display); font-weight: 700; font-size: 15px; }
+.photo-lightbox-frame img { max-width: 100%; max-height: calc(100vh - 120px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); max-height: calc(100dvh - 120px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); width: auto; height: auto; object-fit: contain; border-radius: 6px; }
+.photo-lightbox-count { position: absolute; top: calc(16px + env(safe-area-inset-top)); left: calc(20px + env(safe-area-inset-left)); color: #fff; font-family: var(--font-display); font-weight: 700; font-size: 15px; }
 .photo-lightbox button {
   position: absolute; border: 0; background: rgba(255, 255, 255, 0.14); color: #fff; cursor: pointer;
   width: 48px; height: 48px; border-radius: 50%; font-size: 30px; line-height: 1;
@@ -2061,12 +2082,12 @@ details[open] > .event-toggle::before { transform: rotate(90deg); }
 }
 .photo-lightbox button:hover { background: rgba(255, 255, 255, 0.28); }
 .photo-lightbox button:focus-visible { outline: 3px solid var(--scout-gold); outline-offset: 2px; }
-.photo-lightbox-close { top: max(8px, env(safe-area-inset-top)); right: 12px; }
-.photo-lightbox-prev { left: 12px; top: 50%; transform: translateY(-50%); }
-.photo-lightbox-next { right: 12px; top: 50%; transform: translateY(-50%); }
+.photo-lightbox-close { top: calc(4px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); }
+.photo-lightbox-prev { left: calc(12px + env(safe-area-inset-left)); top: 50%; transform: translateY(-50%); }
+.photo-lightbox-next { right: calc(12px + env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); }
 @media (max-width: 640px) {
   .protected-photo-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .photo-lightbox-prev, .photo-lightbox-next { top: auto; bottom: max(8px, env(safe-area-inset-bottom)); transform: none; }
+  .photo-lightbox-prev, .photo-lightbox-next { top: auto; bottom: calc(8px + env(safe-area-inset-bottom)); transform: none; }
 }
 @media print {
   .protected-photos, .photo-lightbox { display: none !important; }
@@ -2308,35 +2329,42 @@ details[open] > .roster-summary { margin-bottom: 14px; }
    the tooltip text (see formatAuditTooltip in src/lib/auditTooltip.ts). Pure CSS so
    it works the same whether the element is server- or client-rendered. */
 .audit-hover { position: relative; }
-.audit-hover[data-audit]:hover::after {
-  content: attr(data-audit);
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  margin-bottom: 8px;
-  background: var(--ink);
-  color: var(--white);
-  padding: 6px 12px;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  box-shadow: var(--shadow-pop);
-  z-index: 30;
-  pointer-events: none;
-}
-.audit-hover[data-audit]:hover::before {
-  content: "";
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  margin-bottom: 2px;
-  border: 5px solid transparent;
-  border-top-color: var(--ink);
-  z-index: 30;
-  pointer-events: none;
+/* Mouse only: a tap on a touch screen left the tooltip stuck open over the row
+   (and a long one ran off the side of the screen). */
+@media (hover: hover) and (pointer: fine) {
+  .audit-hover[data-audit]:hover::after {
+    content: attr(data-audit);
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    margin-bottom: 8px;
+    background: var(--ink);
+    color: var(--white);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    width: max-content;
+    max-width: min(360px, 90vw);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    box-shadow: var(--shadow-pop);
+    z-index: 30;
+    pointer-events: none;
+  }
+  .audit-hover[data-audit]:hover::before {
+    content: "";
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    margin-bottom: 2px;
+    border: 5px solid transparent;
+    border-top-color: var(--ink);
+    z-index: 30;
+    pointer-events: none;
+  }
 }
 
 /*
@@ -2731,13 +2759,19 @@ details[open] > .roster-summary { margin-bottom: 14px; }
   margin: auto;
   border: none;
   border-radius: 12px;
-  padding: 20px;
+  /* Padding is on .enlarge-dialog-body, so only the backdrop is outside it. */
+  padding: 0;
   background: var(--white);
   width: min(360px, 90vw);
   max-height: 90vh;
-  max-height: 90dvh;
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
 }
+.enlarge-dialog-body { padding: 20px; }
+/* A tall flyer fits on the screen with its Close button still in view. */
+.enlarge-dialog-image { max-height: calc(100dvh - 140px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); object-fit: contain; }
 .enlarge-dialog::backdrop {
   background: rgba(0, 0, 0, 0.6);
 }
@@ -2752,7 +2786,9 @@ details[open] > .roster-summary { margin-bottom: 14px; }
   background: var(--white);
   width: min(400px, 90vw);
   max-height: 90vh;
-  max-height: 90dvh;
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   text-align: center;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
 }
@@ -2792,13 +2828,18 @@ details[open] > .roster-summary { margin-bottom: 14px; }
   margin: auto;
   border: none;
   border-radius: 12px;
-  padding: 24px;
+  /* Padding is on the form inside, so a tap on the backdrop is the only tap
+     outside it (see the dialogs' onClick). */
+  padding: 0;
   background: var(--white);
   width: min(380px, 92vw);
   max-height: 90vh;
-  max-height: 90dvh;
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
 }
+.dates-dialog > form { padding: 24px; }
 .dates-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 .dates-dialog h3 { font-size: 18px; margin-bottom: 16px; }
 .dates-dialog .form-error { margin-bottom: 12px; }
@@ -3216,7 +3257,7 @@ button.raffle-box:focus-visible { outline: 3px solid var(--scout-blue-light); ou
 
 /* Edit popovers at tablet / landscape-phone widths: the phone bottom-sheet treatment (the
    right-aligned box ran off the left edge when its trigger sat near the left). */
-@media screen and (min-width: 641px) and (max-width: 1100px) {
+@media screen and (min-width: 641px) and (max-width: 1100px), screen and (min-width: 641px) and (pointer: coarse) {
   .edit-popover > form {
     position: fixed;
     top: auto;
@@ -3507,9 +3548,12 @@ button.raffle-box:focus-visible { outline: 3px solid var(--scout-blue-light); ou
   /* min-width so the break-anywhere column can't be crushed to a few letters per line by its neighbours. */
   .data-table td.cell-wrap { overflow-wrap: anywhere; min-width: 6.5em; }
 }
+/* Row layout on every screen (desktop too: the checkbox sat above the den name / "Archived" text there);
+   only the 44px-row padding is touch/narrow-only. */
+label.adventure-check-item { flex-direction: row; align-items: center; gap: 10px; cursor: pointer; }
+label.adventure-check-item input { align-self: center; margin-top: 0; }
 @media screen and (max-width: 820px), screen and (pointer: coarse) {
-  label.adventure-check-item { flex-direction: row; align-items: center; gap: 10px; padding: 0 10px; cursor: pointer; }
-  label.adventure-check-item input { align-self: center; margin-top: 0; }
+  label.adventure-check-item { padding: 0 10px; }
 }
 /* new-users (repair): the Staff Accounts Den cell needs a little room at tablet width, but 7.5em (nowrap-cell) pushed the
    seven-column table wider than a 768px screen and cut "Reset Password" off. A smaller floor keeps the button visible. */
@@ -3641,7 +3685,9 @@ html { -webkit-tap-highlight-color: transparent; }
   color: var(--ink);
   text-decoration: none;
 }
-.aa-metric:hover { box-shadow: var(--shadow-pop); }
+@media (hover: hover) {
+  .aa-metric:hover { box-shadow: var(--shadow-pop); }
+}
 .aa-metric-review { border-top-color: var(--scout-gold-dark); }
 .aa-metric-flags { border-top-color: var(--carnival-red); }
 .aa-metric-ready { border-top-color: var(--money-green); }
@@ -3722,7 +3768,7 @@ html { -webkit-tap-highlight-color: transparent; }
 .pa-den { margin-bottom: 24px; padding: 0; }
 .pa-den-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 12px; }
 .pa-den-head h3 { margin: 0; margin-right: auto; font-size: 18px; }
-.pa-scout-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.pa-scout-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }
 .pa-scout { padding: 14px 16px; }
 .pa-scout > .pa-group-check { font-size: 16px; }
 .pa-items { list-style: none; margin: 8px 0 0; padding: 0; }
@@ -4146,6 +4192,11 @@ details[open] > .quick-entry-summary::before { transform: rotate(90deg); }
   border-radius: 12px;
   touch-action: none;
   cursor: crosshair;
+  /* A long press while signing mustn't select text or bring up iOS's
+     callout menu (Save Image / Copy) over the box. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 .signature-pad-canvas.invalid { border-color: var(--carnival-red); }
 .signature-pad-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; }
@@ -4244,3 +4295,177 @@ details[open] > .quick-entry-summary::before { transform: rotate(90deg); }
   max-height: 420px;
   overflow: auto;
 }
+
+/*
+ * Safe-area side insets (2026-12). On a sideways notched iPhone the page runs
+ * under the notch/Dynamic Island (viewport-fit=cover). Insetting the content
+ * containers rather than <body> keeps the full-bleed bands (headers, hero,
+ * banners, CTA, footer) painted to the screen edges with no cream stripes.
+ * Notched iPhones are 693px+ wide sideways and have no side insets upright,
+ * so only the 641px+ paddings need the max(); env() is 0 everywhere else.
+ */
+@media (min-width: 641px) {
+  .container,
+  .nav-row,
+  .portal-header-row,
+  .portal-main,
+  .portal-footer,
+  .footer-grid,
+  .footer-bottom,
+  .page-hero,
+  .cta-banner {
+    padding-left: max(24px, env(safe-area-inset-left));
+    padding-right: max(24px, env(safe-area-inset-right));
+  }
+  .site-banner {
+    padding-left: max(20px, env(safe-area-inset-left));
+    padding-right: max(20px, env(safe-area-inset-right));
+  }
+}
+@media print {
+  .portal-main { padding-left: 0; padding-right: 0; }
+}
+
+/* Device compatibility pass 2026-12 — layout */
+
+/* A button-only field in a .form-row (Apply, Clear, Mark … Entered): sized by its
+   button rather than the row's 160px field floor, which squeezed a wide label
+   into its neighbor on desktop. A label too long for a narrow phone wraps. */
+.form-row > .form-field.form-field-auto { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.form-field-auto > .btn { max-width: 100%; white-space: normal; text-align: center; }
+
+/* A dropdown inside a table cell that has become a label/value card row: it
+   takes the room beside the label instead of pushing past the card. */
+@media screen and (max-width: 640px) {
+  .data-table td[data-label] > select { flex: 1 1 0; min-width: 0; max-width: 100%; }
+}
+@media screen and (min-width: 641px) and (max-width: 900px) {
+  .data-table.cards-md td[data-label] > select { flex: 1 1 0; min-width: 0; max-width: 100%; }
+}
+
+/* A table inside a white card: an outline instead of a second shadow (raffle
+   helpers). Phones turn it into cards, which carry their own outline. */
+.data-table.table-outlined { box-shadow: none; border: 1.5px solid var(--cream-dark); }
+@media screen and (max-width: 640px) {
+  .data-table.table-outlined { border: none; }
+}
+
+/* Printable contact lists on a phone screen: scroll the table sideways inside
+   its own box rather than crushing four columns into 320px. Print is untouched
+   (full page width, and no scroll box to stop the table breaking across pages). */
+@media screen and (max-width: 640px) {
+  .print-roster-table { min-width: 600px; }
+  /* Outranks the phone rule that lets .table-scroll overflow (that one is for card tables). */
+  .table-scroll:has(> .print-roster-table) { overflow-x: auto; }
+}
+@media print {
+  .table-scroll:has(> .print-roster-table) { overflow: visible; }
+  .print-roster-table { width: 100%; min-width: 0; }
+}
+
+/* Attendance & Dues report: the den count now sits inside the sticky den name
+   (it slid under it before); keep its own quieter type. The totals row's sticky
+   label stays above the cells that scroll under it. */
+.adr-table tr.adr-group span em { font-family: var(--font-body, inherit); font-weight: 400; }
+.adr-table tr.adr-totals th { z-index: 1; }
+
+/* Collapsible roster headers: a long title or badge wraps instead of running
+   past a phone's edge; the title keeps a little room beside its ▸ marker. */
+.roster-summary { flex-wrap: wrap; row-gap: 4px; }
+.roster-summary h3 { flex: 1 1 6em; min-width: 0; }
+
+/* Trip sign-up sidebar (TripPublicView): pinned 146px down, a form taller than
+   the rest of the window kept its Register button below the fold until the
+   whole page was scrolled. Cap it to the window and let it scroll inside; the
+   padding/negative margin keep the card's shadow from being clipped. */
+@media (min-width: 901px) {
+  .sticky-sidebar {
+    max-height: calc(100vh - 146px);
+    max-height: calc(100dvh - 146px);
+    overflow-y: auto;
+    padding: 0 18px 24px;
+    margin: 0 -18px;
+  }
+}
+
+/* Scoutbook Plus Sync filter: "Only missing Scouter ID#" wraps on a narrow phone. */
+@media (max-width: 640px) {
+  .sb-missing-filter .pa-group-check { white-space: normal; }
+  .form-row > .form-field.sb-missing-filter { min-width: 0; max-width: 100%; }
+}
+
+/* Public header on a 320-360px phone: the same slimmer brand as .portal-header-row,
+   so the logo, name and menu button share one row. */
+@media screen and (max-width: 360px) {
+  .nav-row { padding-left: 16px; padding-right: 16px; gap: 8px; }
+  .nav-row .brand { min-width: 0; gap: 8px; }
+  .nav-row .brand-badge { width: 48px; height: 48px; }
+  .nav-row .brand-text { min-width: 0; }
+  .nav-row .brand-text .pack-name { font-size: 19px; }
+  .nav-row .brand-text .pack-sub { font-size: 11px; letter-spacing: 0.08em; }
+  .nav-toggle { flex-shrink: 0; }
+}
+
+/* Homepage Instagram card, now inside a .container: less inner padding on a phone. */
+@media (max-width: 480px) {
+  .instagram-home-card { padding: 24px 18px; gap: 18px; }
+}
+
+/* Plain text links. The base `a` rule inherits color with no underline, so these
+   read as ordinary text. Call-to-action links designed without an underline
+   (resource cards, photo albums) keep that look. */
+.link { color: var(--scout-blue); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.resource-card a.link,
+.album-tile-body .link,
+.album-back-link .link { text-decoration: none; }
+.form-note a:not([class]) { color: var(--scout-blue); text-decoration: underline; text-underline-offset: 2px; }
+.roster-scout a { color: var(--scout-blue); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+/* Finger-sized links on touch screens; mouse layouts are unchanged. */
+@media (pointer: coarse) {
+  a.link,
+  .album-back-link .link,
+  .contact-method a,
+  .roster-scout a,
+  .form-note a { display: inline-flex; align-items: center; min-height: 44px; }
+}
+
+/* Transcript "Requirements (n)" expander: a visible ▸/▾ and link color, since
+   inline-flex drops the browser's own disclosure triangle. */
+.transcript-req-toggle { list-style: none; gap: 4px; color: var(--scout-blue); font-weight: 600; }
+.transcript-req-toggle::-webkit-details-marker { display: none; }
+.transcript-req-toggle::before { content: "▸"; display: inline-block; width: 12px; transition: transform 0.15s ease; }
+details[open] > .transcript-req-toggle::before { transform: rotate(90deg); }
+
+/* Why a button is greyed out, shown beside it (touch screens never show a title tooltip). */
+.disabled-reason { font-size: 12.5px; line-height: 1.3; color: var(--ink-soft); align-self: center; }
+.advancement-apply-row .award-all-button:has(+ .advancement-disabled-note) { margin-right: 0; }
+.advancement-apply-row .advancement-disabled-note { margin-right: auto; }
+
+/* End device compatibility pass 2026-12 — layout */
+
+/*
+ * Device compatibility pass 2026-12 — behavior fixes.
+ */
+/* Advancement Audits: where the table becomes cards (<= 900px) its header —
+   and the select-all box in it — is hidden, so the bulk card carries one. */
+.aa-select-all-bulk { display: none; gap: 10px; margin: 0 0 12px; font-weight: 700; color: var(--scout-blue-dark); }
+@media screen and (max-width: 900px) {
+  label.aa-select-all-bulk { display: flex; }
+}
+@media screen and (pointer: coarse), screen and (any-pointer: coarse) {
+  label.aa-select-all.aa-select-all-bulk { min-height: 48px; justify-content: flex-start; margin: 0 0 8px; }
+  .aa-table .aa-scout input[type="checkbox"] { width: 22px; height: 22px; flex-shrink: 0; margin: 0; accent-color: var(--scout-blue); }
+  .aa-table .aa-scout { min-height: 44px; align-items: center; }
+}
+/* Edit popovers: a visible way out besides tapping outside (bottom sheets on phones and tablets). */
+.edit-popover-cancel { display: flex; justify-content: flex-end; margin-top: 10px; }
+.print-button-wrap { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: 320px; }
+.print-button-wrap .form-note { margin: 0; }
+/* ConfirmSubmitButton's question (replaces window.confirm, which iOS Home Screen apps can skip). */
+.confirm-dialog.confirm-submit-dialog { padding: 0; text-align: left; }
+.confirm-submit-body { padding: 24px; }
+.confirm-submit-message { margin: 0 0 20px; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }
+.confirm-submit-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+.confirm-submit-actions .btn { min-width: 96px; justify-content: center; }
+/* A save the server turned down (the meeting locked while the page was open): its own full-width line in the row. */
+.attendance-row .attendance-error { flex-basis: 100%; margin: 6px 0 0; }

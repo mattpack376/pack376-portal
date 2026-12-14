@@ -4,7 +4,25 @@ import BackToTopButton from "@/components/BackToTopButton";
 import SiteCopyright from "@/components/SiteCopyright";
 import { isPushConfigured } from "@/lib/webPush";
 
-export default function Footer() {
+function SiteLink({ origin, href, children, ...rest }: { origin?: string; href: string; children: React.ReactNode; target?: string; rel?: string }) {
+  return origin ? (
+    <a href={`${origin}${href}`} {...rest}>
+      {children}
+    </a>
+  ) : (
+    <Link href={href} {...rest}>
+      {children}
+    </Link>
+  );
+}
+
+/**
+ * `mainSiteOrigin` works like Header's: on a trip's own subdomain
+ * (conron.pack376nyc.org, cyclones.pack376nyc.org) root-relative links would
+ * stay on that subdomain ("Home" would just reload the trip page), so every
+ * link points at the real site instead.
+ */
+export default function Footer({ mainSiteOrigin }: { mainSiteOrigin?: string } = {}) {
   const year = new Date().getFullYear();
 
   // The back-to-top button lives here so every public page gets it from the one
@@ -36,21 +54,21 @@ export default function Footer() {
         <div>
           <h4>Explore</h4>
           <ul>
-            <li><Link href="/">Home</Link></li>
-            <li><Link href="/intro-to-scouting">Intro to Scouting</Link></li>
-            <li><Link href="/activities">Activities</Link></li>
-            <li><Link href="/calendar">Calendar</Link></li>
-            {isPushConfigured() && <li><Link href="/alerts">Pack Alerts</Link></li>}
-            <li><Link href="/parent-resources">Parent Resources</Link></li>
-            <li><Link href="/den-leaders-corner">Den Leaders&apos; Corner</Link></li>
-            <li><Link href="/rank-requirements">Rank Requirements</Link></li>
-            <li><Link href="/gallery">Photo Albums</Link></li>
-            <li><Link href="/contact">Contact Us</Link></li>
-            <li><Link href="/privacy">Privacy Policy</Link></li>
+            <li><SiteLink origin={mainSiteOrigin} href="/">Home</SiteLink></li>
+            <li><SiteLink origin={mainSiteOrigin} href="/intro-to-scouting">Intro to Scouting</SiteLink></li>
+            <li><SiteLink origin={mainSiteOrigin} href="/activities">Activities</SiteLink></li>
+            <li><SiteLink origin={mainSiteOrigin} href="/calendar">Calendar</SiteLink></li>
+            {isPushConfigured() && <li><SiteLink origin={mainSiteOrigin} href="/alerts">Pack Alerts</SiteLink></li>}
+            <li><SiteLink origin={mainSiteOrigin} href="/parent-resources">Parent Resources</SiteLink></li>
+            <li><SiteLink origin={mainSiteOrigin} href="/den-leaders-corner">Den Leaders&apos; Corner</SiteLink></li>
+            <li><SiteLink origin={mainSiteOrigin} href="/rank-requirements">Rank Requirements</SiteLink></li>
+            <li><SiteLink origin={mainSiteOrigin} href="/gallery">Photo Albums</SiteLink></li>
+            <li><SiteLink origin={mainSiteOrigin} href="/contact">Contact Us</SiteLink></li>
+            <li><SiteLink origin={mainSiteOrigin} href="/privacy">Privacy Policy</SiteLink></li>
             <li>
-              <Link href="/portal/login" target="_blank" rel="noopener">
+              <SiteLink origin={mainSiteOrigin} href="/portal/login" target="_blank" rel="noopener">
                 Den Leader Login
-              </Link>
+              </SiteLink>
             </li>
           </ul>
         </div>

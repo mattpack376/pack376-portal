@@ -63,6 +63,7 @@ import TripViewerView from "@/components/TripViewerView";
 import { balanceClass } from "@/lib/paymentStatus";
 import SegmentedNav from "@/components/SegmentedNav";
 import FileExportButton from "@/components/FileExportButton";
+import FlyerFileInput from "@/components/FlyerFileInput";
 
 const CARD_WIDTH = 480;
 // Left inset for the rows inside a closed-by-default section, so they read as
@@ -430,8 +431,8 @@ export default async function TripAdminView({
                     <FlyerLink flyerUrl={trip.flyerUrl} title={trip.title} text="View current flyer" />
                   </p>
                 )}
-                <input id="flyer" name="flyer" type="file" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf" />
-                <p className="form-note">Image or PDF, up to 8MB. Uploading a new file replaces the current flyer.</p>
+                <FlyerFileInput id="flyer" />
+                <p className="form-note">Image or PDF. Big phone photos are shrunk automatically; a PDF must be under 4MB. Uploading a new file replaces the current flyer.</p>
                 {trip.flyerUrl && (
                   <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 15, marginTop: 8 }}>
                     <input type="checkbox" name="removeFlyer" value="true" style={{ width: "auto" }} />
@@ -1105,7 +1106,7 @@ export default async function TripAdminView({
                   </div>
                   <div className="form-field" style={{ flex: 1, minWidth: 140 }}>
                     <label htmlFor="add-contactPhone">Phone</label>
-                    <input id="add-contactPhone" name="contactPhone" required />
+                    <input id="add-contactPhone" name="contactPhone" type="tel" required placeholder="(212)555-1234" />
                   </div>
                 </div>
                 <div className="form-row">

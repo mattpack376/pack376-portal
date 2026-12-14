@@ -40,40 +40,42 @@ export default async function LeaderContactsPrintView({ backHref }: { backHref: 
       {sections.length === 0 && <div className="info-card">Nobody is on the list yet.</div>}
 
       {sections.map(({ section, label, people }) => (
-        <table className="print-roster-table" key={section}>
-          <colgroup>
-            <col style={{ width: "26%" }} />
-            <col style={{ width: "26%" }} />
-            <col style={{ width: "30%" }} />
-            <col style={{ width: "18%" }} />
-          </colgroup>
-          <thead>
-            <tr>
-              <th colSpan={4} className="print-den-title">
-                {label}
-                <span className="print-den-count">
-                  {people.length} {people.length === 1 ? "person" : "people"}
-                </span>
-              </th>
-            </tr>
-            <tr>
-              <th>Name</th>
-              <th>Positions</th>
-              <th>Email</th>
-              <th>Phone</th>
-            </tr>
-          </thead>
-          {people.map((person) => (
-            <tbody key={person.id}>
+        <div className="table-scroll" key={section}>
+          <table className="print-roster-table">
+            <colgroup>
+              <col style={{ width: "26%" }} />
+              <col style={{ width: "26%" }} />
+              <col style={{ width: "30%" }} />
+              <col style={{ width: "18%" }} />
+            </colgroup>
+            <thead>
               <tr>
-                <td>{person.name}</td>
-                <td>{formatPositions(person.positions) || "—"}</td>
-                <td>{person.email || "—"}</td>
-                <td>{person.phone ? formatPhoneNumber(person.phone) : "—"}</td>
+                <th colSpan={4} className="print-den-title">
+                  {label}
+                  <span className="print-den-count">
+                    {people.length} {people.length === 1 ? "person" : "people"}
+                  </span>
+                </th>
               </tr>
-            </tbody>
-          ))}
-        </table>
+              <tr>
+                <th>Name</th>
+                <th>Positions</th>
+                <th>Email</th>
+                <th>Phone</th>
+              </tr>
+            </thead>
+            {people.map((person) => (
+              <tbody key={person.id}>
+                <tr>
+                  <td>{person.name}</td>
+                  <td>{formatPositions(person.positions) || "—"}</td>
+                  <td>{person.email || "—"}</td>
+                  <td>{person.phone ? formatPhoneNumber(person.phone) : "—"}</td>
+                </tr>
+              </tbody>
+            ))}
+          </table>
+        </div>
       ))}
     </>
   );

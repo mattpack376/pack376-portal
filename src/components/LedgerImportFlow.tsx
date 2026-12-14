@@ -220,67 +220,71 @@ function ImportPreview({
       {parse.summaryChecks.length > 0 && (
         <>
           <h4 style={{ margin: "16px 0 8px" }}>The Sheet&apos;s boxes vs. the rows</h4>
-          <table className="data-table" style={{ marginBottom: 16 }}>
-            <thead>
-              <tr>
-                <th>Box</th>
-                <th>In the Sheet</th>
-                <th>From the rows</th>
-                <th>Check</th>
-              </tr>
-            </thead>
-            <tbody>
-              {parse.summaryChecks.map((check) => (
-                <tr key={check.label}>
-                  <td>{check.label}</td>
-                  <td data-label="In the Sheet">{money(check.sheetCents)}</td>
-                  <td data-label="From the rows">{check.computedCents === null ? "—" : money(check.computedCents)}</td>
-                  <td data-label="Check">
-                    {check.matches === null ? (
-                      <span className="form-note">Not checked</span>
-                    ) : check.matches ? (
-                      <span className="badge-pill badge-paid">Matches</span>
-                    ) : (
-                      <span className="badge-pill badge-unpaid">Differs</span>
-                    )}
-                  </td>
+          <div className="table-scroll">
+            <table className="data-table" style={{ marginBottom: 16 }}>
+              <thead>
+                <tr>
+                  <th>Box</th>
+                  <th>In the Sheet</th>
+                  <th>From the rows</th>
+                  <th>Check</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {parse.summaryChecks.map((check) => (
+                  <tr key={check.label}>
+                    <td>{check.label}</td>
+                    <td data-label="In the Sheet">{money(check.sheetCents)}</td>
+                    <td data-label="From the rows">{check.computedCents === null ? "—" : money(check.computedCents)}</td>
+                    <td data-label="Check">
+                      {check.matches === null ? (
+                        <span className="form-note">Not checked</span>
+                      ) : check.matches ? (
+                        <span className="badge-pill badge-paid">Matches</span>
+                      ) : (
+                        <span className="badge-pill badge-unpaid">Differs</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
 
       {parse.rows.length > 0 && (
         <CollapsibleGroup label={`All ${parse.rows.length} lines`} defaultOpen={false}>
-          <table className="data-table" style={{ marginBottom: 16 }}>
-            <thead>
-              <tr>
-                <th>Row</th>
-                <th>Date</th>
-                <th>Description</th>
-                <th>Category</th>
-                <th>Inflow</th>
-                <th>Outflow</th>
-              </tr>
-            </thead>
-            <tbody>
-              {parse.rows.map((row) => (
-                <tr key={row.sheetRow}>
-                  <td>Row {row.sheetRow}</td>
-                  <td data-label="Date">{formatDateOnly(row.date)}</td>
-                  <td data-label="Description">{row.description}</td>
-                  <td data-label="Category">{row.category}</td>
-                  <td data-label="Inflow" className={row.direction === "IN" ? "balance-positive" : undefined}>
-                    {row.direction === "IN" ? money(row.cents) : ""}
-                  </td>
-                  <td data-label="Outflow" className={row.direction === "OUT" ? "balance-negative" : undefined}>
-                    {row.direction === "OUT" ? money(row.cents) : ""}
-                  </td>
+          <div className="table-scroll">
+            <table className="data-table cards-md" style={{ marginBottom: 16 }}>
+              <thead>
+                <tr>
+                  <th>Row</th>
+                  <th>Date</th>
+                  <th>Description</th>
+                  <th>Category</th>
+                  <th>Inflow</th>
+                  <th>Outflow</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {parse.rows.map((row) => (
+                  <tr key={row.sheetRow}>
+                    <td>Row {row.sheetRow}</td>
+                    <td data-label="Date">{formatDateOnly(row.date)}</td>
+                    <td data-label="Description">{row.description}</td>
+                    <td data-label="Category">{row.category}</td>
+                    <td data-label="Inflow" className={row.direction === "IN" ? "balance-positive" : undefined}>
+                      {row.direction === "IN" ? money(row.cents) : ""}
+                    </td>
+                    <td data-label="Outflow" className={row.direction === "OUT" ? "balance-negative" : undefined}>
+                      {row.direction === "OUT" ? money(row.cents) : ""}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </CollapsibleGroup>
       )}
 
@@ -306,48 +310,50 @@ function ImportPreview({
             Pick an existing category, or make a new one. An <strong>Event</strong> category holds money collected for
             one event or trip, and its balance is set aside from Available to Spend.
           </p>
-          <table className="data-table" style={{ marginBottom: 16 }}>
-            <thead>
-              <tr>
-                <th>Sheet category</th>
-                <th>Lines</th>
-                <th>Net</th>
-                <th>Goes into</th>
-                <th>Kind (if new)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {preview.mappings.map((mapping, i) => (
-                <tr key={mapping.key}>
-                  <td>{mapping.name}</td>
-                  <td data-label="Lines">{mapping.count}</td>
-                  <td data-label="Net">{money(mapping.netCents)}</td>
-                  <td data-label="Goes into">
-                    <select
-                      aria-label={`Where “${mapping.name}” goes`}
-                      id={`import-target-${i}`}
-                      name={`target:${mapping.key}`}
-                      defaultValue={mapping.target}
-                    >
-                      <option value="new">New category “{mapping.name}”</option>
-                      {categories.map((category) => (
-                        <option key={category.id} value={category.id}>
-                          {category.name}
-                          {category.archived ? " (archived)" : ""}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td data-label="Kind (if new)">
-                    <select aria-label={`Kind for “${mapping.name}”`} name={`kind:${mapping.key}`} defaultValue={mapping.kind}>
-                      <option value="FUND">Fund</option>
-                      <option value="EVENT">Event</option>
-                    </select>
-                  </td>
+          <div className="table-scroll">
+            <table className="data-table" style={{ marginBottom: 16 }}>
+              <thead>
+                <tr>
+                  <th>Sheet category</th>
+                  <th>Lines</th>
+                  <th>Net</th>
+                  <th>Goes into</th>
+                  <th>Kind (if new)</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {preview.mappings.map((mapping, i) => (
+                  <tr key={mapping.key}>
+                    <td>{mapping.name}</td>
+                    <td data-label="Lines">{mapping.count}</td>
+                    <td data-label="Net">{money(mapping.netCents)}</td>
+                    <td data-label="Goes into">
+                      <select
+                        aria-label={`Where “${mapping.name}” goes`}
+                        id={`import-target-${i}`}
+                        name={`target:${mapping.key}`}
+                        defaultValue={mapping.target}
+                      >
+                        <option value="new">New category “{mapping.name}”</option>
+                        {categories.map((category) => (
+                          <option key={category.id} value={category.id}>
+                            {category.name}
+                            {category.archived ? " (archived)" : ""}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td data-label="Kind (if new)">
+                      <select aria-label={`Kind for “${mapping.name}”`} name={`kind:${mapping.key}`} defaultValue={mapping.kind}>
+                        <option value="FUND">Fund</option>
+                        <option value="EVENT">Event</option>
+                      </select>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
           {parse.transferPairs.length > 0 && (
             <>

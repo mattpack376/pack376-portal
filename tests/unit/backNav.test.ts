@@ -16,7 +16,9 @@ import {
   fallbackBackHref,
   nextBackStack,
   parseBackStack,
+  referrerIsPortalPage,
   showsBackButton,
+  toPortalPath,
 } from "@/lib/backNav";
 import { TRIP_SITES } from "@/lib/tripSites";
 
@@ -137,5 +139,66 @@ describe("parseBackStack", () => {
     assert.deepEqual(parseBackStack("not json"), []);
     assert.deepEqual(parseBackStack(JSON.stringify({ a: 1 })), []);
     assert.deepEqual(parseBackStack(JSON.stringify(["/portal/a", 3, "https://evil.example/", "/calendar"])), ["/portal/a"]);
+  });
+});
+
+// portal.pack376nyc.org serves /portal/x at /x, so the browser's paths there
+// have no /portal prefix. The button normalizes them before using any rule.
+describe("portal host (prefix-free paths)", () => {
+  it("adds the /portal prefix only when it's missing", () => {
+    assert.equal(toPortalPath("/admin/dues/123"), "/portal/admin/dues/123");
+    assert.equal(toPortalPath("/"), "/portal");
+    assert.equal(toPortalPath(""), "/portal");
+    assert.equal(toPortalPath("/admin/"), "/portal/admin");
+    assert.equal(toPortalPath("/portal/admin/dues/123"), "/portal/admin/dues/123");
+    assert.equal(toPortalPath("/portal"), "/portal");
+    assert.equal(toPortalPath("/portalish"), "/portal/portalish");
+  });
+
+  it("shows the button on the same sub-pages on both hosts", () => {
+    for (const path of ["/admin/dues/123", "/scouts/abc/transcript", "/admin/events/e1/r1"]) {
+      assert.equal(showsBackButton(toPortalPath(path)), true, path);
+      assert.equal(showsBackButton(toPortalPath(`/portal${path}`)), true, path);
+    }
+    for (const path of ["/", "/admin", "/den", "/parent", "/admin/users"]) {
+      assert.equal(showsBackButton(toPortalPath(path)), false, path);
+    }
+  });
+
+  it("falls back to the same parent page on both hosts", () => {
+    assert.equal(fallbackBackHref(toPortalPath("/admin/events/e1/r1"), "/portal/admin"), "/portal/admin/events/e1");
+    assert.equal(fallbackBackHref(toPortalPath("/portal/admin/events/e1/r1"), "/portal/admin"), "/portal/admin/events/e1");
+    assert.equal(fallbackBackHref(toPortalPath("/scouts/abc/transcript"), "/portal/parent"), "/portal/parent");
+  });
+
+  it("keeps a stack built from normalized paths", () => {
+    let stack: string[] = [];
+    for (const path of ["/admin/dues", "/admin/dues/123"]) stack = nextBackStack(stack, toPortalPath(path));
+    assert.deepEqual(parseBackStack(JSON.stringify(stack)), ["/portal/admin/dues", "/portal/admin/dues/123"]);
+    assert.equal(canGoBackInPortal(stack), true);
+  });
+});
+
+describe("referrerIsPortalPage", () => {
+  const portal = "https://portal.pack376nyc.org";
+  const main = "https://www.pack376nyc.org";
+
+  it("treats any same-origin page on the portal host as the portal", () => {
+    assert.equal(referrerIsPortalPage(`${portal}/admin/dues`, portal, true), true);
+    assert.equal(referrerIsPortalPage(`${portal}/`, portal, true), true);
+  });
+
+  it("only treats /portal paths as the portal on the main host", () => {
+    assert.equal(referrerIsPortalPage(`${main}/portal/admin`, main, false), true);
+    assert.equal(referrerIsPortalPage(`${main}/portal`, main, false), true);
+    assert.equal(referrerIsPortalPage(`${main}/calendar`, main, false), false);
+    assert.equal(referrerIsPortalPage(`${main}/portalish`, main, false), false);
+  });
+
+  it("starts fresh from other sites, empty or broken referrers", () => {
+    assert.equal(referrerIsPortalPage("https://mail.google.com/", portal, true), false);
+    assert.equal(referrerIsPortalPage(`${main}/portal/admin`, portal, true), false);
+    assert.equal(referrerIsPortalPage("", portal, true), false);
+    assert.equal(referrerIsPortalPage("not a url", portal, true), false);
   });
 });

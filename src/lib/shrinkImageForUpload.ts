@@ -16,7 +16,8 @@ export const MAX_UNSHRUNK_BYTES = 4 * 1024 * 1024;
  * can't open the file (an iPhone HEIC photo on a non-Apple browser, say, or
  * outside a browser altogether), the original goes up as it is when it's small
  * enough, and the server explains what to do; null when it's too big to send
- * at all. Used by the event-photo uploader and the album cover photo.
+ * at all. Used by the event-photo uploader, the album cover photo and the
+ * event/trip flyer fields.
  */
 export async function shrinkImageForUpload(file: File): Promise<File | null> {
   const shrunk = await tryShrink(file);
@@ -24,31 +25,89 @@ export async function shrinkImageForUpload(file: File): Promise<File | null> {
   return file.size <= MAX_UNSHRUNK_BYTES ? file : null;
 }
 
-async function tryShrink(file: File): Promise<File | null> {
+/** A decoded picture to draw, and how to let go of it. */
+type Decoded = { source: CanvasImageSource; width: number; height: number; close: () => void };
+
+async function fromBitmap(file: File, options?: ImageBitmapOptions): Promise<Decoded | null> {
   try {
-    if (typeof createImageBitmap !== "function" || typeof document === "undefined") return null;
-    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-    const scale = Math.min(1, UPLOAD_SHRINK_SIDE / Math.max(bitmap.width, bitmap.height));
-    const width = Math.max(1, Math.round(bitmap.width * scale));
-    const height = Math.max(1, Math.round(bitmap.height * scale));
-    const canvas = document.createElement("canvas");
+    const bitmap = options ? await createImageBitmap(file, options) : await createImageBitmap(file);
+    return { source: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close() };
+  } catch {
+    return null;
+  }
+}
+
+/** Older Safari (15–16) without createImageBitmap for some files: an <img> decodes it instead. */
+async function fromImageElement(file: File): Promise<Decoded | null> {
+  if (typeof Image === "undefined" || typeof URL === "undefined" || typeof URL.createObjectURL !== "function") return null;
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.decoding = "async";
+    img.src = url;
+    await img.decode();
+    if (!img.naturalWidth || !img.naturalHeight) {
+      URL.revokeObjectURL(url);
+      return null;
+    }
+    return { source: img, width: img.naturalWidth, height: img.naturalHeight, close: () => URL.revokeObjectURL(url) };
+  } catch {
+    URL.revokeObjectURL(url);
+    return null;
+  }
+}
+
+/**
+ * Opens the file: upright from its EXIF orientation where the browser takes
+ * that option, otherwise without it (Safari before 17 throws on it), and as a
+ * last resort through an <img>, which modern browsers turn upright anyway.
+ */
+async function decode(file: File): Promise<Decoded | null> {
+  if (typeof createImageBitmap === "function") {
+    const upright = await fromBitmap(file, { imageOrientation: "from-image" });
+    if (upright) return upright;
+    const plain = await fromBitmap(file);
+    if (plain) return plain;
+  }
+  return fromImageElement(file);
+}
+
+async function tryShrink(file: File): Promise<File | null> {
+  if (typeof document === "undefined") return null;
+  let decoded: Decoded | null = null;
+  let canvas: HTMLCanvasElement | null = null;
+  try {
+    decoded = await decode(file);
+    if (!decoded) return null;
+    const scale = Math.min(1, UPLOAD_SHRINK_SIDE / Math.max(decoded.width, decoded.height));
+    const width = Math.max(1, Math.round(decoded.width * scale));
+    const height = Math.max(1, Math.round(decoded.height * scale));
+    canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
     const context = canvas.getContext("2d");
-    if (!context) {
-      bitmap.close();
-      return null;
-    }
+    if (!context) return null;
     // A see-through PNG gets a white background rather than black.
     context.fillStyle = "#ffffff";
     context.fillRect(0, 0, width, height);
-    context.drawImage(bitmap, 0, 0, width, height);
-    bitmap.close();
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+    context.drawImage(decoded.source, 0, 0, width, height);
+    decoded.close();
+    decoded = null;
+    const target = canvas;
+    const blob = await new Promise<Blob | null>((resolve) => target.toBlob(resolve, "image/jpeg", 0.9));
     if (!blob) return null;
     const name = file.name.replace(/\.[^.]*$/, "") || "photo";
     return new File([blob], `${name}.jpg`, { type: "image/jpeg" });
   } catch {
     return null;
+  } finally {
+    decoded?.close();
+    // iOS Safari keeps a canvas's memory until it's sized to nothing, and a
+    // few big canvases in a row (a multi-photo upload) exhaust it: later
+    // photos then fail to draw.
+    if (canvas) {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
   }
 }

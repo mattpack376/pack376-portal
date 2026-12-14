@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { canGoBackInPortal, fallbackBackHref, nextBackStack, parseBackStack, showsBackButton } from "@/lib/backNav";
+import { canGoBackInPortal, fallbackBackHref, nextBackStack, parseBackStack, referrerIsPortalPage, showsBackButton, toPortalPath } from "@/lib/backNav";
+import { isPortalHost } from "@/lib/portalHost";
 
 const STACK_KEY = "pack376-portal-back-stack";
 
@@ -34,9 +35,7 @@ function startsFresh(): boolean {
   try {
     const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
     if (nav?.type === "reload" || nav?.type === "back_forward") return false;
-    if (!document.referrer) return true;
-    const from = new URL(document.referrer);
-    return from.origin !== window.location.origin || !from.pathname.startsWith("/portal");
+    return !referrerIsPortalPage(document.referrer, window.location.origin, isPortalHost(window.location.host));
   } catch {
     return true;
   }
@@ -108,7 +107,10 @@ function useTuckOnTouch(active: boolean): boolean {
  * person on the page.
  */
 export default function FloatingBackButton({ home }: { home: string }) {
-  const pathname = usePathname();
+  // On portal.pack376nyc.org the browser's path has no /portal prefix (the
+  // proxy masks it); put it back so the page rules and the stored history
+  // match on both hosts.
+  const pathname = toPortalPath(usePathname());
   const searchParams = useSearchParams();
   const router = useRouter();
   const loaded = useRef(false);

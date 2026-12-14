@@ -9,11 +9,10 @@ export default async function NewCalendarEventPage() {
   return (
     <>
       <div className="section-head">
-        <div className="eyebrow">Calendar</div>
+        <div className="eyebrow">
+          <Link href="/portal/admin/calendar">← Calendar</Link>
+        </div>
         <h2>Add an Event</h2>
-        <p>
-          <Link href="/portal/admin/calendar">← Back to the calendar</Link>
-        </p>
       </div>
       <div className="info-card card-wide">
         <form action={createCalendarEventAction}>

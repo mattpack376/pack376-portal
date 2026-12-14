@@ -73,7 +73,7 @@ export default async function PermissionSlipDetail({
           )}
           {slip.permissionTextSigned && (
             <details style={{ marginTop: 12 }}>
-              <summary style={{ cursor: "pointer" }}>What they agreed to</summary>
+              <summary className="den-toggle">What they agreed to</summary>
               <div className="permission-text" style={{ marginTop: 8 }}>{slip.permissionTextSigned}</div>
             </details>
           )}

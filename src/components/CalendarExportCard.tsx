@@ -35,6 +35,15 @@ const FORMATS: { value: ExportFormat; label: string }[] = [
   { value: "png", label: "Picture (PNG, best for texting)" },
 ];
 
+/** The export answered with the sign-in page instead of the file. */
+class SignedOutError extends Error {}
+
+function loadErrorMessage(error: unknown) {
+  return error instanceof SignedOutError
+    ? "Your sign-in has ended. Reload the page, sign in again, and try once more."
+    : "The file couldn't be loaded. Check your connection and try again.";
+}
+
 export default function CalendarExportCard({
   months,
   yearLabel,
@@ -65,8 +74,11 @@ export default function CalendarExportCard({
   function load(name: string, url: string): Promise<File> {
     const existing = pending.current.get(name);
     if (existing) return existing;
-    const promise = fetch(url)
+    // Same rules as FileExportButton: a redirect (or a 401) means the sign-in
+    // ran out, and following it would hand the sign-in page over as the file.
+    const promise = fetch(url, { credentials: "same-origin", redirect: "manual" })
       .then(async (res) => {
+        if (res.type === "opaqueredirect" || res.status === 401 || res.status === 403) throw new SignedOutError();
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const blob = await res.blob();
         const file = blob.type
@@ -120,8 +132,8 @@ export default function CalendarExportCard({
     try {
       const file = files.current.get(fileName) ?? (await load(fileName, href));
       saveBlob(file, file.name);
-    } catch {
-      setStatus("The file couldn't be loaded. Check your connection and try again.");
+    } catch (error) {
+      setStatus(loadErrorMessage(error));
     } finally {
       setBusy(false);
     }
@@ -140,8 +152,8 @@ export default function CalendarExportCard({
     try {
       await load(fileName, href);
       setStatus("Ready. Tap Share again to send it.");
-    } catch {
-      setStatus("The file couldn't be loaded. Check your connection and try again.");
+    } catch (error) {
+      setStatus(loadErrorMessage(error));
     } finally {
       setBusy(false);
     }

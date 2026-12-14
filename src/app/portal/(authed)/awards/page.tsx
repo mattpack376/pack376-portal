@@ -90,13 +90,13 @@ export default async function PendingAwardsPage({ searchParams }: { searchParams
             <label htmlFor="pa-before">Completed on or before</label>
             <input id="pa-before" name="before" type="date" defaultValue={filters.before ?? ""} />
           </div>
-          <div className="form-field" style={{ flexGrow: 0 }}>
+          <div className="form-field form-field-auto">
             <button className="btn btn-primary btn-small" type="submit">
               Apply
             </button>
           </div>
           {hasFilters && (
-            <div className="form-field" style={{ flexGrow: 0 }}>
+            <div className="form-field form-field-auto">
               <Link className="btn btn-quiet btn-small" href="/portal/awards">
                 Clear
               </Link>

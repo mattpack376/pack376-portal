@@ -78,59 +78,61 @@ export default async function LedgerImportPage() {
       {batches.length > 0 && (
         <div style={{ marginBottom: 24 }}>
           <h3>Import History</h3>
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Imported</th>
-                <th>Source</th>
-                <th>Lines</th>
-                <th>Money In</th>
-                <th>Money Out</th>
-                <th>Status</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {batches.map((batch) => (
-                <tr key={batch.id}>
-                  <td>
-                    {formatPackDateTime(batch.importedAt)}
-                    <span className="form-note" style={{ display: "block", marginTop: 2 }}>
-                      by {batch.importedByName}
-                    </span>
-                  </td>
-                  <td data-label="Source">{batch.sourceLabel}</td>
-                  <td data-label="Lines">{batch.rowCount}</td>
-                  <td data-label="Money In">{formatCents(batch.inflowCents)}</td>
-                  <td data-label="Money Out">{formatCents(batch.outflowCents)}</td>
-                  <td data-label="Status">
-                    {batch.undoneAt ? (
-                      <span className="badge-pill badge-pending">
-                        Undone {formatPackDateTime(batch.undoneAt)}
-                        {batch.undoneByName ? ` by ${batch.undoneByName}` : ""}
-                      </span>
-                    ) : (
-                      <span className="badge-pill badge-paid">In the ledger</span>
-                    )}
-                  </td>
-                  <td className="actions">
-                    {!batch.undoneAt && (
-                      <form action={undoLedgerImportAction}>
-                        <input type="hidden" name="id" value={batch.id} />
-                        <ConfirmSubmitButton
-                          className="btn btn-danger btn-small"
-                          pendingLabel="Undoing…"
-                          message={`Undo the import from the ${batch.sourceLabel}? Its ${batch.liveCount === 1 ? "line comes" : `${batch.liveCount} lines come`} off the ledger (kept as deleted) and the cutover date is cleared, so the tab can be imported again.`}
-                        >
-                          Undo Import
-                        </ConfirmSubmitButton>
-                      </form>
-                    )}
-                  </td>
+          <div className="table-scroll">
+            <table className="data-table cards-md">
+              <thead>
+                <tr>
+                  <th>Imported</th>
+                  <th>Source</th>
+                  <th>Lines</th>
+                  <th>Money In</th>
+                  <th>Money Out</th>
+                  <th>Status</th>
+                  <th></th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {batches.map((batch) => (
+                  <tr key={batch.id}>
+                    <td>
+                      {formatPackDateTime(batch.importedAt)}
+                      <span className="form-note" style={{ display: "block", marginTop: 2 }}>
+                        by {batch.importedByName}
+                      </span>
+                    </td>
+                    <td data-label="Source">{batch.sourceLabel}</td>
+                    <td data-label="Lines">{batch.rowCount}</td>
+                    <td data-label="Money In">{formatCents(batch.inflowCents)}</td>
+                    <td data-label="Money Out">{formatCents(batch.outflowCents)}</td>
+                    <td data-label="Status">
+                      {batch.undoneAt ? (
+                        <span className="badge-pill badge-pending">
+                          Undone {formatPackDateTime(batch.undoneAt)}
+                          {batch.undoneByName ? ` by ${batch.undoneByName}` : ""}
+                        </span>
+                      ) : (
+                        <span className="badge-pill badge-paid">In the ledger</span>
+                      )}
+                    </td>
+                    <td className="actions">
+                      {!batch.undoneAt && (
+                        <form action={undoLedgerImportAction}>
+                          <input type="hidden" name="id" value={batch.id} />
+                          <ConfirmSubmitButton
+                            className="btn btn-danger btn-small"
+                            pendingLabel="Undoing…"
+                            message={`Undo the import from the ${batch.sourceLabel}? Its ${batch.liveCount === 1 ? "line comes" : `${batch.liveCount} lines come`} off the ledger (kept as deleted) and the cutover date is cleared, so the tab can be imported again.`}
+                          >
+                            Undo Import
+                          </ConfirmSubmitButton>
+                        </form>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 

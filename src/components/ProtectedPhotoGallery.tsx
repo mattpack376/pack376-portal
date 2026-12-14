@@ -64,11 +64,17 @@ export default function ProtectedPhotoGallery({ title, photos }: { title: string
   // it, focus on its close button; when it closes, focus back on the thumbnail.
   useEffect(() => {
     if (!isOpen) return;
+    // iOS Safari still scrolls the page under a body-only lock, so the
+    // root element is locked too (and the viewer itself contains overscroll).
+    const root = document.documentElement;
     const previous = document.body.style.overflow;
+    const previousRoot = root.style.overflow;
     document.body.style.overflow = "hidden";
+    root.style.overflow = "hidden";
     closeRef.current?.focus();
     return () => {
       document.body.style.overflow = previous;
+      root.style.overflow = previousRoot;
       openerRef.current?.focus();
     };
   }, [isOpen]);

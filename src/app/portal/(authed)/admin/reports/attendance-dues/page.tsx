@@ -212,7 +212,9 @@ function DenRows({
     <>
       <tr className="adr-group">
         <th scope="colgroup" colSpan={columnCount + 4}>
-          <span>{den.name}</span> <em>{den.rows.length} scout{den.rows.length === 1 ? "" : "s"}</em>
+          <span>
+            {den.name} <em>{den.rows.length} scout{den.rows.length === 1 ? "" : "s"}</em>
+          </span>
         </th>
       </tr>
       {den.rows.map((scout) => {
@@ -258,7 +260,9 @@ function SectionRows({ section, columnCount }: { section: Leaders["sections"][nu
     <>
       <tr className="adr-group">
         <th scope="colgroup" colSpan={columnCount + 2}>
-          <span>{section.label}</span> <em>{section.rows.length}</em>
+          <span>
+            {section.label} <em>{section.rows.length}</em>
+          </span>
         </th>
       </tr>
       {section.rows.map((leader) => (

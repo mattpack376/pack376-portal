@@ -59,7 +59,7 @@ export default async function ParentPortalAdminPage() {
           announcements.map((a) => (
             <div key={a.id} style={{ background: "var(--cream)", borderRadius: 8, padding: "10px 14px", marginBottom: 8 }}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "flex-start", flexWrap: "wrap" }}>
-                <div>
+                <div style={{ flex: "1 1 240px", minWidth: 0 }}>
                   <p style={{ marginBottom: 2, fontWeight: 700 }}>{a.pinned && "📌 "}{a.title}</p>
                   <p style={{ marginBottom: 0, fontSize: 14 }}>{a.body}</p>
                 </div>
@@ -131,7 +131,7 @@ export default async function ParentPortalAdminPage() {
           deadlines.map((d) => (
             <div key={d.id} style={{ background: "var(--cream)", borderRadius: 8, padding: "10px 14px", marginBottom: 8 }}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "flex-start", flexWrap: "wrap" }}>
-                <div>
+                <div style={{ flex: "1 1 240px", minWidth: 0 }}>
                   <p className="form-note" style={{ marginBottom: 2 }}>{DEADLINE_CATEGORY_LABELS[d.category].toUpperCase()} · {formatDueDate(d.dueDate)}</p>
                   <p style={{ marginBottom: 0, fontWeight: 700 }}>{d.title}</p>
                   {d.description && <p style={{ marginBottom: 0, fontSize: 14 }}>{d.description}</p>}
@@ -200,7 +200,7 @@ export default async function ParentPortalAdminPage() {
           volunteerNeeds.map((v) => (
             <div key={v.id} style={{ background: "var(--cream)", borderRadius: 8, padding: "10px 14px", marginBottom: 8 }}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "flex-start", flexWrap: "wrap" }}>
-                <div>
+                <div style={{ flex: "1 1 240px", minWidth: 0 }}>
                   <p style={{ marginBottom: 0, fontWeight: 700 }}>
                     {v.title}{" "}
                     <span className={`badge-pill ${v.active ? "badge-attendance" : "badge-pending"}`}>

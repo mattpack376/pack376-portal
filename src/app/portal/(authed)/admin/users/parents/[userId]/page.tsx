@@ -132,9 +132,9 @@ export default async function ManageParentAccountPage({
             style={{ display: "flex", gap: 10, alignItems: "flex-end", marginTop: 16, flexWrap: "wrap" }}
           >
             <input type="hidden" name="userId" value={user.id} />
-            <div className="form-field" style={{ marginBottom: 0 }}>
+            <div className="form-field" style={{ marginBottom: 0, flex: "1 1 220px", minWidth: 0, maxWidth: "100%" }}>
               <label htmlFor="scoutId">Attach to another scout</label>
-              <select id="scoutId" name="scoutId" required style={{ minWidth: 220 }}>
+              <select id="scoutId" name="scoutId" required>
                 {availableScouts.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.firstName} {s.lastName} — {denDisplayName(s.den.rank, s.den.scoutingYear, s.den.label)}

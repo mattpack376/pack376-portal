@@ -232,48 +232,50 @@ export default async function LedgerPage({
                 Deleted lines don&apos;t count toward any balance. Restoring one puts it back where it was; restoring
                 either half of a move between categories restores both.
               </p>
-              <table className="data-table" style={{ marginBottom: 0 }}>
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Description</th>
-                    <th>Category</th>
-                    <th>Amount</th>
-                    <th>Deleted</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ledger.deletedEntries.map((entry) => (
-                    <tr key={entry.id}>
-                      <td>{formatDateOnly(toDateOnlyString(entry.entryDate))}</td>
-                      <td data-label="Description">{entry.description}</td>
-                      <td data-label="Category">{entry.categoryName}</td>
-                      <td data-label="Amount">
-                        {formatCents(entry.amountCents)} {entry.direction === "IN" ? "in" : "out"}
-                      </td>
-                      <td data-label="Deleted">
-                        {entry.deletedAt
-                          ? entry.deletedAt.toLocaleDateString("en-US", { timeZone: PACK_TIME_ZONE, dateStyle: "medium" })
-                          : ""}
-                        {entry.deletedByName ? ` by ${entry.deletedByName}` : ""}
-                      </td>
-                      <td className="actions">
-                        <form action={restoreLedgerEntryAction}>
-                          <input type="hidden" name="id" value={entry.id} />
-                          <ConfirmSubmitButton
-                            className="btn btn-quiet btn-small"
-                            pendingLabel="Restoring…"
-                            message={`Restore “${entry.description}” (${formatCents(entry.amountCents)})? It goes back into the ledger and its balances.`}
-                          >
-                            Restore
-                          </ConfirmSubmitButton>
-                        </form>
-                      </td>
+              <div className="table-scroll">
+                <table className="data-table cards-md" style={{ marginBottom: 0 }}>
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Description</th>
+                      <th>Category</th>
+                      <th>Amount</th>
+                      <th>Deleted</th>
+                      <th></th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {ledger.deletedEntries.map((entry) => (
+                      <tr key={entry.id}>
+                        <td>{formatDateOnly(toDateOnlyString(entry.entryDate))}</td>
+                        <td data-label="Description">{entry.description}</td>
+                        <td data-label="Category">{entry.categoryName}</td>
+                        <td data-label="Amount">
+                          {formatCents(entry.amountCents)} {entry.direction === "IN" ? "in" : "out"}
+                        </td>
+                        <td data-label="Deleted">
+                          {entry.deletedAt
+                            ? entry.deletedAt.toLocaleDateString("en-US", { timeZone: PACK_TIME_ZONE, dateStyle: "medium" })
+                            : ""}
+                          {entry.deletedByName ? ` by ${entry.deletedByName}` : ""}
+                        </td>
+                        <td className="actions">
+                          <form action={restoreLedgerEntryAction}>
+                            <input type="hidden" name="id" value={entry.id} />
+                            <ConfirmSubmitButton
+                              className="btn btn-quiet btn-small"
+                              pendingLabel="Restoring…"
+                              message={`Restore “${entry.description}” (${formatCents(entry.amountCents)})? It goes back into the ledger and its balances.`}
+                            >
+                              Restore
+                            </ConfirmSubmitButton>
+                          </form>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </>
           )}
         </div>

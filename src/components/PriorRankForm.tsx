@@ -1,11 +1,13 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
 import { logPriorRankAction, type PriorRankState } from "@/lib/actions/advancement";
+import { keepEntriesOnError, useRestoreOnRefusal, type WithEntries } from "@/lib/useRestoreOnRefusal";
 import { RANK_INFO, RANK_ORDER } from "@/lib/rankConfig";
 import type { Rank } from "@/generated/prisma/enums";
 
-const initialState: PriorRankState = {};
+const initialState: WithEntries<PriorRankState> = {};
+const action = keepEntriesOnError(logPriorRankAction);
 
 /**
  * Admin only: logs a rank badge earned before the portal or in another pack,
@@ -24,7 +26,11 @@ export default function PriorRankForm({
   ranksOnRecord: string[];
   today: string;
 }) {
-  const [state, formAction, pending] = useActionState(logPriorRankAction, initialState);
+  const [state, formAction, pending] = useActionState(action, initialState);
+  const formRef = useRef<HTMLFormElement>(null);
+  // React 19 empties the form after a refusal too: put back what was entered.
+  useRestoreOnRefusal(formRef, state);
+
   const open = RANK_ORDER.slice(0, RANK_ORDER.indexOf(currentRank)).filter((r) => !ranksOnRecord.includes(r));
   if (open.length === 0) return null;
 
@@ -35,13 +41,15 @@ export default function PriorRankForm({
         For a rank badge earned before Pack 376 used the portal, or in another pack. It shows in Previous Ranks and on this
         record; there are no adventures behind it to check.
       </p>
-      <form action={formAction}>
+      <form ref={formRef} action={formAction}>
         <input type="hidden" name="scoutId" value={scoutId} />
         <div className="form-row">
           <div className="form-field">
             <label htmlFor="prior-rank">Rank</label>
             <select id="prior-rank" name="rank" required defaultValue="">
-              <option value="" disabled>
+              {/* Not disabled: after React's post-submit reset, iOS Safari would
+                  show the first rank as chosen over a disabled blank. */}
+              <option value="">
                 Choose…
               </option>
               {open.map((r) => (

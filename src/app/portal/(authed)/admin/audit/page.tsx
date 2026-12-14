@@ -228,13 +228,13 @@ export default async function AuditLogPage({
               </select>
             </div>
           )}
-          <div className="form-field" style={{ flexGrow: 0 }}>
+          <div className="form-field form-field-auto">
             <button className="btn btn-primary btn-small" type="submit">
               Apply
             </button>
           </div>
           {hasFilters && (
-            <div className="form-field" style={{ flexGrow: 0 }}>
+            <div className="form-field form-field-auto">
               <Link className="btn btn-quiet btn-small" href={auditHref(new URLSearchParams({ view }))}>
                 Clear
               </Link>
@@ -395,6 +395,18 @@ export default async function AuditLogPage({
                           <li key={`${detail.label}-${index}`} style={{ marginBottom: 2 }}>
                             <strong style={{ fontWeight: 700 }}>{detail.label}:</strong>{" "}
                             <span title={detail.from}>{truncate(detail.from)}</span> → <span title={detail.to}>{truncate(detail.to)}</span>
+                            {/* The whole text, for touch screens too (they never show a title tooltip). */}
+                            {(detail.from.length > TRUNCATE_AT || detail.to.length > TRUNCATE_AT) && (
+                              <details style={{ marginTop: 2 }}>
+                                <summary className="den-toggle">Show full text</summary>
+                                <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", marginTop: 4 }}>
+                                  <strong style={{ fontWeight: 700 }}>Before:</strong> {detail.from}
+                                </div>
+                                <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", marginTop: 4 }}>
+                                  <strong style={{ fontWeight: 700 }}>After:</strong> {detail.to}
+                                </div>
+                              </details>
+                            )}
                           </li>
                         ))}
                       </ul>
@@ -442,6 +454,8 @@ export default async function AuditLogPage({
  * stretch a row well past the table. The untruncated value stays available as
  * the cell's title attribute.
  */
-function truncate(value: string, max = 120) {
+const TRUNCATE_AT = 120;
+
+function truncate(value: string, max = TRUNCATE_AT) {
   return value.length <= max ? value : `${value.slice(0, max - 1)}…`;
 }

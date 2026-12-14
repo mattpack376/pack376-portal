@@ -183,7 +183,7 @@ export default function ScoutbookSyncView({
               <label htmlFor="sb-date">Entered in Scoutbook Plus on</label>
               <input id="sb-date" type="date" required max={today} value={enteredOn} disabled={isPending} onChange={(e) => setEnteredOn(e.target.value)} />
             </div>
-            <div className="form-field" style={{ flexGrow: 0 }}>
+            <div className="form-field form-field-auto">
               <button
                 type="button"
                 className="btn btn-primary btn-small"
@@ -194,7 +194,7 @@ export default function ScoutbookSyncView({
               </button>
             </div>
             {toClear.length > 0 && (
-              <div className="form-field" style={{ flexGrow: 0 }}>
+              <div className="form-field form-field-auto">
                 <button type="button" className="btn btn-quiet btn-small" disabled={isPending} onClick={() => run("clear", toClear)}>
                   Clear Mark ({toClear.length})
                 </button>

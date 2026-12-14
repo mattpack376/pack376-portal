@@ -50,7 +50,7 @@ export default function TripExpenseList({
       {/* No .table-scroll wrapper and a has-popovers table when there are
           actions: both would otherwise clip the Edit popover to the table. */}
       <div className="phone-hidden">
-        <table className={actions ? "data-table has-popovers" : "data-table"} style={{ marginBottom: 0 }}>
+        <table className={actions ? "data-table has-popovers cards-md" : "data-table cards-md"} style={{ marginBottom: 0 }}>
           <thead>
             <tr>
               <th>Expense</th>

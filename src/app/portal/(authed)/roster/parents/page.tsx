@@ -115,49 +115,51 @@ export default async function ParentContactsPage({
         dens
           .filter((den) => den.scouts.length > 0)
           .map((den) => (
-            <table className="print-roster-table" key={den.id}>
-              <colgroup>
-                <col style={{ width: "24%" }} />
-                <col style={{ width: "24%" }} />
-                <col style={{ width: "34%" }} />
-                <col style={{ width: "18%" }} />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th colSpan={4} className="print-den-title">
-                    {denDisplayName(den.rank, den.scoutingYear, den.label)}
-                    <span className="print-den-count">
-                      {den.scouts.length} scout{den.scouts.length === 1 ? "" : "s"}
-                    </span>
-                  </th>
-                </tr>
-                <tr>
-                  <th>Scout</th>
-                  <th>Parent / Guardian</th>
-                  <th>Email</th>
-                  <th>Phone</th>
-                </tr>
-              </thead>
-              {den.scouts.map((scout) => (
-                <tbody key={scout.id}>
-                  {scout.parents.length === 0 ? (
-                    <tr>
-                      <td>{scout.firstName} {scout.lastName}</td>
-                      <td colSpan={3} className="print-empty">No contacts on file</td>
-                    </tr>
-                  ) : (
-                    scout.parents.map((parent, i) => (
-                      <tr key={parent.id}>
-                        <td>{i === 0 ? `${scout.firstName} ${scout.lastName}` : ""}</td>
-                        <td>{parent.name}</td>
-                        <td>{parent.email || "—"}</td>
-                        <td>{parent.phone ? formatPhoneNumber(parent.phone) : "—"}</td>
+            <div className="table-scroll" key={den.id}>
+              <table className="print-roster-table">
+                <colgroup>
+                  <col style={{ width: "24%" }} />
+                  <col style={{ width: "24%" }} />
+                  <col style={{ width: "34%" }} />
+                  <col style={{ width: "18%" }} />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th colSpan={4} className="print-den-title">
+                      {denDisplayName(den.rank, den.scoutingYear, den.label)}
+                      <span className="print-den-count">
+                        {den.scouts.length} scout{den.scouts.length === 1 ? "" : "s"}
+                      </span>
+                    </th>
+                  </tr>
+                  <tr>
+                    <th>Scout</th>
+                    <th>Parent / Guardian</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                  </tr>
+                </thead>
+                {den.scouts.map((scout) => (
+                  <tbody key={scout.id}>
+                    {scout.parents.length === 0 ? (
+                      <tr>
+                        <td>{scout.firstName} {scout.lastName}</td>
+                        <td colSpan={3} className="print-empty">No contacts on file</td>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              ))}
-            </table>
+                    ) : (
+                      scout.parents.map((parent, i) => (
+                        <tr key={parent.id}>
+                          <td>{i === 0 ? `${scout.firstName} ${scout.lastName}` : ""}</td>
+                          <td>{parent.name}</td>
+                          <td>{parent.email || "—"}</td>
+                          <td>{parent.phone ? formatPhoneNumber(parent.phone) : "—"}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                ))}
+              </table>
+            </div>
           ))
       ) : (
         years.map((year) => (

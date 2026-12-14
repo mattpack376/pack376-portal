@@ -170,6 +170,39 @@ function isPortalPage(pathname: string): boolean {
   return node.page;
 }
 
+/**
+ * The /portal/... form of a portal page's path. On portal.pack376nyc.org the
+ * proxy serves /portal/x at /x, so the browser's path (usePathname,
+ * document.referrer) has no /portal prefix there; everything in this file
+ * works on the prefixed form, the same one the menu's links use (and which
+ * the portal host serves too). Only call this for pages known to be portal
+ * pages — the Back button only renders inside the portal's layout.
+ */
+export function toPortalPath(pathname: string): string {
+  const path = trimPath(pathname);
+  if (path === "/portal" || path.startsWith("/portal/")) return path;
+  return path === "/" ? "/portal" : `/portal${path}`;
+}
+
+/**
+ * True when the page that linked here (document.referrer) was a portal page
+ * in this same site. On the portal's own host every same-origin page is the
+ * portal (its paths have no /portal prefix); on the main host only /portal
+ * paths are.
+ */
+export function referrerIsPortalPage(referrer: string, currentOrigin: string, onPortalHost: boolean): boolean {
+  if (!referrer) return false;
+  let from: URL;
+  try {
+    from = new URL(referrer);
+  } catch {
+    return false;
+  }
+  if (from.origin !== currentOrigin) return false;
+  if (onPortalHost) return true;
+  return from.pathname === "/portal" || from.pathname.startsWith("/portal/");
+}
+
 /** True on portal sub-pages, where the floating Back button shows. */
 export function showsBackButton(pathname: string): boolean {
   const path = trimPath(pathname);
@@ -219,6 +252,7 @@ export function parseBackStack(raw: string | null): string[] {
   try {
     const value: unknown = JSON.parse(raw);
     if (!Array.isArray(value)) return [];
+    // The button stores the /portal/... form on both hosts (see toPortalPath).
     return value.filter((entry): entry is string => typeof entry === "string" && entry.startsWith("/portal")).slice(-BACK_STACK_LIMIT);
   } catch {
     return [];

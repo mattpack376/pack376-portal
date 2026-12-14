@@ -107,7 +107,7 @@ export default async function HomepageEventsAdminPage() {
               style={{ background: "var(--cream)", borderRadius: 8, padding: "10px 14px", marginBottom: 8 }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "flex-start", flexWrap: "wrap" }}>
-                <div>
+                <div style={{ flex: "1 1 240px", minWidth: 0 }}>
                   <p style={{ marginBottom: 2, fontWeight: 700 }}>
                     {banner.message}{" "}
                     <span className={`badge-pill ${status.live ? "badge-attendance" : "badge-pending"}`}>

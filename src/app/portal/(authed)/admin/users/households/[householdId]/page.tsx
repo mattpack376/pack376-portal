@@ -119,9 +119,9 @@ export default async function ManageHouseholdPage({
             style={{ display: "flex", gap: 10, alignItems: "flex-end", marginTop: 16, flexWrap: "wrap" }}
           >
             <input type="hidden" name="householdId" value={household.id} />
-            <div className="form-field" style={{ marginBottom: 0 }}>
+            <div className="form-field" style={{ marginBottom: 0, flex: "1 1 220px", minWidth: 0, maxWidth: "100%" }}>
               <label htmlFor="scoutId">Add a scout</label>
-              <select id="scoutId" name="scoutId" required style={{ minWidth: 260 }}>
+              <select id="scoutId" name="scoutId" required>
                 {availableScouts.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.firstName} {s.lastName} — {denDisplayName(s.den.rank, s.den.scoutingYear, s.den.label)}
@@ -181,9 +181,9 @@ export default async function ManageHouseholdPage({
             style={{ display: "flex", gap: 10, alignItems: "flex-end", marginTop: 16, flexWrap: "wrap" }}
           >
             <input type="hidden" name="householdId" value={household.id} />
-            <div className="form-field" style={{ marginBottom: 0 }}>
+            <div className="form-field" style={{ marginBottom: 0, flex: "1 1 220px", minWidth: 0, maxWidth: "100%" }}>
               <label htmlFor="userId">Add a login</label>
-              <select id="userId" name="userId" required style={{ minWidth: 260 }}>
+              <select id="userId" name="userId" required>
                 {availableUsers.map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.displayName} ({u.username}) — {ROLE_LABELS[u.role]}

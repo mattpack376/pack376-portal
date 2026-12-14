@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { amountAfterCountChange, amountFieldText, amountFollowsCount } from "@/lib/tripAmountOwedField";
+import { selectAllOnFocus } from "@/lib/selectOnFocus";
 
 /**
  * Paying/free count + Amount Owed fields for editing a trip registration.
@@ -81,7 +82,7 @@ export default function TripRegistrationCountFields({
               );
               setPayingCount(next);
             }}
-            onFocus={(e) => e.target.select()}
+            onFocus={selectAllOnFocus}
           />
         </div>
         {showFree ? (
@@ -98,7 +99,7 @@ export default function TripRegistrationCountFields({
               required
               value={freeCount}
               onChange={(e) => setFreeCount(e.target.value.replace(/\D/g, ""))}
-              onFocus={(e) => e.target.select()}
+              onFocus={selectAllOnFocus}
             />
           </div>
         ) : (

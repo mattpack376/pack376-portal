@@ -52,6 +52,9 @@ export default function CreateParentForm({ scouts }: { scouts: ScoutOption[] }) 
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           required
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           placeholder="Usually their email address"
         />
       </div>

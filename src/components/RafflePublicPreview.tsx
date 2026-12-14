@@ -265,7 +265,14 @@ export default function RafflePublicPreview({ board, drawn }: { board: RafflePub
                       </div>
                       <div className="form-field">
                         <label htmlFor="rp-contact">Phone or email</label>
-                        <input id="rp-contact" value={contact} onChange={(event) => setContact(event.target.value)} />
+                        <input
+                          id="rp-contact"
+                          value={contact}
+                          onChange={(event) => setContact(event.target.value)}
+                          autoCapitalize="none"
+                          autoCorrect="off"
+                          spellCheck={false}
+                        />
                       </div>
                       <fieldset className="rp-pay">
                         <legend>How will you pay?</legend>
@@ -278,7 +285,7 @@ export default function RafflePublicPreview({ board, drawn }: { board: RafflePub
                           Zelle
                         </label>
                       </fieldset>
-                      <button type="submit" className="btn btn-primary rp-wide" disabled={cannotSend}>
+                      <button type="submit" className="btn btn-primary btn-block rp-wide" disabled={cannotSend}>
                         Request These Boxes
                       </button>
                     </form>

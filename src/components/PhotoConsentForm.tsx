@@ -12,7 +12,14 @@ import { MAX_NAME_LENGTH } from "@/lib/formValues";
 import { RELATIONSHIP_LABELS } from "@/lib/photoConsentLabels";
 import type { ConsentStatus, SignerRelationship } from "@/generated/prisma/enums";
 
-const initialState: SubmitConsentState = {};
+/** The action's answer plus which try this is (see PhotoConsentFields' form key). */
+type ConsentFormState = SubmitConsentState & { round?: number };
+const initialState: ConsentFormState = {};
+
+async function submitAndCount(prev: ConsentFormState, formData: FormData): Promise<ConsentFormState> {
+  const result = await submitPhotoConsentAction(prev, formData);
+  return { ...result, round: (prev.round ?? 0) + 1 };
+}
 
 const ERROR_ID = "photo-consent-error";
 
@@ -105,7 +112,7 @@ export default function PhotoConsentForm({
   signedRelationship: SignerRelationship | null;
   signedDate: string;
 }) {
-  const [state, formAction, pending] = useActionState(submitPhotoConsentAction, initialState);
+  const [state, formAction, pending] = useActionState(submitAndCount, initialState);
   const [dateValue, setDateValue] = useState(signedDate);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
@@ -121,7 +128,7 @@ export default function PhotoConsentForm({
   // Same popup pattern as TripRegistrationForm: pushing the saved state out to
   // the <dialog> DOM API is the one thing here that belongs in an effect.
   useEffect(() => {
-    if (state.saved) dialogRef.current?.showModal();
+    if (state.saved && dialogRef.current && !dialogRef.current.open) dialogRef.current.showModal();
   }, [state.saved]);
 
   const confirmation = state.saved && (
@@ -194,7 +201,7 @@ export function PhotoConsentFields({
   onDateChange,
   errorRef,
 }: {
-  state: SubmitConsentState;
+  state: SubmitConsentState & { round?: number };
   formAction: (formData: FormData) => void;
   pending: boolean;
   token: string;
@@ -216,7 +223,9 @@ export function PhotoConsentFields({
   // the fields are remounted (keyed on these values) with them as defaults —
   // the reset then restores the parent's answers instead of blanking them.
   const values = state.values;
-  const formKey = values ? JSON.stringify(values) : "on-file";
+  // Keyed by a count of tries rather than by the values, so every refusal
+  // remounts the fields — even one whose answers match the last.
+  const formKey = values ? `try-${state.round ?? 0}` : "on-file";
   const invalid = (field: ConsentField) => !!state.error && state.field === field;
 
   return (
@@ -269,7 +278,8 @@ export function PhotoConsentFields({
               style={invalid("signedRelationship") ? { borderColor: "var(--carnival-red)" } : undefined}
               {...errorProps(invalid("signedRelationship"))}
             >
-              <option value="" disabled>
+              {/* Not disabled: iOS Safari shows the first choice as picked over a disabled blank after a reset. */}
+              <option value="">
                 Relationship
               </option>
               {Object.entries(RELATIONSHIP_LABELS).map(([value, label]) => (

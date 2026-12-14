@@ -11,8 +11,12 @@ import {
   SLIP_RELATIONSHIP_LABELS,
 } from "@/lib/permissionSlipRules";
 
-/** The action's answer plus which try this is, so the signature box can start over with the form. */
-type FormState = SignSlipState & { round?: number };
+/**
+ * The action's answer plus which try this is, so the signature box can start
+ * over with the form, and whether the agree box was ticked, so a refusal
+ * about another field doesn't untick it.
+ */
+type FormState = SignSlipState & { round?: number; agreed?: boolean };
 const initialState: FormState = {};
 
 /**
@@ -22,7 +26,7 @@ const initialState: FormState = {};
  */
 async function signAndCount(prev: FormState, formData: FormData): Promise<FormState> {
   const result = await signPermissionSlipAction(prev, formData);
-  return { ...result, round: (prev.round ?? 0) + 1 };
+  return { ...result, round: (prev.round ?? 0) + 1, agreed: formData.get("agree") != null };
 }
 const ERROR_ID = "permission-slip-error";
 
@@ -152,7 +156,8 @@ export default function PermissionSlipForm({
           required
           {...errorProps(is("signedRelationship"))}
         >
-          <option value="" disabled>
+          {/* Not disabled: iOS Safari shows the first choice as picked over a disabled blank after a reset. */}
+          <option value="">
             Choose…
           </option>
           {SLIP_RELATIONSHIPS.map((r) => (
@@ -164,7 +169,16 @@ export default function PermissionSlipForm({
       </div>
       <div className="form-field">
         <label className="slip-agree">
-          <input id="agree" type="checkbox" name="agree" required {...errorProps(is("agree"))} />
+          {/* Keyed by round for the same reason as the select above. */}
+          <input
+            key={state.round ?? 0}
+            id="agree"
+            type="checkbox"
+            name="agree"
+            required
+            defaultChecked={!!state.agreed}
+            {...errorProps(is("agree"))}
+          />
           <span>I have read the above and give permission for {scoutFirstName} to take part.</span>
         </label>
       </div>
@@ -181,7 +195,7 @@ export default function PermissionSlipForm({
         )}
       </div>
 
-      <button type="submit" className="btn btn-primary" disabled={pending} style={{ width: "100%" }}>
+      <button type="submit" className="btn btn-primary btn-block" disabled={pending}>
         {pending ? "Signing…" : "Sign Permission Slip"}
       </button>
     </form>

@@ -145,7 +145,7 @@ export default function IntroToScoutingPage() {
 
           <div className="info-card" style={{ marginBottom: 40 }}>
             <div style={{ display: "flex", gap: 28, flexWrap: "wrap", alignItems: "center", justifyContent: "center" }}>
-              <svg viewBox="0 0 340 270" width="300" height="238" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagram of a Cub Scout uniform shirt with patch placement labeled 1 through 5">
+              <svg viewBox="0 0 340 270" width="300" height="238" style={{ height: "auto" }} xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagram of a Cub Scout uniform shirt with patch placement labeled 1 through 5">
                 {/* sleeves */}
                 <polygon points="240,80 300,95 288,180 240,168" fill="#e7d3a6" stroke="var(--scout-blue-dark)" strokeWidth="3" strokeLinejoin="round" />
                 <polygon points="100,80 40,95 52,180 100,168" fill="#e7d3a6" stroke="var(--scout-blue-dark)" strokeWidth="3" strokeLinejoin="round" />

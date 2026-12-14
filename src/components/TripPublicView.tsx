@@ -43,7 +43,7 @@ export default async function TripPublicView({ site }: { site: TripSite }) {
           <h1>{heading}</h1>
           <p>{body}</p>
         </section>
-        <Footer />
+        <Footer mainSiteOrigin="https://www.pack376nyc.org" />
       </>
     );
   }
@@ -314,7 +314,7 @@ export default async function TripPublicView({ site }: { site: TripSite }) {
         </div>
       </section>
 
-      <Footer />
+      <Footer mainSiteOrigin="https://www.pack376nyc.org" />
     </>
   );
 }

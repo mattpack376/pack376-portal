@@ -34,6 +34,8 @@ import PermissionSlipsPanel from "@/components/PermissionSlipsPanel";
 import { MAX_NAME_LENGTH, MAX_NOTE_LENGTH } from "@/lib/formValues";
 import { ADMIN_GUEST_GROUP_MAX_PEOPLE, newSubmissionKey } from "@/lib/guestGroupLimits";
 import { centsFieldText, textLengthAsTyped } from "@/lib/savedFormValues";
+import FlyerFileInput from "@/components/FlyerFileInput";
+import { FlyerLink } from "@/components/EventFlyer";
 
 export default async function AdminEventDetailPage({
   params,
@@ -234,13 +236,11 @@ export default async function AdminEventDetailPage({
             <label htmlFor="edit-flyer">Flyer (optional)</label>
             {event.flyerUrl && (
               <p style={{ marginBottom: 8 }}>
-                <a href={event.flyerUrl} target="_blank" rel="noopener noreferrer" className="link">
-                  View current flyer →
-                </a>
+                <FlyerLink flyerUrl={event.flyerUrl} title={event.title} text="View current flyer" />
               </p>
             )}
-            <input id="edit-flyer" name="flyer" type="file" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf" />
-            <p className="form-note">Image or PDF, up to 8MB. Uploading a new file replaces the current flyer.</p>
+            <FlyerFileInput id="edit-flyer" />
+            <p className="form-note">Image or PDF. Big phone photos are shrunk automatically; a PDF must be under 4MB. Uploading a new file replaces the current flyer.</p>
             {event.flyerUrl && (
               <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 15, marginTop: 8 }}>
                 <input type="checkbox" name="removeFlyer" value="true" style={{ width: "auto" }} />

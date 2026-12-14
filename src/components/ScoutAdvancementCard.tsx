@@ -420,6 +420,8 @@ export default function ScoutAdvancementCard({
               {rankPending && !rankDialogOpen ? "Clearing…" : "Clear"}
             </button>
           )}
+          {/* Why the buttons are greyed, shown: touch screens never show a title tooltip. */}
+          {isDirty && <span className="disabled-reason">Apply or discard your changes first.</span>}
         </span>
       )}
       {rankError && !rankDialogOpen && (
@@ -500,6 +502,9 @@ export default function ScoutAdvancementCard({
             >
               Award all pending ({awardAllItems.length})
             </button>
+          )}
+          {awardAllItems.length > 0 && isDirty && (
+            <span className="disabled-reason advancement-disabled-note">Apply or discard your changes first.</span>
           )}
           {error && (
             <span className="advancement-apply-error" role="alert">

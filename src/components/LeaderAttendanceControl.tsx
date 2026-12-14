@@ -31,16 +31,20 @@ export default function LeaderAttendanceControl({
 }) {
   const [present, setPresent] = useState<boolean | null>(initialPresent);
   const [isPending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
 
   function handleSet(value: boolean) {
     const prev = present;
     setPresent(value);
+    setError(null);
     startTransition(async () => {
       const result = await setAdultLeaderAttendanceAction(adultLeaderId, meetingDateId, value);
       if (!result.ok) {
         setPresent(prev);
-        // e.g. the lock arrived while this page was open — say so rather than silently undoing the click.
-        if ("error" in result && result.error) window.alert(result.error);
+        // e.g. the lock arrived while this page was open — say so rather than
+        // silently undoing the click. Shown in the row, not window.alert(),
+        // which the iPhone Home Screen app can skip without showing.
+        setError("error" in result && result.error ? result.error : "That didn't save. Try again.");
       }
     });
   }
@@ -83,6 +87,11 @@ export default function LeaderAttendanceControl({
         </button>
         {present === null && <span className="attendance-unmarked">Not yet marked</span>}
       </div>
+      {error && (
+        <p className="form-error attendance-error" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

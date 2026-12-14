@@ -312,7 +312,7 @@ export default function PendingAwardsView({
                 onChange={(e) => setAwardedDate(e.target.value)}
               />
             </div>
-            <div className="form-field" style={{ flexGrow: 0 }}>
+            <div className="form-field form-field-auto">
               <button
                 type="button"
                 className="btn btn-primary btn-small"
@@ -322,7 +322,7 @@ export default function PendingAwardsView({
                 {isPending ? "Saving…" : `Mark ${plural(willAward, "award")} as Awarded`}
               </button>
             </div>
-            <div className="form-field" style={{ flexGrow: 0 }}>
+            <div className="form-field form-field-auto">
               <button
                 type="button"
                 className="btn btn-quiet btn-small"
@@ -337,7 +337,7 @@ export default function PendingAwardsView({
               </span>
             </div>
             {chosen.some((i) => i.purchasedAt) && (
-              <div className="form-field" style={{ flexGrow: 0 }}>
+              <div className="form-field form-field-auto">
                 <button type="button" className="btn btn-quiet btn-small" disabled={isPending} onClick={() => handlePurchased(false)}>
                   Clear Purchased ({chosen.filter((i) => i.purchasedAt).length})
                 </button>

@@ -111,13 +111,13 @@ export default async function ScoutbookSyncPage({ searchParams }: { searchParams
               <span>Only missing Scouter ID#</span>
             </label>
           </div>
-          <div className="form-field" style={{ flexGrow: 0 }}>
+          <div className="form-field form-field-auto">
             <button className="btn btn-primary btn-small" type="submit">
               Apply
             </button>
           </div>
           {hasFilters && (
-            <div className="form-field" style={{ flexGrow: 0 }}>
+            <div className="form-field form-field-auto">
               <Link className="btn btn-quiet btn-small" href="/portal/awards/scoutbook">
                 Clear
               </Link>

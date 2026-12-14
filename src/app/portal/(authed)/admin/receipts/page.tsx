@@ -47,8 +47,10 @@ function EmailStatus({
     },
     failed: { text: `Didn't go out to ${attempt.address}`, color: RED },
   }[view.state];
+  // One wrapper: in card mode the cell is a flex row beside its label, and
+  // loose siblings would each become a crushed column.
   return (
-    <>
+    <div style={{ minWidth: 0 }}>
       {lastSent}
       <div style={{ color: line.color, fontWeight: 600 }}>{line.text}</div>
       {attempt.status === "FAILED" && attempt.error && (
@@ -56,7 +58,7 @@ function EmailStatus({
           {attempt.error}
         </div>
       )}
-    </>
+    </div>
   );
 }
 

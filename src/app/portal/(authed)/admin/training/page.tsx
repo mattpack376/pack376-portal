@@ -68,7 +68,7 @@ export default async function TrainingTrackerPage({
 
   return (
     <>
-      <div className="section-head page-head">
+      <div className="section-head">
         <div className="eyebrow">People</div>
         <h2>Training &amp; Registration</h2>
         <p>

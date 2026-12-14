@@ -7,6 +7,7 @@ import {
   type TripRegistrationField,
 } from "@/lib/actions/tripRegistration";
 import { MAX_EMAIL_LENGTH, MAX_NAME_LENGTH, MAX_PHONE_LENGTH } from "@/lib/formValues";
+import { selectAllOnFocus } from "@/lib/selectOnFocus";
 
 /**
  * Public registration form for a TripPage — no account required. Selecting
@@ -52,7 +53,7 @@ export default function TripRegistrationForm({
    * once per successful registration and never on a failed one.
    */
   useEffect(() => {
-    if (state.success && state.submissionId) dialogRef.current?.showModal();
+    if (state.success && state.submissionId && dialogRef.current && !dialogRef.current.open) dialogRef.current.showModal();
   }, [state.success, state.submissionId]);
 
   /*
@@ -306,7 +307,7 @@ function TripRegistrationFields({
             required
             value={payingCount}
             onChange={(e) => setPayingCount(e.target.value.replace(/\D/g, ""))}
-            onFocus={(e) => e.target.select()}
+            onFocus={selectAllOnFocus}
             {...errorProps("payingCount")}
           />
         </div>
@@ -322,7 +323,7 @@ function TripRegistrationFields({
               required
               value={freeCount}
               onChange={(e) => setFreeCount(e.target.value.replace(/\D/g, ""))}
-              onFocus={(e) => e.target.select()}
+              onFocus={selectAllOnFocus}
               {...errorProps("freeCount")}
             />
           </div>

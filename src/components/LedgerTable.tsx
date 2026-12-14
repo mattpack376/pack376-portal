@@ -18,7 +18,7 @@ function LineBadges({ row }: { row: LedgerRow }) {
         <>
           {" "}
           <span className="badge-pill badge-pending" title={row.importRowNumber ? `Sheet row ${row.importRowNumber}` : undefined}>
-            Imported
+            Imported{row.importRowNumber ? ` (sheet row ${row.importRowNumber})` : ""}
           </span>
         </>
       )}
@@ -54,7 +54,7 @@ export default function LedgerTable({
   const newestFirst = [...rows].reverse();
 
   return (
-    <table className="data-table has-popovers" style={{ marginBottom: 0 }}>
+    <table className="data-table has-popovers cards-md" style={{ marginBottom: 0 }}>
       <thead>
         <tr>
           <th>Date</th>

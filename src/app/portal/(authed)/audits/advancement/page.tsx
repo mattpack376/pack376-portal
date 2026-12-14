@@ -235,13 +235,13 @@ export default async function AdvancementAuditPage({
               defaultValue={filters.q ?? ""}
             />
           </div>
-          <div className="form-field" style={{ flexGrow: 0 }}>
+          <div className="form-field form-field-auto">
             <button className="btn btn-primary btn-small" type="submit">
               Apply
             </button>
           </div>
           {hasFilters && (
-            <div className="form-field" style={{ flexGrow: 0 }}>
+            <div className="form-field form-field-auto">
               <Link className="btn btn-quiet btn-small" href={`/portal/audits/advancement?year=${filters.year}`}>
                 Clear
               </Link>
@@ -294,6 +294,13 @@ export default async function AdvancementAuditPage({
               placeholder="e.g. Award date is before the completion date — please check the year."
             />
           </div>
+          {/* The table's header (and its select-all box) is hidden where the
+              table turns into cards (phones, portrait tablets): this one
+              shows there instead. */}
+          <label className="aa-select-all aa-select-all-bulk">
+            <SelectAllCheckbox form={BULK_FORM} name="recordId" label="Select every record on this page" />
+            <span>Select all on this page</span>
+          </label>
           <div className="segmented" style={{ marginBottom: 0 }}>
             <button className="btn btn-primary btn-small" type="submit" name="intent" value="flag">
               Flag for correction

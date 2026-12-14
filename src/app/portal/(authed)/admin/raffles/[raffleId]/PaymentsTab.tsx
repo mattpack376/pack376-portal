@@ -259,7 +259,7 @@ export default function PaymentsTab({
           <p style={{ marginBottom: 12 }}>
             No money has been recorded for these yet. Record a payment only when it actually arrives.
           </p>
-          <table className="data-table has-popovers" style={{ marginBottom: 28 }}>
+          <table className="data-table has-popovers cards-md" style={{ marginBottom: 28 }}>
             <thead>
               <tr>
                 <th>Buyer</th>
@@ -296,7 +296,7 @@ export default function PaymentsTab({
 
       {(unmatched.length > 0 || canManage) && <h3 style={{ fontSize: 17, margin: "0 0 6px" }}>Money Not Matched to a Buyer</h3>}
       {unmatched.length > 0 && (
-        <table className="data-table has-popovers" style={{ marginBottom: 16 }}>
+        <table className="data-table has-popovers cards-md" style={{ marginBottom: 16 }}>
           <thead>
             <tr>
               <th>Came From</th>
@@ -388,7 +388,7 @@ export default function PaymentsTab({
         const unverified = rows.filter((payment) => !payment.verifiedAt);
         const pending = unverified.length;
         return (
-          <section key={method} style={{ marginTop: 28 }}>
+          <div key={method} style={{ marginTop: 28 }}>
             <div className="page-head" style={{ marginBottom: 12 }}>
               <div>
                 <h3 style={{ fontSize: 17, marginBottom: 4 }}>{label} Check-Off</h3>
@@ -425,7 +425,7 @@ export default function PaymentsTab({
                 </ActionForm>
               )}
             </div>
-            <table className="data-table has-popovers">
+            <table className="data-table has-popovers cards-md">
               <thead>
                 <tr>
                   <th>For</th>
@@ -455,9 +455,15 @@ export default function PaymentsTab({
                       <td data-label="Received">{receivedLabel(payment.receivedOn)}</td>
                       <td data-label="Verified">
                         {payment.verifiedAt ? (
-                          <span className="badge-pill badge-paid" title={payment.verifiedByName ? `By ${payment.verifiedByName}` : undefined}>
-                            Verified
-                          </span>
+                          <div style={{ minWidth: 0 }}>
+                            <span className="badge-pill badge-paid">Verified</span>
+                            {/* Shown, not a title tooltip: touch screens never show those. */}
+                            {payment.verifiedByName && (
+                              <span className="form-note" style={{ display: "block", marginTop: 2, fontWeight: 400 }}>
+                                By {payment.verifiedByName}
+                              </span>
+                            )}
+                          </div>
                         ) : (
                           <span className="badge-pill badge-pending">Not yet</span>
                         )}
@@ -489,7 +495,7 @@ export default function PaymentsTab({
                 })}
               </tbody>
             </table>
-          </section>
+          </div>
         );
       })}
 

@@ -147,7 +147,7 @@ function FamilyGrouping({ groups, canEdit }: { groups: Group[]; canEdit: boolean
             label={`${rows[0].familyName} — ${totals.adults} adult${totals.adults === 1 ? "" : "s"}, ${totals.kids} kid${totals.kids === 1 ? "" : "s"} · ${formatCents(totals.paid)} paid of ${formatCents(totals.owed)}`}
           >
             <div className="table-scroll">
-            <table className="data-table" style={{ marginBottom: 0 }}>
+            <table className="data-table cards-md" style={{ marginBottom: 0 }}>
               <thead>
                 <tr>
                   <th>Event</th>
@@ -198,7 +198,7 @@ function FamilySubTable({ rows, canEdit }: { rows: Group[]; canEdit: boolean }) 
     <div style={{ marginBottom: 14 }}>
       <p className="form-note" style={{ marginBottom: 6 }}>{rows[0].familyName.toUpperCase()}</p>
       <div className="table-scroll">
-      <table className="data-table" style={{ marginBottom: 0 }}>
+      <table className="data-table cards-md" style={{ marginBottom: 0 }}>
         <thead>
           <tr>
             <th>Event</th>

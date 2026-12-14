@@ -91,9 +91,14 @@ export default async function AdminParentAccountsPage() {
                     )
                     .join(", ")
                 ) : (
-                  <span className="badge-pill badge-photographer" title="This login isn't attached to any scout — likely left over after its last scout was removed. Consider deleting it from Manage.">
-                    No scouts attached
-                  </span>
+                  // One block: in card mode the cell is a label/value row. The why is shown, not a title
+                  // tooltip, since touch screens never show those.
+                  <div style={{ minWidth: 0 }}>
+                    <span className="badge-pill badge-photographer">No scouts attached</span>
+                    <span className="form-note" style={{ display: "block", marginTop: 4 }}>
+                      Likely left over after its last scout was removed. Consider deleting it from Manage.
+                    </span>
+                  </div>
                 )}
               </td>
               <td data-label="Status">{user.lockedUntil && user.lockedUntil.getTime() > now ? "🔒 Locked" : "Active"}</td>

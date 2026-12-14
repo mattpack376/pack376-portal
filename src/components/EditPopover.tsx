@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /**
  * The .edit-popover "Edit" button and its form, closing itself once the save
@@ -53,23 +53,43 @@ export default function EditPopover({
     });
   }
 
+  function close() {
+    if (detailsRef.current) detailsRef.current.open = false;
+  }
+
+  // On a desktop-width screen the box hangs from the right edge of its Edit
+  // button; when that button sits near the left of the screen the box would
+  // run off the left edge, so it hangs from the button's left edge instead.
+  // (Narrower and touch screens show it as a bottom sheet — see globals.css.)
+  useLayoutEffect(() => {
+    const form = detailsRef.current?.querySelector<HTMLElement>(":scope > form");
+    if (!isOpen || !form) return;
+    form.style.left = "";
+    form.style.right = "";
+    if (getComputedStyle(form).position !== "absolute") return;
+    const trigger = detailsRef.current?.querySelector("summary")?.getBoundingClientRect();
+    if (trigger && trigger.right < form.offsetWidth + 16) {
+      form.style.left = "0";
+      form.style.right = "auto";
+    }
+  }, [isOpen]);
+
   // Listeners only while open, so the usual case (dozens of closed Edit
   // buttons on a page) costs nothing.
   useEffect(() => {
     if (!isOpen) return;
-    const close = () => {
-      if (detailsRef.current) detailsRef.current.open = false;
-    };
-    const onPointerDown = (e: MouseEvent) => {
+    // pointerdown, not mousedown: iPhone/iPad Safari doesn't send mousedown
+    // for a tap on most of the page, so the box never closed there.
+    const onPointerDown = (e: PointerEvent) => {
       if (detailsRef.current && !detailsRef.current.contains(e.target as Node)) close();
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
     };
-    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
     return () => {
-      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [isOpen]);
@@ -86,6 +106,11 @@ export default function EditPopover({
           </div>
         )}
         {children}
+        <div className="edit-popover-cancel">
+          <button type="button" className="btn btn-quiet btn-small" onClick={close}>
+            Cancel
+          </button>
+        </div>
       </form>
     </details>
   );

@@ -8,7 +8,14 @@ export function CopyConsentLinkButton({ url }: { url: string }) {
   const [copied, setCopied] = useState(false);
 
   async function copyLink() {
-    await navigator.clipboard.writeText(url);
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      // No clipboard access (an older browser, an in-app browser, a page
+      // that isn't focused): show the link so it can be copied by hand.
+      window.prompt("Copy this link:", url);
+      return;
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }

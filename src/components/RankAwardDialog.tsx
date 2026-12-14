@@ -42,7 +42,10 @@ export default function RankAwardDialog({
   const [note, setNote] = useState(initialNote ?? "");
 
   useEffect(() => {
-    dialogRef.current?.showModal();
+    // React's dev double-run (and a fast remount) can find it already open;
+    // showModal() on an open dialog throws.
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
   }, []);
 
   const problem =
@@ -71,6 +74,11 @@ export default function RankAwardDialog({
         if (pending) event.preventDefault();
       }}
       onClose={onCancel}
+      // A tap on the dimmed backdrop cancels (not mid-save). The padding is on
+      // the form inside, so a tap in the card's own margin isn't the backdrop.
+      onClick={(e) => {
+        if (e.target === dialogRef.current && !pending) dialogRef.current?.close();
+      }}
     >
       <form onSubmit={handleSubmit}>
         <div className="eyebrow">{scoutName}</div>

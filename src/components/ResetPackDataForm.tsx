@@ -115,7 +115,16 @@ export default function ResetPackDataForm({
         <label htmlFor="confirmation">
           Type <code>{resetConfirmationPhrase(scoutingYear)}</code> to confirm
         </label>
-        <input id="confirmation" name="confirmation" type="text" required autoComplete="off" />
+        <input
+          id="confirmation"
+          name="confirmation"
+          type="text"
+          required
+          autoComplete="off"
+          autoCapitalize="characters"
+          autoCorrect="off"
+          spellCheck={false}
+        />
       </div>
       {state?.error && <p className="form-error">{state.error}</p>}
       <button

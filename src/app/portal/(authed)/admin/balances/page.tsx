@@ -58,7 +58,7 @@ export default async function BalancesPage() {
 
   return (
     <>
-      <div className="section-head page-head">
+      <div className="section-head">
         <div className="eyebrow">Money</div>
         <h2>Balances &amp; Reminders</h2>
         <p>

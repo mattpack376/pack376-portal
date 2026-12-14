@@ -3,6 +3,7 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import SiteBanner from "@/components/SiteBanner";
 import Footer from "@/components/Footer";
+import FileExportButton from "@/components/FileExportButton";
 
 // For the top banner: it goes up and comes down on a schedule, which no admin
 // edit fires, so the page has to check again by itself. Same reasoning as the
@@ -79,9 +80,15 @@ export default function ParentResourcesPage() {
                   <h3>{guide.name} Parent Guide</h3>
                   <p className="form-note" style={{ marginBottom: 6 }}>{guide.grade.toUpperCase()}</p>
                   <p>{guide.blurb}</p>
-                  <a className="link" href={`/parent-resources/${guide.file}`} target="_blank" rel="noopener">
-                    Open {guide.name} Guide →
-                  </a>
+                  {/* Opens in the phone's PDF viewer (iPhone/Android) or downloads
+                      on a computer, instead of a new tab, which in the installed
+                      web app takes over the window with no way back. */}
+                  <FileExportButton
+                    className="link"
+                    href={`/parent-resources/${guide.file}`}
+                    viewerOnPhone
+                    label={`Open ${guide.name} Guide →`}
+                  />
                 </div>
               </div>
             ))}

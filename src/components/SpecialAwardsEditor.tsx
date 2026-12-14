@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { keepEntriesOnError, useRestoreOnRefusal, type WithEntries } from "@/lib/useRestoreOnRefusal";
 import SubmitButton from "@/components/SubmitButton";
 import ConfirmSubmitButton from "@/components/ConfirmSubmitButton";
 import {
@@ -18,9 +19,12 @@ import {
 } from "@/lib/specialAwardRules";
 import { formatDateOnly } from "@/lib/dateOnly";
 
-const initial: SpecialAwardFormState = {};
+const initial: WithEntries<SpecialAwardFormState> = {};
+// A refusal ("the award date can't be before…") keeps what was entered: see useRestoreOnRefusal.
+const addAction = keepEntriesOnError(addSpecialAwardAction);
+const updateAction = keepEntriesOnError(updateSpecialAwardAction);
 
-/** The add/edit fields; uncontrolled, so React's post-submit form reset is harmless. */
+/** The add/edit fields; uncontrolled. React's post-submit reset is undone on a refusal (useRestoreOnRefusal). */
 function Fields({ idPrefix, award, today }: { idPrefix: string; award?: SpecialAwardView; today: string }) {
   return (
     <>
@@ -40,7 +44,8 @@ function Fields({ idPrefix, award, today }: { idPrefix: string; award?: SpecialA
         <div className="form-field">
           <label htmlFor={`${idPrefix}-category`}>Kind</label>
           <select id={`${idPrefix}-category`} name="category" required defaultValue={award?.category ?? ""}>
-            <option value="" disabled>
+            {/* Not disabled: after React's post-submit reset, iOS Safari would show the first kind as chosen. */}
+            <option value="">
               Choose…
             </option>
             {SPECIAL_AWARD_CATEGORIES.map((c) => (
@@ -81,8 +86,11 @@ function Result({ state }: { state: SpecialAwardFormState }) {
 }
 
 function AddForm({ scoutId, today }: { scoutId: string; today: string }) {
-  // React resets this (uncontrolled) form after each submit, so a successful add leaves it blank for the next one.
-  const [state, action] = useActionState(addSpecialAwardAction, initial);
+  // React resets this (uncontrolled) form after each submit, so a successful add leaves it blank for the next one;
+  // a refused one gets its entries back.
+  const [state, action] = useActionState(addAction, initial);
+  const formRef = useRef<HTMLFormElement>(null);
+  useRestoreOnRefusal(formRef, state);
   return (
     <details className="special-award-add no-print">
       <summary className="den-toggle">Add a Special Award</summary>
@@ -90,7 +98,7 @@ function AddForm({ scoutId, today }: { scoutId: string; today: string }) {
         Religious emblems, the Recruiter strip, pack awards and other recognition. They show here, on the Parent Dashboard, and
         in Pending Awards until an award date is entered.
       </p>
-      <form action={action}>
+      <form ref={formRef} action={action}>
         <input type="hidden" name="scoutId" value={scoutId} />
         <Fields idPrefix="sa-new" today={today} />
         <Result state={state} />
@@ -103,12 +111,14 @@ function AddForm({ scoutId, today }: { scoutId: string; today: string }) {
 }
 
 function EditForm({ award, today, onDone }: { award: SpecialAwardView; today: string; onDone: () => void }) {
-  const [state, action] = useActionState(updateSpecialAwardAction, initial);
+  const [state, action] = useActionState(updateAction, initial);
+  const formRef = useRef<HTMLFormElement>(null);
+  useRestoreOnRefusal(formRef, state);
   useEffect(() => {
     if (state.saved) onDone();
   }, [state, onDone]);
   return (
-    <form action={action} className="special-award-edit">
+    <form ref={formRef} action={action} className="special-award-edit">
       <input type="hidden" name="awardId" value={award.id} />
       <Fields idPrefix={`sa-${award.id}`} award={award} today={today} />
       <Result state={state} />

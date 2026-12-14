@@ -77,7 +77,7 @@ export default async function PermissionSlipsPanel({ eventId, canEdit }: { event
 
       {canEdit && (
         <details style={{ marginTop: 12 }} open={!event.permissionSlipRequired}>
-          <summary style={{ cursor: "pointer", fontWeight: 600 }}>
+          <summary className="den-toggle">
             {event.permissionSlipRequired ? "Slip settings" : "Ask families to sign a permission slip for this event"}
           </summary>
           <ActionForm action={updatePermissionSlipSettingsAction} style={{ marginTop: 12 }}>
@@ -118,70 +118,72 @@ export default async function PermissionSlipsPanel({ eventId, canEdit }: { event
           {rows.length === 0 ? (
             <p style={{ marginTop: 12, marginBottom: 0 }}>No scouts registered yet.</p>
           ) : (
-            <table className="data-table" style={{ marginTop: 14, marginBottom: 0 }}>
-              <thead>
-                <tr>
-                  <th>Scout</th>
-                  <th>Slip</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => {
-                  const slip = r.permissionSlip;
-                  const email = consentLinkRecipient(r.scout.parents);
-                  return (
-                    <tr key={r.id}>
-                      <td>
-                        <span className="attendance-name">
-                          {r.scout.firstName} {r.scout.lastName}
-                        </span>
-                        <span className="attendance-detail">
-                          {denDisplayName(r.scout.den.rank, r.scout.den.scoutingYear, r.scout.den.label)}
-                          {!r.scout.active && " · inactive"}
-                        </span>
-                      </td>
-                      <td data-label="Slip">
-                        {slip?.signedAt ? (
-                          <div className="training-cell">
-                            <span className="badge-pill badge-attendance">Signed</span>
-                            <span className="attendance-detail">
-                              {slip.signedByName}
-                              {slip.signedRelationship && ` (${SLIP_RELATIONSHIP_LABELS[slip.signedRelationship]})`} ·{" "}
-                              {formatPackDateTime(slip.signedAt)}
-                            </span>
-                          </div>
-                        ) : (
-                          <span className="badge-pill badge-pending">Not Signed</span>
-                        )}
-                      </td>
-                      <td className="actions">
-                        <div className="slip-actions">
-                          <Link href={`/portal/admin/events/${eventId}/${r.id}`} className="btn btn-quiet btn-small">
-                            {slip?.signedAt ? "View Slip" : "Open"}
-                          </Link>
-                          {canEdit && !slip?.signedAt && r.scout.active && (
-                            <>
-                              {slip ? (
-                                <CopyConsentLinkButton url={`${base}/permission/${slip.token}`} />
-                              ) : (
-                                <form action={createPermissionSlipLinkAction}>
-                                  <input type="hidden" name="registrationId" value={r.id} />
-                                  <SubmitButton className="btn btn-quiet btn-small" pendingLabel="Creating…">
-                                    Get Link
-                                  </SubmitButton>
-                                </form>
-                              )}
-                              {email && <EmailSlipLinkButton registrationId={r.id} parentEmail={email} />}
-                            </>
+            <div className="table-scroll" style={{ marginTop: 14 }}>
+              <table className="data-table" style={{ marginBottom: 0 }}>
+                <thead>
+                  <tr>
+                    <th>Scout</th>
+                    <th>Slip</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => {
+                    const slip = r.permissionSlip;
+                    const email = consentLinkRecipient(r.scout.parents);
+                    return (
+                      <tr key={r.id}>
+                        <td>
+                          <span className="attendance-name">
+                            {r.scout.firstName} {r.scout.lastName}
+                          </span>
+                          <span className="attendance-detail">
+                            {denDisplayName(r.scout.den.rank, r.scout.den.scoutingYear, r.scout.den.label)}
+                            {!r.scout.active && " · inactive"}
+                          </span>
+                        </td>
+                        <td data-label="Slip">
+                          {slip?.signedAt ? (
+                            <div className="training-cell">
+                              <span className="badge-pill badge-attendance">Signed</span>
+                              <span className="attendance-detail">
+                                {slip.signedByName}
+                                {slip.signedRelationship && ` (${SLIP_RELATIONSHIP_LABELS[slip.signedRelationship]})`} ·{" "}
+                                {formatPackDateTime(slip.signedAt)}
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="badge-pill badge-pending">Not Signed</span>
                           )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        </td>
+                        <td className="actions">
+                          <div className="slip-actions">
+                            <Link href={`/portal/admin/events/${eventId}/${r.id}`} className="btn btn-quiet btn-small">
+                              {slip?.signedAt ? "View Slip" : "Open"}
+                            </Link>
+                            {canEdit && !slip?.signedAt && r.scout.active && (
+                              <>
+                                {slip ? (
+                                  <CopyConsentLinkButton url={`${base}/permission/${slip.token}`} />
+                                ) : (
+                                  <form action={createPermissionSlipLinkAction}>
+                                    <input type="hidden" name="registrationId" value={r.id} />
+                                    <SubmitButton className="btn btn-quiet btn-small" pendingLabel="Creating…">
+                                      Get Link
+                                    </SubmitButton>
+                                  </form>
+                                )}
+                                {email && <EmailSlipLinkButton registrationId={r.id} parentEmail={email} />}
+                              </>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
           {canEdit && rows.some((r) => !r.permissionSlip?.signedAt && r.scout.active && !consentLinkRecipient(r.scout.parents)) && (
             <p className="form-note" style={{ marginTop: 10, marginBottom: 0 }}>

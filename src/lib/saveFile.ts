@@ -12,7 +12,9 @@ export function saveBlob(blob: Blob, filename: string) {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  // Long enough for Safari's download prompt and a phone's PDF viewer to finish
+  // reading the file; a 10s window broke slow confirmations.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 /**
