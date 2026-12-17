@@ -3,6 +3,11 @@
 Every night a GitHub Actions job copies the live portal database to a Google
 Drive folder, so the pack's records don't depend on one hosting company.
 
+> **Paused (2026-12-17):** the nightly schedule is switched off until the
+> setup below is finished. *Run workflow* still works by hand. To turn the
+> nightly run back on, uncomment the `schedule:` block at the top of
+> `.github/workflows/db-backup.yml`.
+
 | | |
 |---|---|
 | **When** | Nightly at 2:17 AM EST / 3:17 AM EDT (`.github/workflows/db-backup.yml`), or any time from Actions → *Database backup* → *Run workflow* |
