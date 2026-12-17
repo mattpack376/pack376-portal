@@ -66,12 +66,9 @@ export default async function AdminAlbumsPage() {
         <div>
           <div className="eyebrow">Admin</div>
           <h2>Photo Albums</h2>
-          <p>One album per event, with a cover photo and up to {MAX_PHOTOS_PER_ALBUM} event photos. Use Edit to add or remove photos.</p>
+          <p>Cover photo plus up to {MAX_PHOTOS_PER_ALBUM} event photos per album.</p>
           <p className="form-note">
-            Hide takes an album and its event photos off the public site (photos can take up to an hour to clear
-            from caches). Its cover photo can still be opened by anyone who already has the cover&apos;s direct
-            link. To take one event photo down for good, remove it on the album&apos;s Edit page; to take the whole
-            album down, delete it (Admin only).
+            Hiding removes an album from the public site (cached photos clear within an hour). Anyone who already has the cover&apos;s direct link can still open it.
           </p>
         </div>
         <Link className="btn btn-primary" href="/portal/admin/albums/new">+ New Album</Link>

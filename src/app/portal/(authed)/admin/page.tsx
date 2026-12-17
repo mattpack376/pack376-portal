@@ -52,11 +52,9 @@ export default async function AdminDashboardPage() {
         <div className="info-card" style={{ marginBottom: 24 }}>
           <h3>Email Everyone</h3>
           <p style={{ marginBottom: 12 }}>
-            Every scout&apos;s parent/guardian, every user account (den leaders, admins, etc.), and every committee
-            member or leader on the{" "}
-            <Link href="/portal/admin/attendance/leaders/manage">Leaders &amp; Committee list</Link> that has an
-            email address on file. Opens your own email app with everyone in the To: field and
-            pack376.brooklyn@gmail.com + matt.pack376@gmail.com cc&apos;d — nothing is sent from here.
+            Active parents, staff accounts, and{" "}
+            <Link href="/portal/admin/attendance/leaders/manage">leaders</Link> with an email on file. Opens your
+            email app (nothing sends from here).
           </p>
           <EmailAllButton label="Email All Parents & Leaders" emails={everyoneEmails} />
         </div>
@@ -116,8 +114,8 @@ export default async function AdminDashboardPage() {
       <div className="info-card" style={{ marginTop: 8 }}>
         <h3>Ranks</h3>
         <p>
-          {RANK_ORDER.map((r) => RANK_INFO[r].label).join(" → ")} — a den&apos;s scouts move up one rank each
-          scouting year. Use &quot;Promote Den&quot; on a den&apos;s page each fall to carry the roster forward.
+          {RANK_ORDER.map((r) => RANK_INFO[r].label).join(" → ")}. Use &quot;Promote Den&quot; on a den&apos;s
+          page each fall to move scouts up a rank.
         </p>
       </div>
 

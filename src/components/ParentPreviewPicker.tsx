@@ -49,7 +49,6 @@ export default function ParentPreviewPicker({
           </optgroup>
         ))}
       </select>
-      <p className="form-note">Read-only — sign-in isn&apos;t needed and nothing can be submitted from it.</p>
     </div>
   );
 }

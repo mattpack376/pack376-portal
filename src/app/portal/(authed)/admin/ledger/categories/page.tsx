@@ -37,11 +37,8 @@ export default async function LedgerCategoriesPage() {
           <div className="eyebrow">Money</div>
           <h2>Ledger Categories</h2>
           <p>
-            Each line in the ledger goes in one category. <strong>Fund</strong> categories are the pack&apos;s own
-            money; an <strong>Event</strong> category holds money collected for one event or trip, which is set aside
-            from Available to Spend until it&apos;s spent or moved out. Archiving takes a category out of the pickers
-            but keeps its lines and balance. Deleting one that has lines moves them to another category first, so the
-            bank balance stays the same.
+            <strong>Fund</strong> categories are general pack funds; <strong>Event</strong> categories are held aside
+            from Available to Spend until spent or moved.
           </p>
         </div>
       </div>
@@ -123,9 +120,8 @@ export default async function LedgerCategoriesPage() {
                       <EditPopover action={deleteLedgerCategoryAction} label="Delete">
                         <input type="hidden" name="id" value={category.id} />
                         <p style={{ marginTop: 0 }}>
-                          “{category.name}” has {category.entryCount} line{category.entryCount === 1 ? "" : "s"} (deleted
-                          ones included). They move to the category you pick, then this one is deleted. The bank balance
-                          doesn&apos;t change.
+                          “{category.name}” has {category.entryCount} line{category.entryCount === 1 ? "" : "s"}{" "}
+                          (including deleted). Pick a category to move them to before deleting.
                         </p>
                         <div className="form-field">
                           <label htmlFor={`category-move-${category.id}`}>Move its lines to</label>

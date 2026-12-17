@@ -60,25 +60,15 @@ export default async function HomepageEventsAdminPage() {
       <div className="section-head">
         <div className="eyebrow">Admin</div>
         <h2>{isFullAdmin ? "Homepage Content" : "Top Banner"}</h2>
-        <p>
-          {isFullAdmin ? (
-            <>
-              Manage what shows on the public homepage — the top banner, the &quot;Upcoming Attractions&quot;
-              ticket list, and its Camping Trips tile.
-            </>
-          ) : (
-            "Post an urgent notice across the top of every page of the public website and the portal."
-          )}
-        </p>
+        {!isFullAdmin && (
+          <p>Post an urgent notice across the top of every page of the public website and the portal.</p>
+        )}
       </div>
 
       <div className="info-card card-narrow" style={{ marginBottom: 20 }}>
         <h3>Top Banner</h3>
         <p className="form-note" style={{ marginTop: 0, marginBottom: 16 }}>
-          A short, urgent notice in a black bar with yellow text, shown just below the header on every page of the
-          public website and the portal. Give a banner a start
-          and/or end time to pre-schedule it — it goes up and comes down automatically. Leave both blank to make it a
-          default banner that shows whenever no scheduled banner is currently live.
+          Shown at the top of every page. Leave start and end blank to use as the default fallback banner.
         </p>
         <form action={createSiteBannerAction} style={{ marginBottom: banners.length > 0 ? 20 : 0 }}>
           <div className="form-field">
@@ -95,7 +85,7 @@ export default async function HomepageEventsAdminPage() {
               <input id="new-banner-endAt" name="endAt" type="datetime-local" />
             </div>
           </div>
-          <p className="form-note" style={{ marginTop: -8, marginBottom: 16 }}>Times are Eastern (pack local time).</p>
+          <p className="form-note" style={{ marginTop: -8, marginBottom: 16 }}>Times are Eastern.</p>
           <button type="submit" className="btn btn-primary">Post Banner</button>
         </form>
 
@@ -147,7 +137,7 @@ export default async function HomepageEventsAdminPage() {
                         defaultValue={banner.endAt ? toPackDateTimeLocalValue(banner.endAt) : ""}
                       />
                     </div>
-                    <p className="form-note" style={{ marginTop: -8, marginBottom: 12 }}>Times are Eastern (pack local time).</p>
+                    <p className="form-note" style={{ marginTop: -8, marginBottom: 12 }}>Times are Eastern.</p>
                     <SaveButton className="btn btn-primary btn-small">Save Changes</SaveButton>
                   </EditPopover>
                   <form action={toggleSiteBannerAction}>
@@ -181,7 +171,7 @@ export default async function HomepageEventsAdminPage() {
       <div className="section-head">
         <div className="eyebrow">Upcoming Attractions</div>
         <h2>Homepage Events</h2>
-        <p>Events drop off on their own once their sort date has passed — no need to delete old ones.</p>
+        <p>Events hide automatically after their sort date.</p>
       </div>
 
       {campingTile && (
@@ -194,8 +184,7 @@ export default async function HomepageEventsAdminPage() {
             {campingTile.visible ? "Visible on site" : "Hidden from site"}
           </span>
           <p className="form-note" style={{ marginTop: 0, marginBottom: 16 }}>
-            The wide Camping Trips card at the end of &quot;Upcoming Attractions&quot; on the public homepage. Each
-            line in the Trips box shows on its own line on the card.
+            Shown at the end of Upcoming Attractions on the homepage.
           </p>
           <form action={updateHomepageCampingTileAction}>
             <div className="form-field">
@@ -257,9 +246,7 @@ export default async function HomepageEventsAdminPage() {
             </div>
           </div>
           <p className="form-note" style={{ marginTop: -8, marginBottom: 16 }}>
-            The date label is what visitors see (it can be a range or &quot;or&quot; phrasing) — sort date is
-            only used to order the list and to drop the event off the homepage once it&apos;s past. For a
-            multi-day range, use the first day.
+            Sort date sets list order and auto-hides past events (use the first day for ranges).
           </p>
           <div className="form-field">
             <label htmlFor="new-description">Description (optional)</label>

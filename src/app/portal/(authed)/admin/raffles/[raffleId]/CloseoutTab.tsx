@@ -212,7 +212,6 @@ export default function CloseoutTab({
         {isAdmin && (
           <div className="info-card">
             <h3>Download the Records</h3>
-            <p>Spreadsheet files (CSV) that open in Excel, Numbers or Google Sheets.</p>
             <div style={{ display: "flex", flexDirection: "column", gap: 10, alignItems: "flex-start" }}>
               <FileExportButton className="btn btn-quiet btn-small" href={`${exportBase}?type=summary`} label="Financial Report" />
               <FileExportButton className="btn btn-quiet btn-small" href={`${exportBase}?type=boxes`} label="Box Assignments (Every Box)" />
@@ -238,10 +237,7 @@ export default function CloseoutTab({
               </ul>
             </>
           )}
-          <p>
-            Closing moves the raffle to Past Raffles and makes it read-only, so the record can&apos;t be changed by
-            accident. An Admin can reopen it.
-          </p>
+          <p>Moves this raffle to Past Raffles as read-only (Admins can reopen it).</p>
           <ActionForm action={closeRaffleAction}>
             <input type="hidden" name="raffleId" value={raffle.id} />
             <ConfirmSubmitButton
@@ -319,10 +315,7 @@ export default function CloseoutTab({
       {isMasterAdmin && (
         <CollapsibleGroup label="Delete This Raffle" defaultOpen={false}>
           <div className="info-card card-narrow" style={{ marginTop: 10 }}>
-            <p>
-              Deletes the raffle with every buyer, box and payment in it. Only for one created by mistake — a finished
-              raffle should be closed, not deleted.
-            </p>
+            <p>Only for a raffle created by mistake — close finished raffles instead.</p>
             <ActionForm action={deleteRaffleAction}>
               <input type="hidden" name="raffleId" value={raffle.id} />
               <ConfirmSubmitButton

@@ -113,12 +113,7 @@ export default async function AdvancementAuditPage({
       <div className="section-head">
         <div className="eyebrow">Audits</div>
         <h2>Advancement Audits</h2>
-        <p>
-          Every adventure checked off this season, tested for dates that don&apos;t add up, plus what&apos;s been
-          earned but not handed out yet.{" "}
-          Flag a record that needs its dates corrected, with a note, or mark a flag resolved when the dates are right after
-          all.
-        </p>
+        <p>Checks this season&apos;s advancement for date issues and tracks awards waiting to be handed out.</p>
       </div>
 
       {/* The master admin is the only one who also has the Audit Log. */}
@@ -313,8 +308,7 @@ export default async function AdvancementAuditPage({
             </button>
           </div>
           <p className="form-note" style={{ marginBottom: 0 }}>
-            Tick records in the table, then choose. A note is needed to flag or resolve. Marks never change the
-            advancement itself, and stop counting as soon as someone edits the record.
+            Flagging or resolving needs a note. Audit marks don&apos;t change advancement records and clear automatically when a record is edited.
           </p>
         </form>
       )}

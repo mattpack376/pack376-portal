@@ -62,15 +62,13 @@ export default async function BalancesPage() {
         <div className="eyebrow">Money</div>
         <h2>Balances &amp; Reminders</h2>
         <p>
-          Every family that owes the pack money: {scoutingYear ? `${scoutingYear} ` : ""}
-          <Link href="/portal/admin/dues">dues</Link> (with any sibling discount),{" "}
-          <Link href="/portal/admin/events">event</Link> registrations and guests, and Pack trip sign-ups. Brothers and
-          sisters who share a parent email or a household are one family, with one reminder.
+          Unpaid {scoutingYear ? `${scoutingYear} ` : ""}
+          <Link href="/portal/admin/dues">dues</Link>, <Link href="/portal/admin/events">event</Link> fees, and trips,
+          grouped by family.
         </p>
         <p className="form-note">
-          Every other Thursday morning, Admins get one email listing everyone below. Next one:{" "}
-          {formatDateOnly(nextSummaryDay(today))}. No email goes out when nobody owes. Families are only emailed when
-          an Admin presses Send here.
+          Admins get an automated summary every other Thursday (next: {formatDateOnly(nextSummaryDay(today))}).
+          Families are only emailed when you click below.
         </p>
         {canTestEmail && <BalanceTestButton />}
       </div>
@@ -103,9 +101,8 @@ export default async function BalancesPage() {
           <div className="info-card" style={{ marginBottom: 20 }}>
             <h3>Remind Every Family</h3>
             <p>
-              Each family gets one email listing what each scout owes, the family total and the How to Pay
-              instructions with the Zelle QR code. Every parent email on file for the family gets its own copy.
-              Families already reminded today are skipped.
+              Sends each family one email with their itemized balance and payment info. Families already reminded
+              today are skipped.
             </p>
             {sendable.length > 0 ? (
               <BalanceReminderButton

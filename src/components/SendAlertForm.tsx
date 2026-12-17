@@ -92,7 +92,7 @@ export default function SendAlertForm({ count }: { count: number }) {
             ))}
           </select>
         </div>
-        <p className="form-note">Goes to every device with alerts on. Also listed on the app&apos;s home page for 30 days, where anyone can read it.</p>
+        <p className="form-note">Also appears on the app&apos;s home page for 30 days, where anyone can read it.</p>
 
         <div className="alert-preview" aria-label="Preview">
           <strong>{title.trim() || "Title"}</strong>

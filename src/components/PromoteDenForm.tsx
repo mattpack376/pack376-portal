@@ -64,10 +64,7 @@ export default function PromoteDenForm({
         <strong>{fromLabel}</strong> → <strong>{toLabel}</strong>
       </p>
       <p className="form-note" style={{ marginBottom: 16 }}>
-        Moves the scouts you tick into a brand-new {toLabel} den. Nothing is copied or reset: each scout keeps every
-        adventure, requirement and rank badge they&apos;ve earned, their parent contacts and parent logins,
-        Scouter ID# and registration expiry. The current den keeps its history, so it still lists them for this year.
-        Untick anyone leaving the pack or repeating the rank — they stay in this den.
+        Moves ticked scouts into a new {toLabel} den with all advancement and contacts intact. Unticked scouts stay here.
       </p>
       <form ref={formRef} action={formAction}>
         <input type="hidden" name="denId" value={denId} />

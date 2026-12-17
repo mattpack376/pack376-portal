@@ -144,7 +144,7 @@ export default function BuyersTab({
                             {/* The price this page shows: added boxes paid for here are refused if it has changed since. */}
                             <input type="hidden" name="priceCents" value={raffle.priceCents} />
                             <div className="form-field">
-                              <label>Take away a box picked by mistake</label>
+                              <label>Remove boxes</label>
                               <div className="raffle-ticks">
                                 {entry.boxNumbers.map((number) => (
                                   <label key={number}>
@@ -171,7 +171,7 @@ export default function BuyersTab({
                                * two box numbers.
                                */}
                               <p className="form-note" style={{ marginTop: 0 }}>
-                                Separate more than one with a comma or a space.{" "}
+                                Separate multiple with commas or spaces.{" "}
                                 {openBoxes.length === 0
                                   ? "The board is sold out."
                                   : openBoxes.length <= 30
@@ -190,9 +190,6 @@ export default function BuyersTab({
                                 ))}
                               </select>
                             </div>
-                            <p className="form-note" style={{ marginTop: 0 }}>
-                              What {entry.name} owes follows the boxes they end up with.
-                            </p>
                             <RaffleBoxesSaveButton className="btn btn-primary btn-small" buyerName={entry.name} />
                           </EditPopover>
                         )}
@@ -243,11 +240,10 @@ export default function BuyersTab({
           {q ? `Showing ${shown.length} of ${raffle.entries.length} buyers.` : `${raffle.entries.length} buyers.`}
           {canEdit &&
             (boardLocked
-              ? " Boxes are locked because the winner is recorded. To change one, clear the winner on the Drawing & Close-Out tab first."
-              : " Use a buyer's Boxes button to add a box to their line or take away one picked by mistake. " +
-                (canVoid
-                  ? "To take someone off the raffle, void their payments first (Payments tab), then Remove appears here."
-                  : "Remove only shows for a buyer with no payments. You can void a payment you recorded yourself on the Payments tab; an Admin handles the rest."))}
+              ? " Boxes are locked (clear the winner on Drawing & Close-Out to edit)."
+              : canVoid
+                ? " Void a buyer's payments on the Payments tab to remove them."
+                : " Void your own payments on the Payments tab to remove a buyer.")}
         </p>
       )}
 
@@ -255,10 +251,8 @@ export default function BuyersTab({
         <div className="info-card card-wide">
           <h3>Add a New Buyer by Box Number</h3>
           <p>
-            For someone who isn&apos;t on the list yet, when it&apos;s quicker to type the numbers than to pick them on
-            the Board tab. For someone already above, use their Boxes button instead — though a name typed here that
-            matches theirs goes onto their line too, not a second one. Two different people with the same name need
-            names that tell them apart, like a last name or initial.
+            Type box numbers directly instead of picking on the Board. Matching names are added to the existing
+            buyer&apos;s line.
           </p>
           <ActionForm action={assignBoxesAction}>
             <input type="hidden" name="raffleId" value={raffle.id} />

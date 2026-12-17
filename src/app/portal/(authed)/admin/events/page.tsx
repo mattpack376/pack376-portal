@@ -21,7 +21,7 @@ export default async function AdminEventsPage() {
         <div>
           <div className="eyebrow">Admin</div>
           <h2>Events</h2>
-          <p>Track camping trips, day trips, and special events scouts sign up for — who&apos;s registered and what they owe.</p>
+          <p>Registrations and payments for pack events.</p>
         </div>
         <Link className="btn btn-quiet btn-small" href="/portal/admin/events/guests">
           All Guests (All Events)
@@ -117,17 +117,18 @@ export default async function AdminEventsPage() {
           <div className="form-row">
             <div className="form-field">
               <label htmlFor="fee">Default Fee Per Scout ($, optional)</label>
-              <input id="fee" name="fee" type="number" inputMode="decimal" min="0" step="0.01" placeholder="Also required for parent self-signup" />
+              <input id="fee" name="fee" type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" />
             </div>
             <div className="form-field">
               <label htmlFor="adultFee">Default Fee Per Adult ($, optional)</label>
-              <input id="adultFee" name="adultFee" type="number" inputMode="decimal" min="0" step="0.01" placeholder="Also required for parent self-signup" />
+              <input id="adultFee" name="adultFee" type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" />
             </div>
             <div className="form-field">
               <label htmlFor="guestChildFee">Default Fee Per Guest Child ($, optional)</label>
-              <input id="guestChildFee" name="guestChildFee" type="number" inputMode="decimal" min="0" step="0.01" placeholder="Also required for parent self-signup" />
+              <input id="guestChildFee" name="guestChildFee" type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" />
             </div>
           </div>
+          <p className="form-note">Fees are required to enable online self-signup.</p>
           <div className="form-field">
             <label htmlFor="description">Description (optional)</label>
             <textarea id="description" name="description" rows={2} maxLength={MAX_NOTE_LENGTH} />
@@ -135,7 +136,7 @@ export default async function AdminEventsPage() {
           <div className="form-field">
             <label htmlFor="flyer">Flyer (optional)</label>
             <FlyerFileInput id="flyer" />
-            <p className="form-note">Image or PDF. Big phone photos are shrunk automatically; a PDF must be under 4MB. Shown in the Upcoming Events list on the Parent Dashboard and Family View.</p>
+            <p className="form-note">Image or PDF (PDF max 4MB). Shown on Parent Dashboard and Family View.</p>
           </div>
           <SubmitButton className="btn btn-primary" pendingLabel="Creating…">Create Event</SubmitButton>
         </ActionForm>

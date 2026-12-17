@@ -25,7 +25,7 @@ export default async function MyFamilyPage() {
         <h3>No child linked to your account</h3>
         <p>
           An admin can link your scout from Users &rarr; your account &rarr; Linked Children. If one was just
-          linked, sign out and back in — the link is read at sign-in.{" "}
+          linked, sign out and back in to refresh.{" "}
           <Link href={homeForRole(session.role)}>Back to the portal</Link>
         </p>
       </div>

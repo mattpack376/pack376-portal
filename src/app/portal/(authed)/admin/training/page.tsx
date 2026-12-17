@@ -72,20 +72,15 @@ export default async function TrainingTrackerPage({
         <div className="eyebrow">People</div>
         <h2>Training &amp; Registration</h2>
         <p>
-          Youth Protection training and BSA registration for everyone on the{" "}
+          YPT (valid {YPT_VALID_YEARS} years) and BSA registration dates from my.scouting.org for{" "}
           {session.role === "ADMIN" ? (
             <Link href="/portal/admin/attendance/leaders/manage">Committee &amp; Leaders</Link>
           ) : (
             <Link href="/portal/roster/leaders">Committee &amp; Leaders</Link>
           )}{" "}
-          list, and registration for every active scout. Copy the dates from my.scouting.org. Youth Protection lasts{" "}
-          {YPT_VALID_YEARS} years from the day it was completed; anything running out within {EXPIRING_SOON_DAYS} days
-          shows as Expires Soon.
+          and active scouts. Flags items expiring within {EXPIRING_SOON_DAYS} days.
         </p>
-        <p className="form-note">
-          Every Monday morning, Admins get one email listing what has expired or expires in the next{" "}
-          {EXPIRING_SOON_DAYS} days. No email goes out in a week with nothing to report.
-        </p>
+        <p className="form-note">Admins get a Monday email when anything is expired or expiring soon.</p>
         {canTestEmail && <TrainingDigestTestButton />}
       </div>
 
@@ -101,10 +96,8 @@ export default async function TrainingTrackerPage({
       <details className="den-group" style={{ marginBottom: 20 }}>
         <summary className="den-toggle">Update from Roster File</summary>
         <p className="form-note">
-          Upload the pack roster saved as a CSV (Reg Expiration, Last Name, First Name, Grade, ID Number, YPT
-          Expiration columns). Scouts&apos; and leaders&apos; registration dates and leaders&apos; Youth Protection
-          are filled in for everyone who matches. You&apos;ll see every match and change first; nothing is saved until
-          you click Apply. Only the dates are kept — not the file&apos;s emails or phone numbers.
+          Upload the my.scouting.org roster CSV to update registration and YPT dates (emails and phones are
+          ignored).
         </p>
         <RosterUpdateFlow />
       </details>

@@ -57,7 +57,7 @@ export default function AlertDeviceTable({ devices }: { devices: AlertDeviceItem
                   <ConfirmSubmitButton
                     className="btn btn-danger btn-small"
                     pendingLabel="Removing…"
-                    message={`Remove this ${device.id === thisId ? "device (the one you're using)" : "device"} from Pack Alerts? ${device.name}, ${device.source}, signed up ${device.signedUp}. It stops getting alerts.`}
+                    message={`Remove this ${device.id === thisId ? "device (the one you're using)" : "device"} from Pack Alerts? ${device.name}, ${device.source}, signed up ${device.signedUp}.`}
                   >
                     Remove
                   </ConfirmSubmitButton>

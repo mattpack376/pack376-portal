@@ -95,8 +95,7 @@ function AddForm({ scoutId, today }: { scoutId: string; today: string }) {
     <details className="special-award-add no-print">
       <summary className="den-toggle">Add a Special Award</summary>
       <p className="form-note" style={{ margin: "8px 0 12px" }}>
-        Religious emblems, the Recruiter strip, pack awards and other recognition. They show here, on the Parent Dashboard, and
-        in Pending Awards until an award date is entered.
+        Shown on the transcript, Parent Dashboard, and Pending Awards until awarded.
       </p>
       <form ref={formRef} action={action}>
         <input type="hidden" name="scoutId" value={scoutId} />

@@ -167,7 +167,6 @@ export default function CalendarExportCard({
         </span>
         <div>
           <h3>Download or Share</h3>
-          <p>Save a month or the whole year as a PDF to print, or a picture to text to family.</p>
         </div>
       </div>
       <div className="form-field cal-export-which">

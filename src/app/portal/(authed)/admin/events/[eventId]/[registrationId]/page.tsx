@@ -22,7 +22,7 @@ import { registrationEditVersion } from "@/lib/eventEditVersion";
  * record (see src/lib/paymentRecords.ts).
  */
 const KEPT_PAYMENT_NOTE =
-  " The payment record will be kept under Admin → Payment Records, where you can mark it refunded or kept by the pack.";
+  " The record moves to Admin → Payment Records.";
 
 export default async function AdminEventRegistrationPage({
   params,

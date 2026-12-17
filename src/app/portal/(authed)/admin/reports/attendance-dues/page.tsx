@@ -188,9 +188,8 @@ export default async function AttendanceDuesReportPage({
       )}
 
       <p className="form-note">
-        Fridays so far this scouting year; Scout Sundays and No Meeting days are left out. On a night attendance was
-        taken, anyone without a mark counts as not present. Totals are nights present out of nights taken. Dues match
-        the Dues Tracking page. Leaders are the people on the Committee &amp; Leaders list now.
+        Friday meetings this season (excludes Scout Sundays and No Meeting days). Unmarked scouts on a taken night
+        count as absent.
       </p>
     </>
   );

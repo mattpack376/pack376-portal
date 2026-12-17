@@ -37,10 +37,6 @@ export default async function AdminRafflesPage() {
         <div>
           <div className="eyebrow">Money</div>
           <h2>50/50 Raffles</h2>
-          <p>
-            Run a numbered-board raffle: who has which box, who has paid and how, and what the winner and the pack each
-            get. Closed raffles stay here as a permanent record.
-          </p>
         </div>
       </div>
 
@@ -94,7 +90,7 @@ export default async function AdminRafflesPage() {
       <h3 style={{ fontSize: 17, margin: "0 0 14px" }}>Past Raffles</h3>
       {past.length === 0 ? (
         <div className="info-card" style={{ marginBottom: 32 }}>
-          <p>No closed raffles yet. A raffle moves here when it&apos;s closed out.</p>
+          <p>No closed raffles yet.</p>
         </div>
       ) : (
         <>
@@ -184,13 +180,8 @@ export default async function AdminRafflesPage() {
           <div className="info-card card-wide" style={{ marginBottom: 24 }}>
             <h3>Raffle Helpers</h3>
             <p>
-              People you want working a raffle with you, without making them Admins. A helper can open the raffles,
-              sell boxes, fix a buyer or take away a box picked by mistake, and mark a buyer as paid. If they mark the
-              wrong person paid, they can void that entry themselves until an Admin verifies it.
-            </p>
-            <p>
-              A helper can&apos;t start, close or delete a raffle, verify payments, change a payment or void someone
-              else&apos;s, record the winner, or download the records.
+              Non-admin logins allowed to sell boxes, edit buyers, and record payments (and void their own unverified
+              payments). Only Admins can verify payments, record winners, export, or close raffles.
             </p>
             {helpers.length === 0 ? (
               <p>
@@ -272,10 +263,7 @@ export default async function AdminRafflesPage() {
 
           <CollapsibleGroup label="Import a Past Raffle" defaultOpen={false}>
             <div className="info-card card-narrow" style={{ marginTop: 10 }}>
-              <p>
-                For a raffle that was already run before this page existed. Choose its record file and the whole raffle
-                — buyers, boxes, payments and the winner — is added as one finished record.
-              </p>
+              <p>Import a completed raffle from a JSON record file.</p>
               <ActionForm action={importRaffleAction}>
                 <div className="form-field">
                   <label htmlFor="file">Raffle Record File</label>

@@ -46,12 +46,8 @@ export default async function AdminResetPage() {
         <div className="eyebrow">Danger Zone</div>
         <h2>Start a Fresh Year</h2>
         <p>
-          Clears one scouting year&apos;s empty sign-ups: scouts who were only in a den that year and have no
-          adventures, requirements or rank badges on record. Each scout keeps one record from Lion through Arrow of
-          Light, so anyone with advancement is always kept — moving scouts up is done with Promote Den, and leaving
-          the pack with Graduate / Cross Over or Mark Inactive. Dens, the meeting calendar, the leader &amp; committee
-          list, the adventure list, dues settings and every login stay exactly as they are. Any payments the removed
-          scouts had are kept under Admin → Payment Records.
+          Removes scouts in a scouting year who have no advancement on record. Scouts with advancement, dens,
+          calendars, logins, and settings are never deleted; any removed scouts&apos; payments move to Payment Records.
         </p>
       </div>
 

@@ -218,7 +218,7 @@ export default async function ParentDashboardView({
           </div>
           {deadlines.length === 0 ? (
             <div className="info-card">
-              <p>Nothing on the calendar right now — check Parent Resources for the full pack calendar.</p>
+              <p>No upcoming deadlines right now.</p>
             </div>
           ) : (
             <div className="resource-grid">
@@ -261,10 +261,7 @@ export default async function ParentDashboardView({
               <p className="pill-lead">
                 <span className="badge-pill badge-pending" style={{ marginRight: 8 }}>Action Needed</span>
                 {hideConsentToken ? (
-                  <span>
-                    Photo consent form not signed yet — the parent sees a link to fill it out here. Send or resend
-                    that link from Photo Consent.
-                  </span>
+                  <span>Photo consent unsigned (resend from Photo Consent).</span>
                 ) : (
                   <Link href={`/consent/${scout.photoConsent.token}`} className="link" style={{ fontWeight: 700 }}>
                     Fill Out Photo Consent Form →
@@ -275,7 +272,7 @@ export default async function ParentDashboardView({
               <>
                 <p className="pill-lead" style={{ marginBottom: 8 }}>
                   <span className="badge-pill badge-consent" style={{ marginRight: 8 }}>Complete</span>
-                  Photo consent form on file — here&apos;s what you told us:
+                  Photo consent on file
                 </p>
                 <div className="consent-pills" style={{ marginBottom: 8 }}>
                   <ConsentStatusBadge label="Instagram/Facebook" status={scout.photoConsent.facebook} />
@@ -317,7 +314,7 @@ export default async function ParentDashboardView({
                         </span>
                         {readOnly ? (
                           <span className="form-note" style={{ margin: 0 }}>
-                            The parent signs it from here; Admins can also email the link from the event page.
+                            Sign via the link Admins send from the event page.
                           </span>
                         ) : (
                           <form action={openMyPermissionSlipAction}>
@@ -348,7 +345,6 @@ export default async function ParentDashboardView({
                 <span className="badge-pill badge-pending" style={{ marginRight: 8 }}>
                   {formatCents(scout.dues.remainingCents ?? 0)} Due
                 </span>
-                See the Committee Treasurer or Committee Chair to make a payment.
               </p>
             )}
             </>
@@ -439,7 +435,7 @@ export default async function ParentDashboardView({
                     {!readOnly && (
                       <GuestSelfRegistrationForm
                         eventId={event.id}
-                        nameLabel="Family Name / Guest Name (guests attending)"
+                        nameLabel="Family Name / Guest Name"
                         defaultName={displayName}
                         adults={event.adultFeeCents !== null}
                         kids={event.guestChildFeeCents !== null}
@@ -464,11 +460,11 @@ export default async function ParentDashboardView({
       </div>
       {eventPaymentGroups.length === 0 ? (
         <div className="info-card" style={{ marginBottom: 32 }}>
-          <p>No events with a balance for your scout(s) or any guests you&apos;ve registered right now.</p>
+          <p>No event balances right now.</p>
         </div>
       ) : (
         <>
-          <div style={{ marginBottom: 12 }}>
+          <div style={{ marginBottom: 32 }}>
             {eventPaymentGroups.map(({ event, denGroups, guestGroups }) => (
               <div className="info-card" key={event.id} style={{ marginBottom: 20 }}>
                 <p className="form-note" style={{ marginBottom: 4 }}>
@@ -542,9 +538,6 @@ export default async function ParentDashboardView({
               </div>
             ))}
           </div>
-          <p className="form-note" style={{ marginBottom: 32 }}>
-            See the Committee Treasurer or Committee Chair to make a payment on any balance above.
-          </p>
         </>
       )}
       </>

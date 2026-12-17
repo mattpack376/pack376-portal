@@ -172,7 +172,7 @@ export default async function CalendarPage() {
                       <DateRibbon category="scout-sunday" icon="⛪" title="Scout Sundays" note="10 AM Mass" chips={scoutSundays} />
                     )}
                     {noMeetings.length > 0 && (
-                      <DateRibbon category="no-meeting" icon="🚫" title="No Meetings" note="No scout meeting these days" chips={noMeetings} />
+                      <DateRibbon category="no-meeting" icon="🚫" title="No Meetings" chips={noMeetings} />
                     )}
                   </div>
                 )}

@@ -40,9 +40,9 @@ function EmailStatus({
   const line = {
     sending: { text: `Sending to ${attempt.address}…`, color: "var(--ink-soft)" },
     "never-finished": { text: `Not confirmed: the send to ${attempt.address} never finished`, color: RED },
-    unconfirmed: { text: `Not confirmed: Resend didn't say whether the email to ${attempt.address} went out`, color: RED },
+    unconfirmed: { text: `Not confirmed: email service didn't confirm delivery to ${attempt.address}`, color: RED },
     "too-old": {
-      text: `Not confirmed whether the email to ${attempt.address} went out, and it's too long ago to retry safely. Check with them before sending another copy.`,
+      text: `Delivery to ${attempt.address} unconfirmed — check with recipient before resending.`,
       color: RED,
     },
     failed: { text: `Didn't go out to ${attempt.address}`, color: RED },
@@ -128,7 +128,7 @@ export default async function AdminReceiptsPage() {
           <tbody>
             {receipts.length === 0 && (
               <tr>
-                <td colSpan={7}>No receipts yet. Every receipt you download or email will be listed here.</td>
+                <td colSpan={7}>No receipts yet.</td>
               </tr>
             )}
             {receipts.map((r) => {

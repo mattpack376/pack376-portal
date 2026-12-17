@@ -65,9 +65,8 @@ export default function UpcomingEventsSection({ items }: { items: UpcomingItem[]
         </div>
       )}
       <p className="form-note" style={{ marginBottom: 32 }}>
-        The next few from the pack calendar.{" "}
         <a href={PUBLIC_CALENDAR_URL} style={{ fontWeight: 700, textDecoration: "underline" }}>
-          See the full calendar →
+          See the full pack calendar →
         </a>
       </p>
     </>

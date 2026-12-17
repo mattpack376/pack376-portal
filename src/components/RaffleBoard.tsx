@@ -315,14 +315,12 @@ function BoardFields({
               </datalist>
             </div>
           </div>
-          {typed && (
+          {typed && (match || lookalikes.length > 0) && (
             <div style={{ marginBottom: 14 }}>
               <p className="form-note" style={{ marginTop: 0, marginBottom: lookalikes.length > 0 ? 8 : 0 }}>
                 {match
-                  ? `Adding to ${match.name}'s line — they already have ${match.boxNumbers.length === 1 ? "box" : "boxes"} ${match.boxNumbers.join(", ")}. A different person with the same name? Add a last name or initial to tell them apart.`
-                  : lookalikes.length > 0
-                    ? "This will start a new line. If you meant someone already on the raffle, tap their name:"
-                    : "New buyer — this starts a new line."}
+                  ? `Adds to ${match.name}'s existing ${match.boxNumbers.length === 1 ? "box" : "boxes"} (${match.boxNumbers.join(", ")}). Add a last name or initial if this is someone else.`
+                  : "This will start a new line. If you meant someone already on the raffle, tap their name:"}
               </p>
               {lookalikes.length > 0 && (
                 <div className="raffle-focus-actions">

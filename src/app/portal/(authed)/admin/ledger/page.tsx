@@ -77,10 +77,7 @@ export default async function LedgerPage({
         <div>
           <div className="eyebrow">Money</div>
           <h2>Ledger</h2>
-          <p>
-            The pack&apos;s bank account, line by line: what came in, what went out, and the balance after each. Only
-            the accounts set up for the Ledger can see this page.
-          </p>
+          <p>Pack bank account transactions and running balance.</p>
         </div>
         <FileExportButton className="btn btn-quiet" href={exportHref} label="Export CSV" />
       </div>
@@ -107,8 +104,7 @@ export default async function LedgerPage({
         <CollapsibleGroup defaultOpen={false} label="Move money between categories">
           <div className="info-card" style={{ marginTop: 8 }}>
             <p className="form-note" style={{ marginTop: 0 }}>
-              For closing out an event or moving money from one fund to another. It adds two lines — out of one
-              category, into the other — so the bank balance doesn&apos;t change.
+              Adds two offsetting lines so the bank balance doesn&apos;t change.
             </p>
             <TripAdminForm action={addLedgerTransferAction}>
               <div className="form-row" style={{ alignItems: "flex-end" }}>
@@ -211,8 +207,7 @@ export default async function LedgerPage({
 
       <p className="form-note" style={{ marginTop: -12, marginBottom: 12 }}>
         {ledger.rows.length === 1 ? "1 line" : `${ledger.rows.length} lines`}
-        {year ? ` in ${year} (September through August)` : ""}, newest first. The balance on each line is the bank
-        balance after it, counting every line in every year.
+        {year ? ` in ${year}` : ""}. Balances reflect all years.
       </p>
 
       <div style={{ marginBottom: 24 }}>
@@ -229,8 +224,7 @@ export default async function LedgerPage({
           ) : (
             <>
               <p className="form-note" style={{ marginTop: 0 }}>
-                Deleted lines don&apos;t count toward any balance. Restoring one puts it back where it was; restoring
-                either half of a move between categories restores both.
+                Restoring either half of a category move restores both.
               </p>
               <div className="table-scroll">
                 <table className="data-table cards-md" style={{ marginBottom: 0 }}>
@@ -265,7 +259,7 @@ export default async function LedgerPage({
                             <ConfirmSubmitButton
                               className="btn btn-quiet btn-small"
                               pendingLabel="Restoring…"
-                              message={`Restore “${entry.description}” (${formatCents(entry.amountCents)})? It goes back into the ledger and its balances.`}
+                              message={`Restore “${entry.description}” (${formatCents(entry.amountCents)})?`}
                             >
                               Restore
                             </ConfirmSubmitButton>

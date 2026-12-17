@@ -192,7 +192,7 @@ export default async function AdminEventDetailPage({
                 min="0"
                 step="0.01"
                 defaultValue={event.feeCents !== null ? centsFieldText(event.feeCents) : undefined}
-                placeholder="Also required for parent self-signup"
+                placeholder="0.00"
               />
             </div>
             <div className="form-field">
@@ -205,7 +205,7 @@ export default async function AdminEventDetailPage({
                 min="0"
                 step="0.01"
                 defaultValue={event.adultFeeCents !== null ? centsFieldText(event.adultFeeCents) : undefined}
-                placeholder="Also required for guest self-signup"
+                placeholder="0.00"
               />
             </div>
             <div className="form-field">
@@ -218,10 +218,11 @@ export default async function AdminEventDetailPage({
                 min="0"
                 step="0.01"
                 defaultValue={event.guestChildFeeCents !== null ? centsFieldText(event.guestChildFeeCents) : undefined}
-                placeholder="Also required for guest self-signup"
+                placeholder="0.00"
               />
             </div>
           </div>
+          <p className="form-note">Fees are required to enable online self-signup.</p>
           <div className="form-field">
             <label htmlFor="edit-description">Description (optional)</label>
             <textarea id="edit-description" name="description" rows={2} maxLength={MAX_NOTE_LENGTH} defaultValue={event.description ?? ""} />
@@ -240,7 +241,7 @@ export default async function AdminEventDetailPage({
               </p>
             )}
             <FlyerFileInput id="edit-flyer" />
-            <p className="form-note">Image or PDF. Big phone photos are shrunk automatically; a PDF must be under 4MB. Uploading a new file replaces the current flyer.</p>
+            <p className="form-note">Image or PDF (PDF max 4MB). Shown on Parent Dashboard and Family View.</p>
             {event.flyerUrl && (
               <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 15, marginTop: 8 }}>
                 <input type="checkbox" name="removeFlyer" value="true" style={{ width: "auto" }} />
@@ -329,7 +330,7 @@ export default async function AdminEventDetailPage({
           <ActionForm action={registerScoutForEventAction}>
             <input type="hidden" name="eventId" value={event.id} />
             <p className="form-note" style={{ marginTop: 0, marginBottom: 8 }}>
-              Check every scout signing up — they&apos;ll all get the same amount owed below.
+              Selected scouts are each charged the amount below.
             </p>
             <div style={{ maxHeight: 260, overflowY: "auto", marginBottom: 16, paddingRight: 4 }}>
               {availableDens.map(({ den, scouts }) => (
@@ -367,10 +368,7 @@ export default async function AdminEventDetailPage({
       <div className="section-head">
         <div className="eyebrow">Chaperones &amp; Guests</div>
         <h2>Guest Groups</h2>
-        <p>
-          Families or leaders bringing guests — tracked as a name plus an adult and kid headcount, with one combined
-          balance per group. Works for guests with no scout on the roster too.
-        </p>
+        <p>One combined balance per guest group (works for non-roster guests too).</p>
       </div>
 
       {event.guestGroups.length === 0 ? (

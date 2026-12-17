@@ -35,8 +35,8 @@ export const RECEIPT_STATUS_LABELS: Record<ReceiptStatus, string> = {
 
 type KindInfo = {
   label: string;
-  /** Shown in the picker's help text. */
-  blurb: string;
+  /** Shown under the picker, only where the type adds something non-obvious. */
+  blurb?: string;
   /** The "For" line a payment receipt starts with — editable on the form. */
   defaultPurpose: string;
   /** "dues payment", "camping payment"… used in the footer sentence. */
@@ -46,31 +46,27 @@ type KindInfo = {
 export const RECEIPT_KIND_INFO: Record<ReceiptKind, KindInfo> = {
   DONATION: {
     label: "Donation",
-    blurb: "A gift to the pack. Includes the 501(c)(3) tax-deductible language, official name and EIN.",
+    blurb: "Includes 501(c)(3) tax-deductible language and EIN.",
     defaultPurpose: "Monetary donation",
     noun: "donation",
   },
   DUES: {
     label: "Dues",
-    blurb: "Annual Cub Scout dues for a scout, with the season.",
     defaultPurpose: "Annual Cub Scout dues",
     noun: "dues payment",
   },
   CAMPING: {
     label: "Camping / trip",
-    blurb: "A camping or trip payment for a scout, such as Camp Conron.",
     defaultPurpose: "Camping trip payment",
     noun: "camping payment",
   },
   EVENT: {
     label: "Event",
-    blurb: "An event registration or fee.",
     defaultPurpose: "Event registration",
     noun: "event payment",
   },
   OTHER: {
     label: "Other payment",
-    blurb: "Anything else. Type what it was for.",
     defaultPurpose: "",
     noun: "payment",
   },

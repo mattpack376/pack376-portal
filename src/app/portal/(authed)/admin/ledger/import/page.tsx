@@ -44,7 +44,7 @@ export default async function LedgerImportPage() {
 
       <LedgerSubNav active="import" />
 
-      <LedgerSyncStatus view={syncView} />
+      <LedgerSyncStatus view={syncView} showSettingsLink={false} />
 
       {active ? (
         <div className="info-card" style={{ marginBottom: 24 }}>
@@ -56,10 +56,7 @@ export default async function LedgerImportPage() {
           {settings.cutoverDate && (
             <p>
               <strong>Cutover date: {formatLongDate(settings.cutoverDate)}.</strong>{" "}
-              <span className="form-note">
-                Lines dated before it came from the Sheet; from that day on, the ledger is kept here. To change it,
-                undo the import below and import again.
-              </span>
+              <span className="form-note">To change it, undo the import below and re-import.</span>
             </p>
           )}
         </div>
@@ -139,9 +136,8 @@ export default async function LedgerImportPage() {
       <div className="info-card card-wide">
         <h3>Google Sheet Copy</h3>
         <p>
-          The portal keeps a copy of the ledger in its own tab of the pack&apos;s Google Sheet, and never changes any
-          other tab. Turn it off to stop the portal writing to the Sheet — while you rearrange the Sheet, say. The
-          ledger here is unaffected either way.
+          Mirrors this ledger to its own tab in the pack&apos;s Google Sheet without touching other tabs. Turning this
+          off doesn&apos;t affect the portal ledger.
         </p>
         <p style={{ fontWeight: 700 }}>The copy is {settings.syncEnabled ? "on" : "off"}.</p>
         <ActionForm action={updateLedgerSettingsAction}>

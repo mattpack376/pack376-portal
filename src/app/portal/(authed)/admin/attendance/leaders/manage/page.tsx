@@ -89,7 +89,7 @@ function LeaderFields({
           defaultValue={leader?.positions.join(", ")}
           placeholder="e.g. Tiger Den Leader"
         />
-        <p className="form-note">Separate more than one with commas — e.g. Cubmaster, Arrow of Light Den Leader.</p>
+        <p className="form-note">Separate multiple positions with commas.</p>
       </div>
       <div className="form-field">
         <label htmlFor={`${idPrefix}-section`}>Section</label>
@@ -111,10 +111,7 @@ function LeaderFields({
             </option>
           ))}
         </select>
-        <p className="form-note">
-          If they have a portal login, pick it: their email and phone are then kept in one place, on the account,
-          instead of being typed here too.
-        </p>
+        <p className="form-note">Linked accounts pull email and phone from the user&apos;s profile.</p>
       </div>
       {leader?.user ? (
         <div className="form-field">
@@ -140,7 +137,7 @@ function LeaderFields({
               defaultValue={leader?.email ?? ""}
               placeholder="e.g. jane@example.com"
             />
-            <p className="form-note">Included when you use Email Everyone on the Admin Dashboard.</p>
+            <p className="form-note">Included in Email Everyone.</p>
           </div>
           <div className="form-field">
             <label htmlFor={`${idPrefix}-phone`}>Phone (optional)</label>
@@ -189,17 +186,7 @@ export default async function ManageAdultLeadersPage({
           <Link href="/portal/admin/attendance/leaders">← Leaders &amp; Committee</Link>
         </div>
         <h2>Manage Leaders &amp; Committee</h2>
-        <p>
-          Who&apos;s on the leader &amp; committee attendance tracker. Someone who holds more than one position is
-          listed once with all of them, so their attendance is taken once per meeting.
-        </p>
-        <p>
-          This is also the place to keep contact info for committee members and leaders who don&apos;t need a portal
-          login. Adding someone here never creates an account or sends a sign-up link — their email is just included
-          when you use Email Everyone on the Admin Dashboard. If someone does have a login, link it
-          (<strong>Portal account</strong> when you add or edit them) and their email and phone are read from the
-          account, so the same details aren&apos;t kept in two places.
-        </p>
+        <p>Tracks attendance and contact info for leaders and committee members without creating a portal login.</p>
         <LeaderContactActions
           printHref="/portal/admin/attendance/leaders/manage?view=print"
           everyoneEmails={roster.filter((l) => l.active).map((l) => leaderContact(l).email)}
@@ -298,7 +285,7 @@ export default async function ManageAdultLeadersPage({
             <h3 style={{ marginBottom: 0 }}>Inactive</h3>
           </div>
           <p className="form-note" style={{ marginTop: 0, marginBottom: 12 }}>
-            Off the tracker and the contact list going forward, but still shown on the meetings they were already marked for. Mark them active to put them back.
+            Hidden from current lists; past attendance is kept.
           </p>
           <div className="attendance-card">
             {inactive.map((leader) => (

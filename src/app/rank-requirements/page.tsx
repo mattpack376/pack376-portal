@@ -158,10 +158,8 @@ export default async function RankRequirementsPage() {
           <div className="info-card" style={{ textAlign: "center", marginTop: 12 }}>
             <h3 style={{ marginTop: 0 }}>Full, Up-to-Date Requirements</h3>
             <p>
-              Adventure requirements are set and periodically updated by Scouting
-              America. For the complete, official checklist for each rank, visit the BSA
-              program pages — your den leader can also walk you through exactly what&apos;s
-              needed this year.
+              Requirements are set by Scouting America and updated periodically. Check the
+              official BSA pages or your den leader for the latest.
             </p>
             <a
               className="btn btn-primary"

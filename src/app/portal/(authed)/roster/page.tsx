@@ -33,9 +33,7 @@ export default async function RosterPage() {
       <div className="section-head">
         <div className="eyebrow">Roster</div>
         <h2>Pack Roster</h2>
-        <p style={{ fontSize: 17 }}>
-          Every den, its leader(s), and its scouts — a clean master list, no advancement or attendance detail.
-        </p>
+        <p style={{ fontSize: 17 }}>Active dens, leaders, and scouts.</p>
         {LEADER_CONTACT_ROLES.includes(session.role) && (
           <p style={{ fontSize: 17 }}>
             <Link href="/portal/roster/leaders" className="roster-link" style={{ fontWeight: 700, color: "var(--carnival-red)" }}>

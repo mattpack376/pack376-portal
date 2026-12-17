@@ -260,9 +260,7 @@ export function buildYearEndReport(facts: YearEndFacts): YearEndReport {
   const membership: YearEndSection = {
     key: "membership",
     title: "Membership",
-    note:
-      "Scouts are everyone enrolled in one of this year's dens, including any who have since left or graduated. " +
-      "New means not in any den in an earlier year. Attendance is Friday nights present out of nights attendance was taken.",
+    note: "Scouts enrolled in this year's dens, including any who have since left; New means not in a den in an earlier year.",
     blocks: [
       {
         kind: "stats",
@@ -335,8 +333,8 @@ export function buildYearEndReport(facts: YearEndFacts): YearEndReport {
     key: "leaders",
     title: "Leaders & Youth Protection",
     note:
-      `Everyone on the Committee & Leaders list today. Youth Protection and registration are as of ${longDateFormat.format(fromIso(today))}, ` +
-      "from the Training & Registration page; Expires Soon means within 30 days and still counts as current.",
+      `Committee & Leaders list as of ${longDateFormat.format(fromIso(today))}, from Training & Registration ` +
+      "(Expires Soon means within 30 days and still counts as current).",
     blocks: [
       {
         kind: "stats",
@@ -404,8 +402,8 @@ export function buildYearEndReport(facts: YearEndFacts): YearEndReport {
     key: "advancement",
     title: "Advancement",
     note:
-      "Counted by the dates leaders entered: an adventure counts in the year it was completed, and again under " +
-      "Awarded in the year its badge was handed out. Rank badges count in the year they were presented.",
+      "Counted by entered dates: adventures in the year completed (and under Awarded when the badge was handed out), " +
+      "rank badges in the year presented.",
     blocks: [
       {
         kind: "stats",
@@ -448,7 +446,7 @@ export function buildYearEndReport(facts: YearEndFacts): YearEndReport {
   const attendance: YearEndSection = {
     key: "attendance",
     title: "Attendance",
-    note: "Friday pack meetings with attendance taken; Scout Sundays and No Meeting nights are left out. Each den's rate is under Membership.",
+    note: "Friday pack meetings with attendance taken (no Scout Sundays or No Meeting nights); den rates are under Membership.",
     blocks: [
       {
         kind: "stats",
@@ -473,7 +471,7 @@ export function buildYearEndReport(facts: YearEndFacts): YearEndReport {
   const events: YearEndSection = {
     key: "events",
     title: "Events & Trips",
-    note: "Events dated in this scouting year, and the trip pages (Camp Conron, Cyclones Overnight) whose first day falls in it.",
+    note: "Events dated in this scouting year, plus trips (Camp Conron, Cyclones Overnight) that start in it.",
     blocks: [
       {
         kind: "stats",
@@ -549,10 +547,10 @@ export function buildYearEndReport(facts: YearEndFacts): YearEndReport {
     key: "finances",
     title: "Finances",
     note:
-      "Money recorded in the portal for this scouting year: dues toward this season, and payments on its events, trips and raffles. " +
+      "Dues, event, trip, and raffle payments recorded in the portal for this scouting year" +
       (facts.ledger
-        ? "The Treasurer Ledger lines are the bank account's money in and out, moves between categories left out."
-        : "Bank totals are on the Treasurer Ledger, not here."),
+        ? "; Ledger lines are bank money in and out, excluding moves between categories."
+        : "; bank totals are on the Treasurer Ledger."),
     blocks: [
       {
         kind: "stats",

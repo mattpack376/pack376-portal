@@ -23,9 +23,7 @@ export default function AttendanceLockSettingsCard({ rule }: { rule: AttendanceL
           <span className="badge-pill">{attendanceLockRuleLabel(rule)}</span>
         </summary>
         <p className="form-note" style={{ marginTop: 0, marginBottom: 16 }}>
-          After this moment only Admins can change a meeting&apos;s attendance, No Meeting status or label. A change
-          applies to every meeting right away, past ones included — a later time can reopen a meeting that had already
-          locked. Only you can see this setting.
+          After this time, only Admins can edit a meeting. Applies immediately to all meetings, including past ones.
         </p>
         <form action={updateAttendanceLockRuleAction}>
           {/* The fields (not the form) are keyed on the saved value: React 19 resets the form after a save, and an

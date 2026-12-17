@@ -44,9 +44,7 @@ export default async function PromoteDenPage({
           <div className="eyebrow">Graduate / Cross Over</div>
           <h2>Graduate {denName}</h2>
           <p>
-            Arrow of Light is the last Cub Scout rank. Tick the scouts crossing over, enter the date and (if you like) their
-            troop. They leave every active roster, attendance list and Email Everyone; their whole record — every rank,
-            adventure, requirement, attendance mark and dues payment — stays, read-only, on their transcript.
+            Graduated scouts leave active rosters and emails; their full transcript stays read-only.
           </p>
         </div>
         <div className="info-card card-narrow">

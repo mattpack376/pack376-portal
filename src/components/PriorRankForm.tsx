@@ -38,8 +38,7 @@ export default function PriorRankForm({
     <details className="info-card no-print" style={{ marginBottom: 24 }}>
       <summary className="den-toggle">Log a Prior or Transfer Rank</summary>
       <p className="form-note" style={{ margin: "8px 0 12px" }}>
-        For a rank badge earned before Pack 376 used the portal, or in another pack. It shows in Previous Ranks and on this
-        record; there are no adventures behind it to check.
+        For a rank earned before this portal or in another pack (badge only, no adventures).
       </p>
       <form ref={formRef} action={formAction}>
         <input type="hidden" name="scoutId" value={scoutId} />

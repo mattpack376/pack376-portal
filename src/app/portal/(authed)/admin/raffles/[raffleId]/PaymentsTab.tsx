@@ -15,20 +15,12 @@ import { formatAuditTooltip } from "@/lib/auditTooltip";
 import { PACK_TIME_ZONE, toDateOnlyString } from "@/lib/dateOnly";
 import { formatCents } from "@/lib/duesData";
 import { MAX_NAME_LENGTH, MAX_NOTE_LENGTH } from "@/lib/formValues";
-import { RAFFLE_METHODS, RAFFLE_METHOD_LABELS, buyerNameKey, formatBoxNumbers, type RaffleMethod } from "@/lib/raffleMath";
+import { RAFFLE_METHODS, RAFFLE_METHOD_LABELS, buyerNameKey, formatBoxNumbers } from "@/lib/raffleMath";
 import { paymentEditVersion } from "@/lib/raffleEditVersion";
 import type { RaffleDetail, RafflePaymentDetail } from "@/lib/raffleData";
 import { MethodSelect, PayerNameList, RecordPaymentPopover, receivedLabel } from "./parts";
 
 const PAYER_LIST_ID = "payments-payer-names";
-
-/** What "verified" means for each method — the instruction over its check-off list. */
-const VERIFY_HINT: Record<RaffleMethod, string> = {
-  CASH: "Tick each one off as you count the cash in hand.",
-  ZELLE: "Tick each one off as you find it on the bank statement.",
-  CHECK: "Tick each one off once the check is in hand.",
-  OTHER: "Tick each one off once you've confirmed the money arrived.",
-};
 
 /**
  * The money side of a raffle. Three separate questions, kept separate:
@@ -77,8 +69,7 @@ export default function PaymentsTab({
       <EditPopover action={voidPaymentAction} label="Void">
         <input type="hidden" name="paymentId" value={payment.id} />
         <p style={{ fontSize: 14.5 }}>
-          Voiding strikes out this {formatCents(payment.amountCents)} payment so it stops counting. It stays listed
-          under Voided Payments{canManage ? " and can be restored." : ", and an Admin can restore it."}
+          Voided payments stop counting and can be restored from Voided Payments{canManage ? "" : " by an Admin"}.
         </p>
         <div className="form-field">
           <label htmlFor={`pay-${payment.id}-reason`}>Why?</label>
@@ -162,6 +153,11 @@ export default function PaymentsTab({
   return (
     <>
       {canRecord && <PayerNameList id={PAYER_LIST_ID} names={payerNames} />}
+      {!canManage && live.some(helperCanVoid) && (
+        <p className="form-note" style={{ marginTop: 0 }}>
+          You can void your own unverified payments.
+        </p>
+      )}
 
       <div className="card-row">
         <div className="info-card">
@@ -256,9 +252,6 @@ export default function PaymentsTab({
         <p style={{ marginBottom: 28 }}>{raffle.entries.length === 0 ? "No boxes sold yet." : "Nobody — every buyer has paid."}</p>
       ) : (
         <>
-          <p style={{ marginBottom: 12 }}>
-            No money has been recorded for these yet. Record a payment only when it actually arrives.
-          </p>
           <table className="data-table has-popovers cards-md" style={{ marginBottom: 28 }}>
             <thead>
               <tr>
@@ -334,10 +327,7 @@ export default function PaymentsTab({
       {canManage && (
         <CollapsibleGroup label="Record Money You Can't Place Yet" defaultOpen={false}>
           <div className="info-card card-wide" style={{ marginTop: 10 }}>
-            <p>
-              For a Zelle from a name you don&apos;t recognize. It counts as collected right away, and you match it
-              to a buyer once you know whose boxes it&apos;s for.
-            </p>
+            <p>Log an unrecognized payment now and match it to a buyer later.</p>
             <ActionForm action={recordPaymentAction}>
               <input type="hidden" name="raffleId" value={raffle.id} />
               <input type="hidden" name="entryId" value="" />
@@ -397,10 +387,6 @@ export default function PaymentsTab({
                   <strong className={totals.unverifiedCents > 0 ? "balance-negative" : "balance-positive"}>
                     {formatCents(totals.unverifiedCents)} left to verify
                   </strong>
-                  {canManage && pending > 0 && <> — {VERIFY_HINT[method]}</>}
-                  {!canManage && rows.some(helperCanVoid) && (
-                    <> — Marked the wrong person paid? Use Void on a payment you recorded yourself, before an Admin verifies it.</>
-                  )}
                 </p>
               </div>
               {canManage && pending > 1 && (

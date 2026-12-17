@@ -192,7 +192,7 @@ export default function AlertSettings({ publicKey, site = "public" }: { publicKe
 
       {(status === "off" || status === "on") && (
         <fieldset disabled={busy} className="alert-fields">
-          <p>{status === "on" ? "This device gets pack alerts." : "Everyone gets the same pack alerts."}</p>
+          {status === "off" && <p>Everyone gets the same pack alerts.</p>}
 
           <div style={{ marginTop: 16 }}>
             {status === "off" ? (

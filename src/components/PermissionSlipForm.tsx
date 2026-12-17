@@ -191,7 +191,7 @@ export default function PermissionSlipForm({
           describedBy={is("signature") ? ERROR_ID : undefined}
         />
         {(state.round ?? 0) > 0 && !is("signature") && (
-          <p className="form-note">Please sign again — the box clears each time the form is sent.</p>
+          <p className="form-note">Signature cleared — please sign again.</p>
         )}
       </div>
 

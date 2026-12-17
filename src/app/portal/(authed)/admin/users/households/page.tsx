@@ -35,8 +35,7 @@ export default async function AdminHouseholdsPage() {
         <div className="eyebrow">Admin</div>
         <h2>Accounts</h2>
         <p>
-          Groups siblings (and staff who are also parents) so they show up connected instead of as unrelated rows.
-          Doesn&apos;t affect portal access or dues — those stay driven by Parent accounts and each scout&apos;s dues page.
+          Groups siblings and parent-staff together (doesn&apos;t change portal access or dues).
         </p>
       </div>
 

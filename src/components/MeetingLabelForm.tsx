@@ -26,7 +26,7 @@ export default function MeetingLabelForm({ meetingDateId, label }: { meetingDate
       </div>
       <SaveButton className="btn btn-primary btn-small">Save Label</SaveButton>
       <p className="form-note">
-        Shown beside the date on every attendance list and in the CSV exports. Leave it blank for an ordinary meeting.
+        Shown beside this date on attendance lists and CSV exports.
       </p>
     </form>
   );

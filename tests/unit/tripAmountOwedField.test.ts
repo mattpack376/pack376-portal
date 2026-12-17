@@ -81,7 +81,7 @@ describe("TripRegistrationCountFields", () => {
   it("says an amount at today's price follows the count", () => {
     const html = render();
     assert.match(html, /value="110.00"/);
-    assert.match(html, /follows the paying count until you type a different amount/);
+    assert.match(html, /Auto: \$55\.00\/person \(type to override\)\./);
     assert.match(html, /aria-describedby="reg-1-amountOwed-note"/);
     assert.match(html, /id="reg-1-amountOwed-note"/);
   });
@@ -89,24 +89,23 @@ describe("TripRegistrationCountFields", () => {
   it("says an amount set at another rate stays, and what today's price would come to", () => {
     const html = render({ defaultAmountOwedCents: 9000 });
     assert.match(html, /value="90.00"/);
-    assert.match(html, /stays as it is when the paying count changes/);
-    assert.match(html, /At today&#x27;s price \(\$55\.00\/person\), 2 paying would be \$110\.00/);
+    assert.match(html, /Custom amount \(at \$55\.00\/person = \$110\.00\)\./);
   });
 
   it("says an amount on a TBD trip doesn't change with the count", () => {
     const html = render({ priceTbd: true, pricePerPersonCents: 0, defaultAmountOwedCents: 8000 });
     assert.match(html, /value="80.00"/);
-    assert.match(html, /The price isn&#x27;t posted yet, so this amount stays as it is/);
+    assert.match(html, /Fixed while price is TBD\./);
   });
 
   it("quotes the price a blank amount will be charged at, only for a registration waiting on a priced trip", () => {
     const waitingOnPriced = render({ owedPending: true, defaultAmountOwedCents: 0, pricePerPersonCents: 4000 });
     assert.match(waitingOnPriced, /<input type="hidden" name="chargePricePerPersonCents" value="4000"\/>/);
-    assert.match(waitingOnPriced, /Leave blank to charge paying count × the posted price \(\$40\.00\/person = \$80\.00\)/);
+    assert.match(waitingOnPriced, /Blank = 2 × \$40\.00 \(\$80\.00\)\./);
 
     const waitingOnTbd = render({ owedPending: true, priceTbd: true, defaultAmountOwedCents: 0, pricePerPersonCents: 0 });
     assert.doesNotMatch(waitingOnTbd, /chargePricePerPersonCents/);
-    assert.match(waitingOnTbd, /Waiting for the price/);
+    assert.match(waitingOnTbd, /Fills in when price is posted, or enter now\./);
 
     assert.doesNotMatch(render(), /chargePricePerPersonCents/);
   });

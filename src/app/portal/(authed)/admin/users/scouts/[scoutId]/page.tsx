@@ -65,9 +65,7 @@ export default async function ManageScoutPage({
       <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
         <h3>{scout.active ? "Active Scout" : "Inactive Scout"}</h3>
         <p>
-          {scout.active
-            ? "Marking a scout inactive hides them from their den's roster, advancement, attendance, parent contacts, photo consent and sign-up lists. Nothing is deleted — mark them active again and they're back in their den exactly as they were."
-            : "Hidden from their den's roster, advancement, attendance, parent contacts, photo consent and sign-up lists. Their advancement, attendance, dues and parent contacts are all still on file. Mark them active to put them back in their den."}
+          Inactive scouts are hidden from active rosters, attendance, and sign-ups. All records are kept.
         </p>
         <form action={setScoutActiveAction}>
           <input type="hidden" name="scoutId" value={scout.id} />

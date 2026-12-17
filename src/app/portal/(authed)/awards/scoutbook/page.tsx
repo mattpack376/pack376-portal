@@ -31,11 +31,7 @@ export default async function ScoutbookSyncPage({ searchParams }: { searchParams
       <div className="section-head">
         <div className="eyebrow">Advancement</div>
         <h2>Scoutbook Plus Sync</h2>
-        <p>
-          Everything earned in the portal that still needs typing into Scoutbook Plus. Download the <strong>Scoutbook CSV</strong>{" "}
-          to work from, enter the items there, then {canMark ? "tick them here and mark them entered" : "ask an Admin or Committee Member to mark them entered"}.
-          Nothing here connects to Scoutbook — it&apos;s a checklist.
-        </p>
+        <p>Manual checklist of portal items to enter in Scoutbook Plus (does not sync automatically).</p>
       </div>
 
       <AwardsTabs current="scoutbook" />

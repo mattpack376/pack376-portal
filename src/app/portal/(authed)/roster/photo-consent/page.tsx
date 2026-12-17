@@ -93,7 +93,7 @@ export default async function PhotoConsentPage({
         <h2>Photo Consent</h2>
         <p style={{ fontSize: 17 }}>
           {canManageAny
-            ? "Generate a per-scout link for parents to consent (or decline) to photos on Instagram/Facebook, the pack website, and printed fliers — no portal account needed on their end."
+            ? "Send per-scout links for parents to consent or decline photo use (no login needed)."
             : "Consent status for photos on Instagram/Facebook, the pack website, and printed fliers, per scout."}
         </p>
       </div>

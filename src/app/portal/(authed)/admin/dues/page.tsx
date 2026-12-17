@@ -80,9 +80,7 @@ export default async function AdminDuesPage({
           <h3>Season Fee — {scoutingYear}</h3>
           <p>
             {amountCents === null
-              ? canEdit
-              ? "Not set yet. Enter the amount once the pack decides on it."
-              : "Not set yet."
+              ? "Not set yet."
               : `Current fee: ${formatCents(amountCents)} per scout.`}
           </p>
           {canEdit && (

@@ -14,7 +14,7 @@ import {
   parseAuditRoleFilter,
   type AuditTab,
 } from "@/lib/auditLogData";
-import { OWN_ACCOUNT_USERNAMES, parseOwnAccountsView, type OwnAccountsView } from "@/lib/ownAccounts";
+import { parseOwnAccountsView, type OwnAccountsView } from "@/lib/ownAccounts";
 import SegmentedNav from "@/components/SegmentedNav";
 import { ADVANCEMENT_AUDIT_RETENTION_MONTHS, AUDIT_RETENTION_MONTHS } from "@/lib/audit";
 
@@ -126,7 +126,7 @@ export default async function AuditLogPage({
   } else if (hasFilters) {
     emptyMessage = "No entries match these filters.";
   } else {
-    emptyMessage = `Nothing recorded yet. Entries appear here as soon as someone changes something in the portal, and are kept for ${AUDIT_RETENTION_MONTHS} months (advancement changes for ${ADVANCEMENT_AUDIT_RETENTION_MONTHS / 12} years).`;
+    emptyMessage = "Nothing recorded yet.";
   }
 
   /** Filtering by address is reached by clicking one in the table, so the GET
@@ -142,12 +142,8 @@ export default async function AuditLogPage({
         <div className="eyebrow">Admin</div>
         <h2>Audit Log</h2>
         <p>
-          Every change made through the portal, plus every sign-in and failed sign-in attempt, newest first — who did
-          it, what it was, and the values before and after — sorted into tabs by type. Entries are never edited, and no one can delete a
-          particular one; they age out on their own after {AUDIT_RETENTION_MONTHS} months ({ADVANCEMENT_AUDIT_RETENTION_MONTHS / 12} years
-          for advancement changes, so a scout&apos;s whole Lion-to-Arrow-of-Light history is kept — without the device and location details after {AUDIT_RETENTION_MONTHS} months). Only the master admin
-          accounts can read this page. Entries by your own accounts ({OWN_ACCOUNT_USERNAMES.join(", ")}) start out
-          hidden, apart from failed and blocked sign-ins.
+          Read-only log of portal changes and sign-ins (master admins only). Kept for{" "}
+          {AUDIT_RETENTION_MONTHS} months ({ADVANCEMENT_AUDIT_RETENTION_MONTHS / 12} years for advancement).
         </p>
       </div>
 

@@ -98,7 +98,7 @@ export default function GuestSelfRegistrationForm({
         </SubmitButton>
       </div>
       <p className="form-note" style={{ marginTop: 6, marginBottom: 0 }}>
-        Up to {SELF_SERVICE_GUEST_GROUP_MAX_PEOPLE} people per group. For a bigger group, ask an Admin to register it.
+        Up to {SELF_SERVICE_GUEST_GROUP_MAX_PEOPLE} people per group (contact an Admin for larger groups).
       </p>
     </ActionForm>
   );

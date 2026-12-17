@@ -47,9 +47,7 @@ export default function NewAlbumPage() {
             <label htmlFor="coverImage">Cover Image (optional)</label>
             <input id="coverImage" name="coverImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif" />
             <p className="form-note">
-              Upload a photo from your device (JPEG, PNG, WEBP, or GIF, up to 8MB). Leave blank to use the
-              pack emblem. The
-              photo&apos;s hidden details (like the location it was taken) are removed when it&apos;s saved.
+              JPEG, PNG, WEBP, or GIF up to 8MB (metadata stripped). Leave blank for the pack emblem.
             </p>
           </div>
           <div className="form-field">

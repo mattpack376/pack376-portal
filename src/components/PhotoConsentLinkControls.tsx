@@ -34,7 +34,7 @@ export function RegenerateConsentLinkButton({ scoutId, scoutName }: { scoutId: s
   function handleClick() {
     if (
       !window.confirm(
-        `Regenerate ${scoutName}'s photo consent link? The old link will stop working — anyone who already has it (e.g. a parent) will need the new one.`
+        `Regenerate ${scoutName}'s photo consent link? The previous link will stop working.`
       )
     )
       return;

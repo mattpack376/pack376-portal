@@ -35,10 +35,7 @@ export default async function EditAlbumPage({
         <h3>
           Event Photos ({photos.length} of {MAX_PHOTOS_PER_ALBUM})
         </h3>
-        <p className="form-note">
-          These show on the album&apos;s page on the public Photo Albums page, in this order.
-          {!album.isVisible && " This album is hidden, so they aren't showing right now."}
-        </p>
+        {!album.isVisible && <p className="form-note">This album is hidden from the public site.</p>}
 
         {photos.length > 0 && (
           <ol className="album-photo-admin-grid">

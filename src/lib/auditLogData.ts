@@ -35,20 +35,18 @@ type AuditTabDef = {
 const CLAIMING_TABS = {
   signins: {
     label: "Sign-ins",
-    description:
-      "Every successful sign-in, with the device it came from and an approximate location. Wrong passwords and blocked attempts are on the Failed Sign-ins tab.",
+    description: "Successful sign-ins, with device and approximate location.",
     actions: ["auth.signIn"],
   },
   failedSignins: {
     label: "Failed Sign-ins",
     description:
-      "Every wrong password and every attempt on a locked or inactive account, so a run of guesses stands out from ordinary sign-ins. Each shows the device and an approximate location (worked out from the IP address, so a VPN or mobile carrier can show a different city). Attempts on usernames that match no account show as “No account”; click an address to see everything from it.",
+      "Wrong passwords and attempts on locked, inactive, or unknown accounts; click an address to see everything from it.",
     actions: ["auth.failed", "auth.blocked"],
   },
   security: {
     label: "Security",
-    description:
-      "Changes to who can get in and what they can do — logins created or deleted, access levels, den assignments, password resets, parent login access, and the season reset.",
+    description: "Logins, access levels, den assignments, password resets, parent access, and the season reset.",
     categories: ["user", "reset"],
     actions: [
       "parent.createAccount",
@@ -60,26 +58,23 @@ const CLAIMING_TABS = {
   },
   attendance: {
     label: "Attendance",
-    description: "Every attendance mark, den reset, meeting status and meeting label change, and changes to when attendance locks.",
+    description: "Attendance marks, meeting status and labels, and the attendance lock time.",
     categories: ["attendance"],
   },
   dues: {
     label: "Dues & Payments",
-    description:
-      "Dues payments, per-scout dues amounts and the dues settings, event payments from scouts and guest groups, changes to what a scout owes for an event, receipts generated, emailed or deleted, outcomes recorded on Payment Records (refunded, kept by the pack…), and every change to the Ledger. Camp Conron and Cyclones payments are on the Trips tab.",
+    description: "Dues, event payments, receipts, Payment Records, and the Ledger.",
     categories: ["dues", "eventPayment", "guestGroupPayment", "receipt", "paymentRecord", "ledger"],
     actions: ["eventRegistration.updateAmount"],
   },
   conron: {
     label: "Trips",
-    description:
-      "Everything on the Camp Conron and Cyclones Overnight pages — details, pricing, registrations, payments, expenses, duties and activities.",
+    description: "Camp Conron and Cyclones Overnight changes, registrations, and payments.",
     categories: ["trip", "tripPayment", "tripRegistration"],
   },
   raffles: {
     label: "50/50 Raffles",
-    description:
-      "Everything on the 50/50 raffles — raffles started, closed or imported, boxes given out, payments recorded, corrected, verified and voided, and the winner and prize.",
+    description: "50/50 raffles, boxes, payments, and winners.",
     categories: ["raffle"],
   },
 } as const satisfies Record<string, AuditTabDef>;
@@ -87,13 +82,12 @@ const CLAIMING_TABS = {
 export const AUDIT_TABS = {
   main: {
     label: "Main",
-    description:
-      "Everything that isn’t a sign-in, failed sign-in, security, attendance, payment, trip or raffle entry — advancement, scouts, events, calendar, announcements and the rest.",
+    description: "Advancement, scouts, events, calendar, announcements, and everything else not on another tab.",
   },
   ...CLAIMING_TABS,
   all: {
     label: "All activity",
-    description: "Every entry from every tab in one list — useful with the Who filter, or after clicking an address.",
+    description: "Every entry from every tab in one list.",
   },
 } as const satisfies Record<string, AuditTabDef>;
 

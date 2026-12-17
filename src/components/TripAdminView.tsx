@@ -151,11 +151,10 @@ export default async function TripAdminView({
           <div className="eyebrow">Admin</div>
           <h2>{site.navLabel}</h2>
           <p>
-            Public page at{" "}
+            Public page:{" "}
             <a href={site.publicUrl} target="_blank" rel="noopener noreferrer" className="link">
               {site.publicUrl.replace(/^https?:\/\//, "")}
-            </a>{" "}
-            — no login required for families to view or register.
+            </a>
           </p>
           <span className={`badge-pill ${trip.published ? "badge-attendance" : "badge-pending"}`}>
             {trip.published ? "Live to the public" : "Not published yet"}
@@ -191,9 +190,7 @@ export default async function TripAdminView({
               : `${stranded.length} registrations are still waiting for a price`}
           </h3>
           <p>
-            The price is posted, but {stranded.length === 1 ? "this one was" : "these were"} saved while it was TBD and
-            never charged, so {stranded.length === 1 ? "it shows" : "they show"} $0 owed. Charging sets each amount owed
-            to paying attendees × {formatCents(priceCents)}/person:
+            Saved while the price was TBD ($0 owed). Charging applies {formatCents(priceCents)}/person:
           </p>
           <ul style={{ marginTop: 0 }}>
             {stranded.map((r) => (
@@ -212,7 +209,7 @@ export default async function TripAdminView({
             <ConfirmSubmitButton
               className="btn btn-primary btn-small"
               pendingLabel="Charging…"
-              message={`Set the amount owed on ${stranded.length === 1 ? "this registration" : `these ${stranded.length} registrations`} at ${formatCents(priceCents)}/person? Each one is recorded in the audit log.`}
+              message={`Set the amount owed on ${stranded.length === 1 ? "this registration" : `these ${stranded.length} registrations`} at ${formatCents(priceCents)}/person?`}
             >
               {`Charge ${stranded.length === 1 ? "It" : "Them"} ${formatCents(priceCents)}/Person`}
             </ConfirmSubmitButton>
@@ -338,7 +335,7 @@ export default async function TripAdminView({
                         <ConfirmSubmitButton
                           className="btn btn-danger btn-small"
                           pendingLabel="Deleting…"
-                          message={`Delete the ${e.isCredit ? "credit/refund" : "expense"} “${e.description}” (${formatCents(e.amountCents)})? It comes off this trip's totals; ⚠ a copy will be kept under Admin → Payment Records.`}
+                          message={`Delete the ${e.isCredit ? "credit/refund" : "expense"} “${e.description}” (${formatCents(e.amountCents)})? ⚠ A copy will be kept under Admin → Payment Records.`}
                         >
                           Delete
                         </ConfirmSubmitButton>
@@ -432,7 +429,7 @@ export default async function TripAdminView({
                   </p>
                 )}
                 <FlyerFileInput id="flyer" />
-                <p className="form-note">Image or PDF. Big phone photos are shrunk automatically; a PDF must be under 4MB. Uploading a new file replaces the current flyer.</p>
+                <p className="form-note">Image or PDF (PDF max 4MB). Shown on Parent Dashboard and Family View.</p>
                 {trip.flyerUrl && (
                   <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 15, marginTop: 8 }}>
                     <input type="checkbox" name="removeFlyer" value="true" style={{ width: "auto" }} />
@@ -446,17 +443,11 @@ export default async function TripAdminView({
         </CollapsibleGroup>
         <CollapsibleGroup defaultOpen={groupsOpen} label="Price Structure">
           <div className="info-card" style={{ marginTop: 8, maxWidth: CARD_WIDTH }}>
-            <p className="form-note" style={{ marginTop: 0 }}>
-              {trip.priceTbd ? (
-                <>
-                  The public page shows <strong>{site.priceTbdMessage}</strong> instead of a price.
-                </>
-              ) : (
-                <>
-                  Current price: <strong>{formatCents(priceCents)}</strong>/person.
-                </>
-              )}
-            </p>
+            {!trip.priceTbd && (
+              <p className="form-note" style={{ marginTop: 0 }}>
+                Current price: <strong>{formatCents(priceCents)}</strong>/person.
+              </p>
+            )}
             <TripAdminForm action={updateTripPricingAction}>
               <input type="hidden" name="id" value={trip.id} />
               {/* What this form was filled in with, so a save from it after someone else's is turned down rather than putting the old pricing back. */}
@@ -468,9 +459,7 @@ export default async function TripAdminView({
                     Price not released yet — show “{site.priceTbdMessage}” on the public page
                   </label>
                   <p className="form-note" style={{ marginBottom: 0 }}>
-                    To post the price: enter it below (it must be more than $0.00), uncheck this, and save. Registrations
-                    made while it is checked have their amount owed filled in then (attendees × price), and the public
-                    page switches to the price.
+                    Unchecking and saving backfills amount owed for pending registrations.
                   </p>
                 </div>
               )}
@@ -549,9 +538,6 @@ export default async function TripAdminView({
         {hasMenu && (
         <CollapsibleGroup defaultOpen={false} label="Menu">
           <div className="info-card" style={{ marginTop: 8, maxWidth: 920 }}>
-            <p className="form-note" style={{ marginTop: 0 }}>
-              Friday Dinner only, Saturday and Sunday all 3 meals, Monday Breakfast only.
-            </p>
             <form action={updateTripMealsAction}>
               <div style={{ display: "flex", flexWrap: "wrap", columnGap: 24 }}>
                 {meals.map((meal) => (
@@ -577,9 +563,6 @@ export default async function TripAdminView({
         )}
         {hasDutyRoster && (
         <CollapsibleGroup defaultOpen={false} label={`Duty Roster (${dutySlots.length})`}>
-          <p className="form-note" style={{ marginTop: 8, paddingLeft: NESTED_INDENT }}>
-            Assign helpers to a meal, or add a standalone duty (setup, breakdown, etc.) with no meal attached.
-          </p>
           <div style={{ display: "flex", gap: 24, flexWrap: "wrap", alignItems: "flex-start", marginTop: 8, paddingLeft: NESTED_INDENT }}>
             <div style={{ flex: "2 1 480px" }}>
               {dutySlots.length === 0 ? (
@@ -713,7 +696,7 @@ export default async function TripAdminView({
         {hasSchedule && (
         <CollapsibleGroup defaultOpen={false} label={`Activities Schedule (${activities.length})`}>
           <p className="form-note" style={{ marginTop: 8, paddingLeft: NESTED_INDENT }}>
-            What&apos;s happening and when — shown to families on the public page.
+            Shown on the public trip page.
           </p>
           <div style={{ display: "flex", gap: 24, flexWrap: "wrap", alignItems: "flex-start", marginTop: 8, paddingLeft: NESTED_INDENT }}>
             <div style={{ flex: "2 1 480px" }}>
@@ -1002,7 +985,7 @@ export default async function TripAdminView({
                                         <ConfirmSubmitButton
                                           className="btn btn-danger btn-small"
                                           pendingLabel="Deleting…"
-                                          message={`Delete the ${formatCents(p.amountCents)} payment from ${p.paidOn.toLocaleDateString("en-US", { timeZone: "UTC" })} for ${reg.familyName}? ⚠ The payment record will be kept under Admin → Payment Records, where you can mark it refunded or kept by the pack.`}
+                                          message={`Delete the ${formatCents(p.amountCents)} payment from ${p.paidOn.toLocaleDateString("en-US", { timeZone: "UTC" })} for ${reg.familyName}? ⚠ A copy will be kept under Admin → Payment Records.`}
                                         >
                                           Delete
                                         </ConfirmSubmitButton>
@@ -1074,11 +1057,10 @@ export default async function TripAdminView({
           <CollapsibleGroup label="Add a family by hand" defaultOpen={false}>
             <div className="info-card" style={{ marginTop: 8, maxWidth: CARD_WIDTH }}>
               <p>
-                For a family who called, paid on paper, or signed up after the public form closed. The public form
-                stops accepting submissions once the RSVP deadline passes; this doesn&apos;t.{" "}
+                Works even after the public RSVP deadline.
                 {trip.priceTbd
-                  ? "The price isn't released yet, so the amount owed stays pending until you post it."
-                  : "The amount owed is calculated at today's price — edit it afterwards if they were promised the early-bird rate."}
+                  ? " Amount owed fills in once the price is posted."
+                  : " Uses today's price — edit it afterward for early-bird rates."}
               </p>
               <TripAdminForm action={addTripRegistrationAction}>
                 <input type="hidden" name="tripPageId" value={trip.id} />

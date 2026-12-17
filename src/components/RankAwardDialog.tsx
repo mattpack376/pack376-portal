@@ -99,7 +99,6 @@ export default function RankAwardDialog({
               setLocalError(null);
             }}
           />
-          <p className="form-note">The day the badge was handed out. Can&apos;t be in the future.</p>
         </div>
 
         <div className="form-field">

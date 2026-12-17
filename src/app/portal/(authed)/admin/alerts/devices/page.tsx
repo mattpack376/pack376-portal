@@ -26,8 +26,7 @@ export default async function AlertDevicesPage() {
         <div className="eyebrow">Pack Alerts</div>
         <h2>Devices</h2>
         <p>
-          {deviceWord(devices.length)} with alerts on{counts.length > 0 && `: ${counts.join(", ")}`}. Sign-ups need no login,
-          so the list can&apos;t show whose device each one is. Someone who turned alerts on in two places is listed twice.
+          {deviceWord(devices.length)} enabled{counts.length > 0 && `: ${counts.join(", ")}`}. Sign-ups are anonymous.
         </p>
       </div>
 
@@ -41,17 +40,15 @@ export default async function AlertDevicesPage() {
         }))}
       />
       <p className="form-note" style={{ marginTop: 12 }}>
-        Removing a device stops its alerts; its owner isn&apos;t told and can turn them on again. “Reached” means Apple, Google
-        or the browser&apos;s alert service took the alert. Devices that uninstall or block alerts drop off by themselves after a
-        later alert. “None yet” also covers alerts sent before this list began on December 1, 2026.
+        Removed devices can re-enable alerts anytime. Uninstalled or blocked devices drop off automatically after a
+        failed send.
       </p>
 
       {removed.length > 0 && (
         <div className="info-card" style={{ marginTop: 20 }}>
           <h3>Removed App Devices</h3>
           <p>
-            The apps sign themselves up again when they&apos;re opened, so removed ones are held here. Each stays off until its
-            owner turns alerts off and back on in the app, or you allow it.
+            Blocked from auto-re-enrolling until the owner toggles alerts off and on, or you allow it.
           </p>
           <ul className="app-list">
             {removed.map((device) => (

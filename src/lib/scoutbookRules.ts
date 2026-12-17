@@ -30,8 +30,8 @@ export const SCOUTBOOK_STATUS_LABELS: Record<ScoutbookStatus, string> = {
 
 export const SCOUTBOOK_STATUS_HELP: Record<ScoutbookStatus, string> = {
   NOT_ENTERED: "Earned here but not yet typed into Scoutbook Plus.",
-  AWARD_TO_ADD: "Entered in Scoutbook Plus before it was awarded — add the award date there too.",
-  UNCHECKED: "Marked as entered, but it has since been unchecked here. Fix it in Scoutbook Plus, then clear the mark.",
+  AWARD_TO_ADD: "Add award date in Scoutbook Plus.",
+  UNCHECKED: "Unchecked here — fix in Scoutbook Plus, then clear mark.",
   ENTERED: "In Scoutbook Plus with every date on file here.",
 };
 

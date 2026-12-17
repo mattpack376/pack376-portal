@@ -246,7 +246,7 @@ export default async function HomePage() {
           <div className="section-head center">
             <div className="eyebrow">The Ride Line-Up</div>
             <h2>Ranks, Kindergarten to 5th Grade</h2>
-            <p>Every scout climbs the ladder one rank at a time. Tap Rank Requirements for the full breakdown.</p>
+            <p>Every scout climbs the ladder one rank at a time. Select any rank for its full requirements.</p>
           </div>
           <div className="rank-ladder">
             <Link className="rank-badge-card" href="/rank-requirements">
@@ -288,7 +288,10 @@ export default async function HomePage() {
           <div className="section-head center">
             <div className="eyebrow">Save the Date</div>
             <h2>Upcoming Attractions</h2>
-            <p>A few highlights from our 2026–2027 calendar — see the full schedule in the calendar on the main menu.</p>
+            <p>
+              A few highlights from our 2026–2027 calendar — see the{" "}
+              <Link className="link" href="/calendar">full calendar</Link>.
+            </p>
           </div>
           <div className="event-list">
             {homepageEvents.map((event) => (
@@ -346,8 +349,7 @@ export default async function HomePage() {
       <section className="cta-banner">
         <h2>We&apos;d Love to Meet You</h2>
         <p>
-          Visit us at any weekly Friday meeting or monthly pack night event, join anytime.
-          Open to all families — no experience needed, new scouts welcome all year long.
+          Visit any Friday meeting or pack night — all families welcome, no experience needed.
         </p>
         <div className="hero-actions" style={{ justifyContent: "center", marginTop: 24 }}>
           <Link className="btn btn-primary" href="/contact">Get In Touch</Link>

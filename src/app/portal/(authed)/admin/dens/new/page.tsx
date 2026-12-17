@@ -16,7 +16,6 @@ export default function NewDenPage() {
       <div className="section-head">
         <div className="eyebrow">Admin</div>
         <h2>Create a New Den</h2>
-        <p>Add a den for a rank + scouting year, and optionally set up its shared login right away.</p>
       </div>
 
       <div className="info-card card-narrow">

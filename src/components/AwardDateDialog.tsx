@@ -107,7 +107,6 @@ export default function AwardDateDialog({
               setLocalError(null);
             }}
           />
-          <p className="form-note">The day the badges were handed out. Can&apos;t be in the future.</p>
         </div>
 
         {(localError || error) && (

@@ -19,8 +19,7 @@ export default function MovedOnScouts({ scouts }: { scouts: ChecklistScout[] }) 
         </span>
       </summary>
       <p className="form-note" style={{ margin: "8px 0 16px" }}>
-        Scouts who were in this den and have since moved on. Their advancement for this rank stays here, on the same record
-        that follows them from Lion to Arrow of Light.
+        Past members&apos; advancement for this rank.
       </p>
       <ScoutChecklist scouts={scouts} editable collapsible />
     </details>

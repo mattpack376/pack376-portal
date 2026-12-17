@@ -103,26 +103,22 @@ export default async function ManageUserPage({
       {masterAccount ? (
         <div className="info-card" style={{ marginBottom: 24 }}>
           <h3>🔒 Protected Master Admin</h3>
-          <p>
-            This account&apos;s permission level can&apos;t be changed and it can&apos;t be deleted from the admin
-            panel — only by editing src/lib/masterAdmins.ts in code and deploying.
-          </p>
+          <p>Protected account — managed in code. Only a master admin can change it.</p>
         </div>
       ) : protectedAccount ? (
         <div className="info-card" style={{ marginBottom: 24 }}>
           <h3>🔒 Protected Account</h3>
           <p>
-            This account can&apos;t be deleted from the admin panel — only by editing src/lib/masterAdmins.ts in code and
-            deploying.
-            {masterOnlyAccount && " It keeps the pack's books, so only a master admin can change its details or reset its password."}
+            Protected account — managed in code.
+            {masterOnlyAccount && " It keeps the pack's books, so only a master admin can change it."}
           </p>
         </div>
       ) : allDensTestUsername ? (
         <div className="info-card" style={{ marginBottom: 24 }}>
           <h3>🔒 Den Leader Test Login</h3>
           <p>
-            This login can see every den, so only a master admin can change it, reset its password or delete it. Its
-            name is reserved: it can&apos;t be created again from the admin panel.
+            Sees every den without being listed as a leader, so only a master admin can change it. Its name is
+            reserved and can&apos;t be created again.
           </p>
         </div>
       ) : null}
@@ -136,10 +132,8 @@ export default async function ManageUserPage({
         <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
           <h3>Permission Level</h3>
           <p>
-            {ROLE_LABELS[user.role] ?? user.role}.{" "}
-            {detailsEditable
-              ? "Only the master admin can change an Admin's permission level."
-              : "Only a master admin can change this account's permission level."}
+            {ROLE_LABELS[user.role] ?? user.role}.
+            {detailsEditable && " Only the master admin can change an Admin's permission level or status."}
           </p>
         </div>
       ) : null}
@@ -197,9 +191,7 @@ export default async function ManageUserPage({
         <div className="info-card card-narrow" style={{ marginBottom: 24 }}>
           <h3>{user.active ? "Active Account" : "Inactive Account"}</h3>
           <p>
-            {user.active
-              ? "Marking an account inactive signs it out and stops it signing in, takes it off the den rosters and leader attendance list, and leaves it out of Email Everyone. Nothing is deleted — den assignments and everything else are kept, and marking it active again restores them."
-              : "This account can't sign in, and it's hidden from den rosters, the leader attendance list and Email Everyone. Its den assignments are kept — mark it active to restore all of that."}
+            Inactive accounts can&apos;t sign in and are hidden from active lists. Nothing is deleted.
           </p>
           {activeSwitchable ? (
             <form action={setUserActiveAction}>
@@ -209,7 +201,7 @@ export default async function ManageUserPage({
                 <ConfirmSubmitButton
                   className="btn btn-quiet"
                   pendingLabel="Saving…"
-                  message={`Mark “${user.username}” (${user.displayName}) inactive? They'll be signed out and won't be able to sign in until you mark the account active again. Nothing is deleted.`}
+                  message={`Mark “${user.username}” (${user.displayName}) inactive? They'll be signed out right away.`}
                 >
                   Mark Inactive
                 </ConfirmSubmitButton>
@@ -219,11 +211,7 @@ export default async function ManageUserPage({
                 </button>
               )}
             </form>
-          ) : (
-            <p className="form-note" style={{ marginBottom: 0 }}>
-              Only the master admin can change an Admin account&apos;s status.
-            </p>
-          )}
+          ) : null}
         </div>
       )}
 
@@ -241,9 +229,7 @@ export default async function ManageUserPage({
           )}
           {allDensTestLogin && detailsEditable && (
             <p className="form-note">
-              Test login: this account already has Den Leader access to every den, without being listed as a
-              leader of any of them. Leave these unchecked — checking a den would list this account as that
-              den&apos;s leader on the dashboard and roster.
+              Leave these unchecked — checking a den lists this test login as that den&apos;s leader.
             </p>
           )}
           {!detailsEditable ? (
@@ -251,8 +237,7 @@ export default async function ManageUserPage({
             <p style={{ marginBottom: 0 }}>
               {user.denAssignments.length > 0
                 ? user.denAssignments.map((a) => denDisplayName(a.den.rank, a.den.scoutingYear, a.den.label)).join(", ")
-                : "No dens assigned."}{" "}
-              Only a master admin can change this account&apos;s dens.
+                : "No dens assigned."}
             </p>
           ) : allDens.length === 0 ? (
             <p style={{ marginBottom: 0 }}>No dens exist yet.</p>
@@ -288,10 +273,8 @@ export default async function ManageUserPage({
       <div className="info-card card-wide" style={{ marginBottom: 24 }}>
         <h3>Linked Children</h3>
         <p className="form-note" style={{ marginBottom: 16 }}>
-          For staff who are also parents in the pack. Linking a scout here lets this account open My Family and
-          see that child&apos;s dashboard — announcements, deadlines, events, balances, advancement — without a
-          separate parent login. It grants no extra admin access, and unlinking leaves the scout&apos;s
-          roster contact alone. The link is read at sign-in, so they&apos;ll need to sign in again after a change.
+          Links a staff member to their own child&apos;s My Family dashboard (grants no extra admin access; takes
+          effect on next sign-in).
         </p>
         {user.parentContacts.length === 0 ? (
           <p>No children linked to this account.</p>
@@ -322,12 +305,8 @@ export default async function ManageUserPage({
           ))
         )}
 
-        {!detailsEditable ? (
-          // Mirrors attachParentToScoutAction / unlinkParentScoutAction: read-only, like the Contact card.
-          <p className="form-note" style={{ marginBottom: 0 }}>
-            Only a master admin can link or unlink this account&apos;s children.
-          </p>
-        ) : attachableScouts.length > 0 && (
+        {/* Mirrors attachParentToScoutAction / unlinkParentScoutAction: read-only, like the Contact card. */}
+        {detailsEditable && attachableScouts.length > 0 && (
           <form action={attachParentToScoutAction} className="form-row" style={{ alignItems: "flex-end", marginTop: 16 }}>
             <input type="hidden" name="userId" value={user.id} />
             <div className="form-field">

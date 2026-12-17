@@ -66,11 +66,7 @@ export default function LedgerImportFlow({
     <>
       <div className="info-card" style={{ marginBottom: 24 }}>
         <h3>Import the Google Sheet</h3>
-        <p>
-          Brings the treasurer&apos;s ledger rows into the portal once, so the ledger here starts where the Sheet left
-          off. Only the main tab is imported — the event tabs itemize totals that are already on it. You&apos;ll see a
-          preview first; nothing is saved until you confirm.
-        </p>
+        <p>One-time import of the main ledger tab (skip event tabs—their totals are already included).</p>
 
         {state.error && (
           <div className="form-error" role="alert">
@@ -121,8 +117,7 @@ export default function LedgerImportFlow({
         <details className="den-group" open={!canReadSheet}>
           <summary className="den-toggle">{canReadSheet ? "Or upload a CSV file" : "Upload a CSV file"}</summary>
           <p className="form-note">
-            In Google Sheets, open the <strong>2026-2027</strong> tab, then choose File → Download → Comma-separated
-            values (.csv). That saves just the tab you&apos;re on. Upload that file here.
+            In Google Sheets, open the current year&apos;s tab and choose File → Download → CSV.
           </p>
           <form action={previewAction} className="form-row" style={{ alignItems: "flex-end" }}>
             <input type="hidden" name="source" value="csv" />
@@ -307,8 +302,7 @@ function ImportPreview({
 
           <h4 style={{ margin: "16px 0 8px" }}>Where each Sheet category goes</h4>
           <p className="form-note" style={{ marginTop: 0 }}>
-            Pick an existing category, or make a new one. An <strong>Event</strong> category holds money collected for
-            one event or trip, and its balance is set aside from Available to Spend.
+            Match each Sheet category to an existing or new portal category.
           </p>
           <div className="table-scroll">
             <table className="data-table" style={{ marginBottom: 16 }}>
@@ -359,9 +353,7 @@ function ImportPreview({
             <>
               <h4 style={{ margin: "16px 0 8px" }}>Moves between categories?</h4>
               <p className="form-note" style={{ marginTop: 0 }}>
-                These lines look like money moved from one category to another (same date and amount, one out, one in) —
-                an event&apos;s close-out, say. Tick the ones that are, and they&apos;re linked as one move: the bank
-                balance is the same either way, but a move isn&apos;t counted as money in or out for the year.
+                Tick pairs that are internal moves between categories so they aren&apos;t counted as income or expenses.
               </p>
               {parse.transferPairs.map((pair) => (
                 <label key={pair.id} className="cal-check">
@@ -389,8 +381,7 @@ function ImportPreview({
               required
             />
             <span className="form-note" style={{ marginTop: 0 }}>
-              The day the portal takes over from the Sheet. Lines dated before it come from the Sheet; from it on, enter
-              them here. It has to be after the last imported line.
+              First day tracked in the portal (must be after the last imported line).
             </span>
           </div>
 

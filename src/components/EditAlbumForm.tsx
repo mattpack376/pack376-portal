@@ -61,9 +61,7 @@ export default function EditAlbumForm({
           )}
           <input id="coverImage" name="coverImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif" />
           <p className="form-note">
-            Upload a photo from your device (JPEG, PNG, WEBP, or GIF, up to 8MB). Leave blank to keep the
-            current cover image. The
-            photo&apos;s hidden details (like the location it was taken) are removed when it&apos;s saved.
+            JPEG, PNG, WEBP, or GIF up to 8MB (metadata stripped). Leave blank to keep the current cover.
           </p>
         </div>
         <div className="form-field">

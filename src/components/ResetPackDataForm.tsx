@@ -95,20 +95,15 @@ export default function ResetPackDataForm({
       </div>
       {plan && (
         <p className="form-note">
-          Removes <strong>{plan.removable}</strong> scout sign-up{plan.removable === 1 ? "" : "s"} with no advancement on
-          record. Keeps <strong>{plan.keptForAdvancement}</strong> scout{plan.keptForAdvancement === 1 ? "" : "s"} with
-          advancement (a scout&apos;s adventures and rank badges stay with them from Lion to Arrow of Light, so they can
-          never be deleted here)
-          {plan.keptForOtherYears > 0 &&
-            ` and ${plan.keptForOtherYears} who ${plan.keptForOtherYears === 1 ? "is" : "are"} in a den in another year`}
-          .
+          Removes <strong>{plan.removable}</strong> empty sign-up{plan.removable === 1 ? "" : "s"}; keeps{" "}
+          <strong>{plan.keptForAdvancement}</strong> with advancement
+          {plan.keptForOtherYears > 0 && ` and ${plan.keptForOtherYears} in other years`}.
         </p>
       )}
       {payments && payments.count > 0 && (
         <p className="form-error" role="alert">
-          ⚠ {scoutingYear} has {payments.count} payment{payments.count === 1 ? "" : "s"}
-          {payments.totalCents > 0 && ` totaling ${payments.total}`} attached (dues and event payments). They&apos;ll
-          be kept under Admin → Payment Records, where you can mark each one refunded or kept by the pack.
+          ⚠ {payments.count} attached payment{payments.count === 1 ? "" : "s"}
+          {payments.totalCents > 0 && ` (${payments.total})`} will be kept under Admin → Payment Records.
         </p>
       )}
       <div className="form-field">

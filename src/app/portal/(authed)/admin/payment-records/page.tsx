@@ -87,8 +87,8 @@ export default async function PaymentRecordsPage({
           <div className="eyebrow">Money</div>
           <h2>Payment Records</h2>
           <p>
-            When a scout, event, guest group, trip registration, raffle or payment is deleted, the payments attached to
-            it are kept here. Record what became of each one — refunded, kept by the pack, or entered by mistake.
+            Payments preserved when a record is deleted. Mark each as refunded, kept by the pack, or entered by
+            mistake.
           </p>
         </div>
       </div>
@@ -113,7 +113,6 @@ export default async function PaymentRecordsPage({
           <p style={{ fontSize: 28, fontWeight: 700, color: "var(--scout-blue)", margin: 0 }}>
             {formatCents(refunds._sum.refundedCents ?? 0)}
           </p>
-          <p>Of the records in this tab.</p>
         </div>
       </div>
 
@@ -130,9 +129,9 @@ export default async function PaymentRecordsPage({
       {total === 0 ? (
         <div className="info-card">
           {filter === "needs"
-            ? "Nothing waiting on a decision. Payments kept from a delete will show up here."
+            ? "Nothing waiting on a decision."
             : filter === "all"
-              ? "No payment records yet. Nothing with payments attached has been deleted."
+              ? "No payment records yet."
               : `No records marked “${PAYMENT_RECORD_FILTERS[filter].label}”.`}
         </div>
       ) : (
@@ -195,8 +194,7 @@ export default async function PaymentRecordsPage({
                       </div>
                       {r.capturedBy === "database" && (
                         <div className="form-note" style={{ marginTop: 2 }}>
-                          Saved by safety net — some details may be missing. The delete didn&apos;t copy this payment
-                          itself, so the database&apos;s safety net saved it with what the payment row alone knew.
+                          Recovered automatically — some details may be missing.
                         </div>
                       )}
                     </div>

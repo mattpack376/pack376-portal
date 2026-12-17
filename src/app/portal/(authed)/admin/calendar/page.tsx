@@ -89,8 +89,8 @@ export default async function CalendarAdminPage() {
           <h2>Calendar of Events</h2>
           <p>
             {canEdit
-              ? "Everything on the public calendar. Changes show up on the website right away. The year at the top of the page switches on July 1, so next season can be entered over the summer."
-              : "Everything on the pack's calendar, including events not on the website yet. This page is view-only — an Admin makes the changes."}
+              ? "Changes appear on the public calendar immediately."
+              : "View-only."}
           </p>
         </div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -117,11 +117,11 @@ export default async function CalendarAdminPage() {
 
       <div className="info-card" style={{ marginBottom: 28 }}>
         <h3>Regular Friday Meeting</h3>
-        <p className="form-note" style={{ marginTop: 0, marginBottom: 16 }}>
-          Every Friday between the first and last meeting dates gets this entry on the calendar, with any pack night or
-          other event listed beneath it — except a Friday with a camping trip or a “No Meeting” entry. Add or remove one
-          of those and the regular meeting adjusts on its own.
-        </p>
+        {canEdit && (
+          <p className="form-note" style={{ marginTop: 0, marginBottom: 16 }}>
+            Shown on Fridays between these dates, skipped automatically on Camping Trips and “No Meeting” days.
+          </p>
+        )}
         {canEdit ? (
         <form action={updateMeetingRuleAction}>
           <label className="cal-check">

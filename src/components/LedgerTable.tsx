@@ -118,7 +118,7 @@ export default function LedgerTable({
                   message={
                     row.transferId
                       ? `Delete the ${formatCents(row.amountCents)} move “${row.description}”? Both of its lines come off the ledger. They're kept under Deleted entries and can be restored.`
-                      : `Delete “${row.description}” (${formatCents(row.amountCents)} ${row.direction === "IN" ? "in" : "out"}, ${dateText(row.entryDate)})? It comes off the ledger and its balances. It's kept under Deleted entries and can be restored.`
+                      : `Delete “${row.description}” (${formatCents(row.amountCents)} ${row.direction === "IN" ? "in" : "out"}, ${dateText(row.entryDate)})? It's kept under Deleted entries and can be restored.`
                   }
                 >
                   Delete

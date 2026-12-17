@@ -53,14 +53,14 @@ export default function TripRegistrationCountFields({
   const follows = amountFollowsCount(amount, paying, pricePerPersonCents, priceTbd);
 
   const note = uncharged
-    ? `Not charged yet. Leave blank to charge paying count × the posted price (${priceText}/person = ${chargeText}), or type an amount.`
+    ? `Blank = ${paying} × ${priceText} (${chargeText}).`
     : owedPending
-      ? "Waiting for the price — it fills in (attendees × price) when you post it. Type an amount to set it now."
+      ? "Fills in when price is posted, or enter now."
       : priceTbd
-        ? "The price isn't posted yet, so this amount stays as it is when the attendee count changes — edit it here if it should change."
+        ? "Fixed while price is TBD."
         : follows
-          ? `Paying count × the current price (${priceText}/person) — it follows the paying count until you type a different amount.`
-          : `Set at signup or by hand, so it stays as it is when the paying count changes. At today's price (${priceText}/person), ${paying} paying would be ${chargeText} — type it in if that's what they owe.`;
+          ? `Auto: ${priceText}/person (type to override).`
+          : `Custom amount (at ${priceText}/person = ${chargeText}).`;
 
   return (
     <>

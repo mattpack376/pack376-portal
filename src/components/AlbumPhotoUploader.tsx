@@ -88,8 +88,8 @@ export default function AlbumPhotoUploader({ albumId, remaining }: { albumId: st
         disabled={busy || remaining <= 0}
       />
       <p className="form-note">
-        JPEG, PNG or WEBP. Each photo is shrunk, stamped with a small “© Pack 376 NYC” mark, and has its hidden
-        details (like where it was taken) removed. Only post photos of scouts whose families gave photo consent.
+        JPEG, PNG, or WEBP (resized, watermarked “© Pack 376 NYC”, metadata stripped). Only upload photos of scouts
+        with photo consent.
       </p>
       <button
         type="button"

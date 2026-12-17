@@ -268,7 +268,7 @@ export default function ScoutbookSyncView({
                     ) : (
                       <>
                         <span className="aa-tag sb-missing-id">No Scouter ID#</span>
-                        <span className="sb-status-help">Add it on the scout&apos;s admin page so Scoutbook Plus can be matched.</span>
+                        <span className="sb-status-help">Add ID on scout&apos;s page</span>
                       </>
                     )}
                     {scout.scoutState && <span className="aa-tag">{scout.scoutState}</span>}

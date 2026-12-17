@@ -223,9 +223,7 @@ export default function RafflePublicPreview({ board, drawn }: { board: RafflePub
                 ) : (
                   <>
                     <h2>Your Boxes</h2>
-                    {picked.length === 0 ? (
-                      <p>Tap any open box on the board to pick it. Take as many as you like.</p>
-                    ) : (
+                    {picked.length > 0 && (
                       <>
                         <div className="rp-chips">
                           {picked.map((number) => (
@@ -290,10 +288,7 @@ export default function RafflePublicPreview({ board, drawn }: { board: RafflePub
                       </button>
                     </form>
                     {sendHint && <p className="rp-hint">{sendHint}</p>}
-                    <p className="rp-fine">
-                      This holds your boxes for you. It isn&apos;t a purchase and nothing is charged on this page. A pack
-                      leader confirms your boxes once you&apos;ve paid in cash or by Zelle.
-                    </p>
+                    <p className="rp-fine">Holds your boxes until paid — nothing is charged here.</p>
                   </>
                 )}
               </div>

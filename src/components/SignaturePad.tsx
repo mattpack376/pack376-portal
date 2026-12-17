@@ -168,12 +168,9 @@ export default function SignaturePad({
       />
       <input ref={inputRef} type="hidden" name={name} defaultValue="" />
       <div className="signature-pad-row">
+        {/* Kept even when empty so the Clear button stays on the right. */}
         <span className="form-note" style={{ margin: 0 }}>
-          {hasInk
-            ? "Signed above."
-            : wasCleared
-              ? "The screen changed size, so the box was cleared. Please sign again."
-              : "Sign above with your finger (or mouse)."}
+          {!hasInk && wasCleared ? "Screen resized — please sign again." : null}
         </span>
         <button type="button" className="btn btn-quiet btn-small" onClick={clear} disabled={!hasInk}>
           Clear

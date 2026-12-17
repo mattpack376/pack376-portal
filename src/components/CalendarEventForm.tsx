@@ -1,5 +1,5 @@
 import CalendarDateFields from "@/components/CalendarDateFields";
-import { AUDIENCE_LABELS, CATEGORIES, GLANCE_CATEGORIES, type AdminCalendarEvent } from "@/lib/calendarData";
+import { AUDIENCE_LABELS, CATEGORIES, type AdminCalendarEvent } from "@/lib/calendarData";
 
 /** What a category looks like on the public calendar, so the dropdown shows it. */
 const COLOR_HINT: Record<string, string> = {
@@ -49,7 +49,7 @@ export default function CalendarEventForm({
 
       <div className="form-row">
         <div className="form-field">
-          <label htmlFor={id("category")}>Category (sets the color)</label>
+          <label htmlFor={id("category")}>Category</label>
           <select key={event?.category ?? "new"} id={id("category")} name="category" defaultValue={event?.category ?? "general"}>
             {CATEGORIES.map((c) => (
               <option key={c.value} value={c.value}>
@@ -74,7 +74,7 @@ export default function CalendarEventForm({
         <input type="checkbox" name="eitherDay" defaultChecked={event?.eitherDay ?? false} />
         <span>
           The two dates are alternatives, not a span
-          <small>Shows as “Sat or Sun” instead of “Sat–Sun”. Only matters when there&apos;s an end date.</small>
+          <small>Displays as “Sat or Sun”</small>
         </span>
       </label>
 
@@ -93,19 +93,16 @@ export default function CalendarEventForm({
         <input type="checkbox" name="noMeeting" defaultChecked={event?.noMeeting ?? false} />
         <span>
           No meeting this day
-          <small>Greys the row. The regular Friday meeting is also left off a Friday that has one of these.</small>
+          <small>Skips the regular Friday meeting</small>
         </span>
       </label>
       <label className="cal-check">
         <input type="checkbox" name="tbd" defaultChecked={event?.tbd ?? false} />
-        <span>Date or details still to be decided (adds a “TBD” tag)</span>
+        <span>Date or details TBD</span>
       </label>
       <label className="cal-check">
         <input type="checkbox" name="important" defaultChecked={event?.important ?? false} />
-        <span>
-          Highlight this one
-          <small>A gold outline, for something families must not miss.</small>
-        </span>
+        <span>Highlight this one</span>
       </label>
 
       <div className="form-row">
@@ -141,11 +138,8 @@ export default function CalendarEventForm({
         <label className="cal-check">
           <input type="checkbox" name="glance" defaultChecked={event?.glance ?? false} />
           <span>
-            Feature this in the Year at a Glance box at the top
-            <small>
-              Works for {GLANCE_CATEGORIES.map((c) => CATEGORIES.find((x) => x.value === c)!.label.toLowerCase()).join(", ")}{" "}
-              events. Scout Sundays have their own box. An event with no date yet shows there as “TBD”.
-            </small>
+            Feature at top of calendar
+            <small>Camping, pack nights, one-day events &amp; fundraisers.</small>
           </span>
         </label>
         <div className="form-row">

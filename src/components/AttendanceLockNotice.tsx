@@ -23,22 +23,20 @@ export default function AttendanceLockNotice({
   if (locked) {
     return (
       <div className="info-card">
-        Attendance for this meeting locked at {attendanceLockLabel(meetingDate, lockRule)}. It&apos;s read-only now — an Admin can
-        still make changes.
+        Attendance locked at {attendanceLockLabel(meetingDate, lockRule)} — Admins can still edit.
       </div>
     );
   }
   if (lockedForOthers) {
     return (
       <div className="info-card">
-        This meeting&apos;s attendance locked at {attendanceLockLabel(meetingDate, lockRule)}. Only Admins can edit it now, and
-        you&apos;re one.
+        Attendance locked at {attendanceLockLabel(meetingDate, lockRule)} — Admins can still edit.
       </div>
     );
   }
   return (
     <p className="form-note">
-      Attendance closes to everyone but Admins on {attendanceLockLabel(meetingDate, lockRule)}.
+      Locks for non-Admins on {attendanceLockLabel(meetingDate, lockRule)}.
     </p>
   );
 }

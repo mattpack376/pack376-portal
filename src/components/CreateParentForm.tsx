@@ -107,10 +107,7 @@ export default function CreateParentForm({ scouts }: { scouts: ScoutOption[] }) 
             </optgroup>
           ))}
         </select>
-        <p className="form-note">
-          A login with no scout attached signs in to an empty dashboard. Siblings share one login — attach the
-          rest from this account&apos;s Manage page.
-        </p>
+        <p className="form-note">Attach additional siblings from this account&apos;s Manage page.</p>
       </div>
       {error && <p className="form-error">{error}</p>}
       <button type="submit" className="btn btn-primary" disabled={isPending}>

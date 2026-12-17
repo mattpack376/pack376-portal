@@ -120,9 +120,8 @@ export default async function AdminParentAccountsPage() {
       <div className="info-card card-narrow" style={{ marginTop: 24 }}>
         <h3>Create a Parent Account</h3>
         <p className="form-note" style={{ marginBottom: 16 }}>
-          For a guardian who isn&apos;t on a scout&apos;s roster contacts yet, or who needs a second login. If they
-          already have a contact with an email on file, Roster &rarr; Parents has an Invite button that does this
-          and links them in one step.
+          For a new guardian or second login. Existing contacts with an email can be invited directly from Roster
+          &rarr; Parents.
         </p>
         <CreateParentForm scouts={scoutOptions} />
       </div>

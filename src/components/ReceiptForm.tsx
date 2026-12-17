@@ -197,7 +197,7 @@ export default function ReceiptForm({
             </option>
           ))}
         </select>
-        <p className="form-note">{RECEIPT_KIND_INFO[kind].blurb}</p>
+        {RECEIPT_KIND_INFO[kind].blurb && <p className="form-note">{RECEIPT_KIND_INFO[kind].blurb}</p>}
       </div>
 
       <div className="form-row">
@@ -274,7 +274,7 @@ export default function ReceiptForm({
       </div>
 
       <div className="form-field">
-        <label htmlFor="receipt-email">Email receipt to (only needed to send it)</label>
+        <label htmlFor="receipt-email">Email receipt to (optional)</label>
         <input
           id="receipt-email"
           type="email"
@@ -290,7 +290,7 @@ export default function ReceiptForm({
             setMessage(null);
           }}
         />
-        <p className="form-note">Emailed receipts are BCC&apos;d to {recordsEmail}. Every receipt you download or email is also saved in the history below.</p>
+        <p className="form-note">Emailed receipts are BCC&apos;d to {recordsEmail}.</p>
       </div>
 
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>

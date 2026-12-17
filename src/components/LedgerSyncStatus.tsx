@@ -11,8 +11,16 @@ const initialState: LedgerSyncNowState = {};
  * The Google Sheet copy's status line on the ledger pages: when the "Portal
  * Ledger" tab was last brought up to date, the last error if the copy is
  * failing, a note when the Sheet is behind the portal, and a Sync now button.
+ * The Import & Settings page passes showSettingsLink={false}: the switch is
+ * already on that page.
  */
-export default function LedgerSyncStatus({ view }: { view: LedgerSyncView }) {
+export default function LedgerSyncStatus({
+  view,
+  showSettingsLink = true,
+}: {
+  view: LedgerSyncView;
+  showSettingsLink?: boolean;
+}) {
   const [state, formAction, pending] = useActionState(syncLedgerNowAction, initialState);
 
   if (!view.configured) {
@@ -26,8 +34,13 @@ export default function LedgerSyncStatus({ view }: { view: LedgerSyncView }) {
   if (!view.enabled) {
     return (
       <p className="form-note no-print" style={{ marginTop: 0, marginBottom: 20 }}>
-        The Google Sheet copy is off, so the Portal Ledger tab isn&apos;t being updated.{" "}
-        <Link href="/portal/admin/ledger/import">Turn it on under Import &amp; Settings</Link>.
+        The Google Sheet copy is off, so the Portal Ledger tab isn&apos;t being updated.
+        {showSettingsLink && (
+          <>
+            {" "}
+            <Link href="/portal/admin/ledger/import">Turn it on under Import &amp; Settings</Link>.
+          </>
+        )}
       </p>
     );
   }

@@ -96,8 +96,8 @@ function RosterPreview({ state }: { state: PreviewState }) {
         matched. {dateCount === 0 ? "No dates would change." : `${dateCount} date${dateCount === 1 ? "" : "s"} would change for ${changing.length} ${changing.length === 1 ? "person" : "people"}.`}
       </p>
       <p className="form-note">
-        The roster gives Youth Protection&apos;s expiration; the portal keeps the completion date, worked out as two
-        years earlier. A blank date in the file never clears one here.
+        YPT completion is calculated as 2 years before the CSV&apos;s expiration date. Blank CSV cells won&apos;t
+        clear saved dates.
       </p>
 
       {state.problems && state.problems.length > 0 && (

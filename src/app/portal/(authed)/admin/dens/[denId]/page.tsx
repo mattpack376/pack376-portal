@@ -194,8 +194,7 @@ export default async function AdminDenDetailPage({
           <details style={{ marginBottom: 20 }}>
             <summary className="den-toggle">Inactive Scouts ({inactiveScouts.length})</summary>
             <p className="form-note" style={{ margin: "8px 0 12px" }}>
-              Hidden from this roster, advancement and attendance. Everything they&apos;ve earned and been marked for
-              is still on file — mark them active to put them back.
+              Hidden from active lists; all records are kept.
             </p>
             {inactiveScouts.map((scout) => (
               <div

@@ -327,14 +327,10 @@ export default function PendingAwardsView({
                 type="button"
                 className="btn btn-quiet btn-small"
                 disabled={isPending || !chosen.some((i) => !i.purchasedAt)}
-                aria-describedby="pa-purchased-help"
                 onClick={() => handlePurchased(true)}
               >
                 🛍 Mark {plural(chosen.filter((i) => !i.purchasedAt).length, "Purchased", "Purchased")}
               </button>
-              <span id="pa-purchased-help" className="form-note pa-purchased-help">
-                Bought at the Scout Shop, waiting to hand out. The shopping list stops counting it.
-              </span>
             </div>
             {chosen.some((i) => i.purchasedAt) && (
               <div className="form-field form-field-auto">
@@ -477,8 +473,7 @@ export default function PendingAwardsView({
       {view === "award" && byAward.length > 0 && (
         <>
           <p className="form-note">
-            {plural(visible.length, "patch", "patches")} across {plural(byAward.length, "award")} — the count beside each is how
-            many to pick up.
+            {plural(visible.length, "patch", "patches")} across {plural(byAward.length, "award")}.
           </p>
           {byAward.map((group) => (
             <section key={group.key} className="info-card pa-award">
@@ -542,9 +537,7 @@ export default function PendingAwardsView({
             the advancement audit
           </summary>
           <p className="form-note">
-            Their dates don&apos;t add up yet (or an Admin sent them back for correction), so they can&apos;t be awarded in bulk.
-            Fix the dates on the den page{auditHref ? ", or have an Admin resolve the flag on the audit page" : ""}; they&apos;ll
-            show up above once they&apos;re clean.{" "}
+            Held back until date discrepancies or audit flags are fixed on the den{auditHref ? " or audit page" : " page"}.{" "}
             {auditHref && <Link href={auditHref}>Open the audit page</Link>}
           </p>
           <ul className="pa-skip-list">

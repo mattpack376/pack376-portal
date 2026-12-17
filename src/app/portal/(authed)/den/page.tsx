@@ -48,9 +48,8 @@ export default async function DenPortalPage({
           <div className="eyebrow">My Den</div>
           <h2>{denDisplayName(den.rank, den.scoutingYear, den.label)}</h2>
           <p>
-            Tap an adventure to mark it complete, or use <strong>Quick Entry</strong> to log one for several scouts at once.
-            Handed out a batch of badges?{" "}
-            <Link href={`/portal/awards?denId=${den.id}`}>Pending Awards</Link> marks them all awarded at once.
+            Handed out badges? Mark them awarded in bulk on{" "}
+            <Link href={`/portal/awards?denId=${den.id}`}>Pending Awards</Link>.
           </p>
         </div>
         <span className="badge-pill badge-den badge-count" style={{ whiteSpace: "nowrap" }}>

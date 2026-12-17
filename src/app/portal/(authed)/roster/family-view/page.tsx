@@ -91,8 +91,8 @@ export default async function FamilyViewPage({
             <h2>{childName}&apos;s Parent Dashboard</h2>
             <p style={{ marginBottom: 0 }}>
               {parentUser
-                ? `What ${parentUser.displayName} (${parentUser.username}) sees when they sign in. Read-only — the buttons that would submit something are hidden.`
-                : `${childName} has no parent login yet, so this is what one would show. Read-only.`}
+                ? `Read-only preview of ${parentUser.displayName}'s Parent Dashboard.`
+                : `Read-only preview (${childName} has no parent login yet).`}
             </p>
           </div>
           <Link className="btn btn-quiet btn-small no-print" href="/portal/roster/family-view">
@@ -192,7 +192,7 @@ export default async function FamilyViewPage({
         </div>
         <h2>Family View</h2>
         <p style={{ fontSize: 17 }}>
-          What families see on their Parent Dashboard — dues and consent forms aren&apos;t shown here since those aren&apos;t applicable to this view.
+          Pack-wide preview of the Parent Dashboard (per-scout dues and forms omitted).
         </p>
       </div>
 
@@ -428,7 +428,7 @@ export default async function FamilyViewPage({
                           {/* Paid groups are cancelled by an Admin, who sorts out the refund
                               (removeMyGuestGroupAction refuses them too). */}
                           {g.paidCents > 0 ? (
-                            <span className="form-note" style={{ marginTop: 0 }}>Paid — contact the pack to cancel</span>
+                            <span className="form-note" style={{ marginTop: 0 }}>Paid — cancel from the event page</span>
                           ) : (
                             <form action={removeMyGuestGroupAction}>
                               <input type="hidden" name="guestGroupId" value={g.id} />

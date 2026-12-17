@@ -98,9 +98,7 @@ export default async function PermissionSlipsPanel({ eventId, canEdit }: { event
                 defaultValue={text}
               />
               <p className="form-note">
-                Parents also give an emergency contact and any allergies or medications, then type their name, pick
-                Father/Mother/Guardian and sign with a finger. Editing this later doesn&apos;t change slips already
-                signed — each keeps the words it was signed with.
+                Editing this won&apos;t change slips already signed.
               </p>
             </div>
             <SaveButton className="btn btn-primary btn-small">Save Slip Settings</SaveButton>
@@ -187,8 +185,7 @@ export default async function PermissionSlipsPanel({ eventId, canEdit }: { event
           )}
           {canEdit && rows.some((r) => !r.permissionSlip?.signedAt && r.scout.active && !consentLinkRecipient(r.scout.parents)) && (
             <p className="form-note" style={{ marginTop: 10, marginBottom: 0 }}>
-              Scouts without an Email Link button have no usable parent email on file — use Get Link / Copy Link and
-              send it by text instead.
+              No parent email on file? Use Get Link / Copy Link to text it instead.
             </p>
           )}
         </>

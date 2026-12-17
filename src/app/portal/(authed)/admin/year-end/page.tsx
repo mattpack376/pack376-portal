@@ -97,12 +97,8 @@ export default async function YearEndReportPage({ searchParams }: { searchParams
       </div>
 
       <p className="form-note">
-        For the chartered organization and the pack committee: {report.periodLabel}.{" "}
-        {report.inProgress ? (
-          <b>This scouting year isn&apos;t over yet — figures run through {report.throughLabel}.</b>
-        ) : (
-          "The whole scouting year."
-        )}
+        {report.periodLabel}
+        {report.inProgress && ` · In progress through ${report.throughLabel}`}
       </p>
 
       <p className="yer-exports">

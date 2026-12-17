@@ -113,8 +113,7 @@ export default function AdventureDatesDialog({
             }}
           />
           <p className="form-note">
-            Leave blank if the badge hasn&apos;t been presented yet. Both dates stay editable —
-            the &ldquo;Edit dates&rdquo; link under this adventure reopens this box any time.
+            Leave blank if not yet awarded.
           </p>
         </div>
 
@@ -148,7 +147,7 @@ export default function AdventureDatesDialog({
           </button>
         </div>
         <p className="form-note dates-dialog-foot">
-          Nothing is written until you press Apply Changes on the scout&apos;s card.
+          Press Apply Changes on the card to save.
         </p>
       </form>
     </dialog>
