@@ -4468,3 +4468,62 @@ details[open] > .transcript-req-toggle::before { transform: rotate(90deg); }
 .confirm-submit-actions .btn { min-width: 96px; justify-content: center; }
 /* A save the server turned down (the meeting locked while the page was open): its own full-width line in the row. */
 .attendance-row .attendance-error { flex-basis: 100%; margin: 6px 0 0; }
+
+/* ---------- Calendar: "Get the app" card (AppStoreButtons) ---------- */
+.app-promo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+  margin: 0 auto 24px;
+  padding: 22px 24px;
+  background: var(--white);
+  border-top: 6px solid var(--scout-gold);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+}
+.app-promo-head { flex: 1 1 360px; display: flex; align-items: center; gap: 14px; }
+.app-promo-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--scout-blue);
+  font-size: 24px;
+}
+.app-promo-head h2 { margin: 0; font-family: var(--font-display); font-size: 22px; color: var(--scout-blue); line-height: 1.15; }
+.app-promo-head p { margin: 4px 0 0; font-size: 15px; color: var(--ink-soft); }
+.app-promo-buttons { display: flex; flex-wrap: wrap; gap: 10px; flex: 0 1 auto; }
+.store-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 18px 6px 14px;
+  border-radius: 12px;
+  background: #000;
+  color: var(--white);
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.1;
+  white-space: nowrap;
+  transition: transform 0.15s ease;
+}
+.store-btn svg { width: 26px; height: 26px; fill: currentColor; flex: none; }
+.store-btn span { display: flex; flex-direction: column; text-align: left; }
+.store-btn small { font-size: 11px; font-weight: 600; letter-spacing: 0.02em; opacity: 0.85; }
+.store-btn:focus-visible { outline: 3px solid var(--scout-gold); outline-offset: 2px; }
+@media (hover: hover) { .store-btn:hover { transform: translateY(-2px); } }
+.app-promo-note { flex: 1 1 100%; margin: 0; font-size: 14px; color: var(--ink-soft); }
+.app-promo-note a { color: var(--scout-blue); font-weight: 600; }
+@media (max-width: 640px) {
+  .app-promo { padding: 18px 16px; }
+  .app-promo-head h2 { font-size: 20px; }
+  .app-promo-buttons { flex: 1 1 100%; }
+  .store-btn { flex: 1 1 0; justify-content: center; padding: 6px 12px; font-size: 16px; }
+}
+@media print { .app-promo { display: none; } }

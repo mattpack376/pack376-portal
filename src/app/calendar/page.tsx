@@ -5,6 +5,7 @@ import SiteBanner from "@/components/SiteBanner";
 import Footer from "@/components/Footer";
 import CalendarView from "@/components/CalendarView";
 import ShareLinks from "@/components/ShareLinks";
+import AppStoreButtons from "@/components/AppStoreButtons";
 import { getPublicBaseUrl } from "@/lib/appUrl";
 import { getPublicCalendar } from "@/lib/calendarEventsData";
 import { isUpcoming, noMeetingReason, shortDate } from "@/lib/calendarData";
@@ -117,17 +118,13 @@ export default async function CalendarPage() {
       </div>
 
       <div className="container" style={{ paddingTop: 12 }}>
+        <AppStoreButtons webAlerts={isPushConfigured()} />
         <ShareLinks
           heading="Share the calendar"
           url={`${getPublicBaseUrl()}/calendar`}
           text={`Pack 376's ${yearLabel} Calendar of Events:`}
           subject={`Pack 376 ${yearLabel} Calendar of Events`}
         />
-        {isPushConfigured() && (
-          <p className="form-note">
-            🔔 <Link href="/alerts">Get schedule changes on your phone</Link>
-          </p>
-        )}
       </div>
 
       {events.length === 0 ? (
