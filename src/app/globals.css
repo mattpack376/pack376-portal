@@ -4094,7 +4094,7 @@ details[open] > .quick-entry-summary::before { transform: rotate(90deg); }
 .adr-exports { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: -16px 0 18px; }
 .adr-exports + .adr-key { margin-top: 0; }
 .adr-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: -16px 0 24px; font-size: 13.5px; color: var(--ink-soft); }
-.adr-key span { display: inline-flex; align-items: center; gap: 6px; }
+.adr-key > span { display: inline-flex; align-items: center; gap: 6px; }
 .adr-heading { font-size: 19px; margin: 28px 0 10px; }
 .adr-dues { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 14px; }
 .adr-dues p { margin: 0; font-size: 14.5px; color: var(--ink-soft); }
